@@ -1,0 +1,70 @@
+extends Node
+
+# Shared parts of every chapter. Chapter1 to Chapter4 under RoundController extend this script.
+# RoundController hands each finished round to the current chapter, which decides what happens next.
+
+const RhythmLevel = preload("res://scripts/rhythm_level.gd")
+
+# Hand-made rounds, in order. Edit these .tres files to set gestures and positions yourself.
+# Clear a slot (or make the list shorter) to let that round pick random gestures instead.
+@export var levels: Array[RhythmLevel] = []
+# Gestures per random round, used only for empty slots above.
+@export var random_round_sizes: Array[int] = []
+
+@onready var controller: Node = get_parent()
+
+var rhythm: Node:
+	get:
+		return controller.rhythm
+var votes: Node:
+	get:
+		return controller.votes
+var dialogue: Node:
+	get:
+		return controller.dialogue
+var player: Node:
+	get:
+		return controller.player
+
+
+# Takes over from the chapter before: lowers hands, shows the title card, plays round 1.
+func start() -> void:
+	pass
+
+
+# Clears this chapter's own progress, for "Try again" after Game Over.
+func reset() -> void:
+	pass
+
+
+func load_round(index: int) -> bool:
+	return rhythm.load_round(levels, random_round_sizes, index)
+
+
+func on_round_cleared() -> void:
+	pass
+
+
+func on_round_failed() -> void:
+	# The usual mistake: one more NPC points at the player, then they try again.
+	votes.react_to_mistake()
+	controller.play_failure_dialogue()
+
+
+# Hooks from Rhythm during the player's turn, for chapters that add their own twist.
+func on_response_beat(_index: int, _action: StringName) -> void:
+	pass
+
+
+func on_beat_judged(_index: int, _result: String, _action: StringName) -> void:
+	pass
+
+
+func on_response_started() -> void:
+	pass
+
+
+# Shows a line and waits until it's read.
+func say(line: StringName, speaker: StringName = &"") -> void:
+	await dialogue.play_line(line, -1.0, speaker)
+	await dialogue.wait_until_finished()

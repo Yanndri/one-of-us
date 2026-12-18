@@ -84,11 +84,7 @@ func perform_rhythm_action(action: StringName) -> bool:
 	if pointing_tween and pointing_tween.is_valid():
 		pointing_tween.kill()
 	# Restore the open hands when changing from a pointing pose.
-	animation_player.play("RESET")
-	animation_player.advance(0.0)
-	animation_player.stop()
-	animation_player.play("default" if action == &"rest" else action)
-	animation_player.advance(0.0)
+	Poses.play(animation_player, &"default" if action == &"rest" else action, false)
 	return true
 
 

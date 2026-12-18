@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://cbb533vdh4aru"]
 
-[ext_resource type="Script" uid="uid://pw1w5pe1iiqt" path="res://scenes/2dScenes/body_template.gd" id="1_pjwan"]
 [ext_resource type="Texture2D" uid="uid://defrg341onar8" path="res://assets/Kenney_Shapes/PNG/Default/blue_body_circle.png" id="2_quv6x"]
 [ext_resource type="Texture2D" uid="uid://dl17s66in1hwu" path="res://assets/Kenney_Shapes/PNG/Default/face_a.png" id="3_fb0rc"]
 [ext_resource type="Texture2D" uid="uid://cgvvrccgh25ci" path="res://assets/Kenney_Shapes/PNG/Default/face_i.png" id="4_amm4j"]
@@ -1137,7 +1136,6 @@ _data = {
 }
 
 [node name="BodyTemplate" type="CharacterBody2D" unique_id=909801526]
-script = ExtResource("1_pjwan")
 
 [node name="FaceSprites" type="Node" parent="." unique_id=2042377121]
 script = ExtResource("10_appearance")

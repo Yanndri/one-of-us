@@ -78,17 +78,7 @@ func _wave_once() -> void:
 	if waver_animation == null or _waving or not visible:
 		return
 	_waving = true
-	_play_pose(&"wave")
+	Poses.play(waver_animation, &"wave")
 	await waver_animation.animation_finished
-	_play_pose(&"default")
+	Poses.play(waver_animation, &"default")
 	_waving = false
-
-
-func _play_pose(animation: StringName) -> void:
-	# Clear hand offsets left by the previous pose, the same way RoundController does.
-	waver_animation.stop()
-	waver_animation.play("RESET")
-	waver_animation.advance(0.0)
-	waver_animation.stop()
-	waver_animation.play(animation)
-	waver_animation.advance(0.0)

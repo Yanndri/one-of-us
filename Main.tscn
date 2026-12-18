@@ -29,6 +29,25 @@
 [ext_resource type="Script" uid="uid://1blpcn7kyro4" path="res://scripts/inner_color.gd" id="inner_color_script"]
 [ext_resource type="Script" uid="uid://b71my6l64qr22" path="res://scripts/main_menu.gd" id="main_menu_script"]
 [ext_resource type="PackedScene" uid="uid://bhffg2wv51vj" path="res://scenes/ui/reflection_screen.tscn" id="reflection_screen"]
+[ext_resource type="Script" path="res://scripts/rhythm.gd" id="rhythm_script"]
+[ext_resource type="Script" path="res://scripts/votes.gd" id="votes_script"]
+[ext_resource type="Script" uid="uid://c6cqbprogj47s" path="res://scripts/rhythm_level.gd" id="rhythm_level_script"]
+[ext_resource type="Script" path="res://scripts/chapters/chapter_1.gd" id="chapter_1_script"]
+[ext_resource type="Script" path="res://scripts/chapters/chapter_2.gd" id="chapter_2_script"]
+[ext_resource type="Script" path="res://scripts/chapters/chapter_3.gd" id="chapter_3_script"]
+[ext_resource type="Script" path="res://scripts/chapters/chapter_4.gd" id="chapter_4_script"]
+[ext_resource type="Resource" uid="uid://c4mecxtyco3pl" path="res://levels/ch1_round_1.tres" id="ch1_round_1"]
+[ext_resource type="Resource" uid="uid://cl1y48i2f4qtp" path="res://levels/ch1_round_2.tres" id="ch1_round_2"]
+[ext_resource type="Resource" uid="uid://vv3bx3gdj4t2" path="res://levels/ch1_round_3.tres" id="ch1_round_3"]
+[ext_resource type="Resource" uid="uid://ufjsjlgfnsvo" path="res://levels/ch2_round_1.tres" id="ch2_round_1"]
+[ext_resource type="Resource" uid="uid://b7ido155khkaq" path="res://levels/ch2_round_2.tres" id="ch2_round_2"]
+[ext_resource type="Resource" uid="uid://h7vo1cw2pfeh" path="res://levels/ch2_round_3.tres" id="ch2_round_3"]
+[ext_resource type="Resource" uid="uid://df0k1dlngl2st" path="res://levels/ch3_round_1.tres" id="ch3_round_1"]
+[ext_resource type="Resource" uid="uid://fl76y4xrftb7" path="res://levels/ch3_round_2.tres" id="ch3_round_2"]
+[ext_resource type="Resource" uid="uid://8b71ln8nak7o" path="res://levels/ch3_round_3.tres" id="ch3_round_3"]
+[ext_resource type="Resource" uid="uid://41ghhocyw14y" path="res://levels/ch4_round_1.tres" id="ch4_round_1"]
+[ext_resource type="Resource" uid="uid://ugk0s7f88f0s" path="res://levels/ch4_round_2.tres" id="ch4_round_2"]
+[ext_resource type="Resource" uid="uid://cs2nr2r1w3aio" path="res://levels/ch4_round_3.tres" id="ch4_round_3"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_oxdc4"]
 
@@ -82,7 +101,33 @@ shader_parameter/drift = Vector2(0.015, 0.01)
 
 [node name="RoundController" type="Node" parent="." unique_id=1906648030]
 script = ExtResource("6_round")
+
+[node name="Rhythm" type="Node" parent="RoundController" unique_id=795425564]
+script = ExtResource("rhythm_script")
+
+[node name="Votes" type="Node" parent="RoundController" unique_id=423946139]
+script = ExtResource("votes_script")
 seat_slide_distance = 10.0
+
+[node name="Chapter1" type="Node" parent="RoundController" unique_id=947876999]
+script = ExtResource("chapter_1_script")
+levels = Array[ExtResource("rhythm_level_script")]([ExtResource("ch1_round_1"), ExtResource("ch1_round_2"), ExtResource("ch1_round_3")])
+random_round_sizes = Array[int]([1, 1, 2, 2])
+
+[node name="Chapter2" type="Node" parent="RoundController" unique_id=1497871144]
+script = ExtResource("chapter_2_script")
+levels = Array[ExtResource("rhythm_level_script")]([ExtResource("ch2_round_1"), ExtResource("ch2_round_2"), ExtResource("ch2_round_3")])
+random_round_sizes = Array[int]([3, 3, 3])
+
+[node name="Chapter3" type="Node" parent="RoundController" unique_id=203694312]
+script = ExtResource("chapter_3_script")
+levels = Array[ExtResource("rhythm_level_script")]([ExtResource("ch3_round_1"), ExtResource("ch3_round_2"), ExtResource("ch3_round_3")])
+random_round_sizes = Array[int]([4, 4, 4])
+
+[node name="Chapter4" type="Node" parent="RoundController" unique_id=255555737]
+script = ExtResource("chapter_4_script")
+levels = Array[ExtResource("rhythm_level_script")]([ExtResource("ch4_round_1"), ExtResource("ch4_round_2"), ExtResource("ch4_round_3")])
+random_round_sizes = Array[int]([4, 4, 4])
 
 [node name="Friend" parent="." unique_id=1255160976 instance=ExtResource("13_c6i3y")]
 position = Vector2(261, 107.00001)
