@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/2dScenes/cutout/paper_player_art.tscn" id="1_w0orq"]
+
+[node name="PaperPlayer" type="Node2D" unique_id=1709337572]
+scale = Vector2(1.25, 1.25)
+
+[node name="Shadow" type="CanvasGroup" parent="." unique_id=26482152]
+self_modulate = Color(0, 0, 0, 0.22)
+position = Vector2(1.5, 2)
+
+[node name="Copy" type="Node2D" parent="Shadow" unique_id=1001180544 instance=ExtResource("1_w0orq")]
+
+[node name="Art" type="Node2D" parent="." unique_id=392384118 instance=ExtResource("1_w0orq")]

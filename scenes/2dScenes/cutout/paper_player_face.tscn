@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2f34w"]
+bg_color = Color(0.99, 0.98, 0.95, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 20
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_km4n1"]
+bg_color = Color(0.2, 0.17, 0.27, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 20
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kdhjq"]
+bg_color = Color(0.2, 0.17, 0.27, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 20
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rnks5"]
+bg_color = Color(0.99, 0.98, 0.95, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 20
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0xar0"]
+bg_color = Color(0.2, 0.17, 0.27, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 20
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yywn5"]
+bg_color = Color(0.2, 0.17, 0.27, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 20
+anti_aliasing_size = 0.5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_38ywy"]
+bg_color = Color(0.2, 0.17, 0.27, 0)
+draw_center = false
+border_width_bottom = 3
+border_color = Color(0.2, 0.17, 0.27, 1)
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 20
+anti_aliasing_size = 0.5
+
+[node name="PaperPlayerFace" type="Node2D" unique_id=297840019]
+
+[node name="LeftEye" type="Panel" parent="." unique_id=718820472]
+offset_left = -18.0
+offset_top = -8.0
+offset_right = -2.0
+offset_bottom = 8.0
+pivot_offset = Vector2(8, 8)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_2f34w")
+
+[node name="LeftPupil" type="Panel" parent="." unique_id=1397941445]
+offset_left = -14.0
+offset_top = -3.5
+offset_right = -6.0
+offset_bottom = 4.5
+pivot_offset = Vector2(4, 4)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_km4n1")
+
+[node name="LeftBrow" type="Panel" parent="." unique_id=1988848771]
+offset_left = -18.0
+offset_top = -18.75
+offset_right = -2.0
+offset_bottom = -13.25
+rotation = -0.12
+pivot_offset = Vector2(8, 2.75)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_kdhjq")
+
+[node name="RightEye" type="Panel" parent="." unique_id=1695122868]
+offset_left = 2.0
+offset_top = -8.0
+offset_right = 18.0
+offset_bottom = 8.0
+pivot_offset = Vector2(8, 8)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rnks5")
+
+[node name="RightPupil" type="Panel" parent="." unique_id=1729950417]
+offset_left = 6.0
+offset_top = -3.5
+offset_right = 14.0
+offset_bottom = 4.5
+pivot_offset = Vector2(4, 4)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_0xar0")
+
+[node name="RightBrow" type="Panel" parent="." unique_id=413444644]
+offset_left = 2.0
+offset_top = -18.75
+offset_right = 18.0
+offset_bottom = -13.25
+rotation = 0.12
+pivot_offset = Vector2(8, 2.75)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_yywn5")
+
+[node name="Mouth" type="Panel" parent="." unique_id=2121259513]
+offset_left = -7.0
+offset_top = 8.25
+offset_right = 7.0
+offset_bottom = 14.75
+pivot_offset = Vector2(7, 3.25)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_38ywy")
