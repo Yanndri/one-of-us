@@ -20,14 +20,35 @@ extends Node
 # Per-chapter screen tint; set the colors on InnerColor in the Inspector.
 @onready var inner_color = $"../Control/InnerColor"
 @onready var reflection_screen = $"../Control/ReflectionScreen"
+# The song switch in the top right. It shows on the start menu and when Chapters 2 to 4 begin,
+# and hides when the player's turn starts.
+@onready var music_button: Button = $"../Control/MusicButton"
 
 # Intro: how long each character's pop-in takes, and the gap between characters popping in.
 @export_range(0.05, 1.0, 0.05) var intro_pop_duration: float = 0.35
 @export_range(0.0, 1.0, 0.05) var intro_pop_gap: float = 0.15
 @export_range(-40.0, 6.0, 1.0) var music_volume_db: float = -10.0
+@export_group("Music picker")
+# The songs the music button steps through, in order. The first one plays when the game starts.
+@export var songs: Array[AudioStream] = [
+	preload("res://assets/music/arpmedia-retro-arcade-game-music-577821.mp3"),
+	preload("res://assets/music/the_mountain-hip-hop-instrumental-628392.mp3"),
+	preload("res://assets/music/nickpanek-k-pop-rush-upbeat-amp-energetic-instrumental-404669.mp3"),
+	preload("res://assets/music/echobrainz-latin-fiesta-637055.mp3"),
+]
+# The name shown on the music button for each song (same order as songs).
+@export var song_names: Array[String] = ["Arcade", "Hip-hop", "K-pop", "Latin"]
+@export_group("")
 
+# Which of the songs is playing.
+var song_index: int = 0
 # Which chapter is playing, 1 to 4.
-var chapter: int = 1
+var chapter: int = 1:
+	set(value):
+		chapter = value
+		# Each new chapter (and each retry of one) offers the song switch once.
+		if is_node_ready() and chapter > 1:
+			music_button.show()
 # Friend defends the newcomer on the first failure only, not every retry.
 var _friend_defense_played: bool = false
 # The player picked a new colour or shape on the start menu, so the lane icons need redrawing.
@@ -43,6 +64,9 @@ func _ready() -> void:
 	rhythm.beat_judged.connect(func(index: int, result: String, action: StringName) -> void: current_chapter().on_beat_judged(index, result, action))
 	rhythm.response_started.connect(func() -> void: current_chapter().on_response_started())
 	rhythm.round_finished.connect(_on_round_finished)
+	# The button stays up while the Leader shows the next round, and hides when it's the player's turn.
+	rhythm.response_started.connect(music_button.hide)
+	music_button.pressed.connect(_next_song)
 	chapters[0].load_round(0)
 	play_pose(&"default")
 	player.rhythm_action.connect(rhythm.on_rhythm_action)
@@ -54,7 +78,9 @@ func _ready() -> void:
 	player.free_gesturing_enabled = true
 	# Music starts on the menu so the volume sliders can be heard. On web, browsers keep it
 	# silent until the first click, then Godot resumes it automatically.
-	GlobalAudio.playMusic(GlobalAudio.BACKGROUND_MUSIC, music_volume_db)
+	# Start on the song picked last time. A name that's no longer in the list falls back to the first song.
+	song_index = maxi(song_names.find(GlobalAudio.song_name), 0)
+	_play_song()
 	if not lane.is_node_ready():
 		await lane.ready
 	await lane.prepare_icons()
@@ -62,6 +88,7 @@ func _ready() -> void:
 	player.reset_gesture_feedback()
 	# The menu hides itself and handles Friend's wave (main_menu.gd).
 	await menu.start_pressed
+	music_button.hide()
 	if _look_changed:
 		await lane.refresh_player_icons()
 	player.free_gesturing_enabled = false
@@ -91,6 +118,20 @@ func _ready() -> void:
 		await get_tree().create_timer(intro_pop_gap).timeout
 	save_checkpoint()
 	rhythm.set_process(true)
+
+
+func _next_song() -> void:
+	song_index = posmod(song_index + 1, songs.size())
+	_play_song()
+	GlobalAudio.song_name = song_names[song_index]
+	GlobalAudio.saveVolumes()
+
+
+func _play_song() -> void:
+	# Swaps the music straight away so the player hears their pick; the next rounds keep it.
+	GlobalAudio.playMusic(songs[song_index], music_volume_db)
+	# get_node, not .label: this can run before the button itself is ready.
+	music_button.get_node("RichTextLabel").text = "Music: " + song_names[song_index]
 
 
 func current_chapter() -> Node:
@@ -153,6 +194,7 @@ func play_failure_dialogue() -> void:
 func game_over(line: StringName = &"GameOver") -> void:
 	# The player has been singled out. Show it, then offer to replay this chapter.
 	rhythm.phase = &"game_over"
+	music_button.hide()
 	player.free_gesturing_enabled = false
 	await dialogue.play_line(line)
 	await dialogue.wait_until_finished()
@@ -217,4 +259,5 @@ func _restart_chapter() -> void:
 func show_reflection(line_name: StringName) -> void:
 	# The ReflectionScreen node lives in Main.tscn under Control, hidden until now.
 	chapter_label.text = ""
+	music_button.hide()
 	reflection_screen.show_reflection(String(dialogue.messages.get_message(line_name).get("text", "")))

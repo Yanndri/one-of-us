@@ -50,6 +50,8 @@ var input_window: float = 0.15
 
 var elapsed: float = 0.0
 var current_beat: int = -1
+# For each beat, its number in the full level before easy mode removed any (the same number when nothing was removed).
+var original_indices: Array[int] = []
 # leader, preparation, response, finished; the chapters also set pressure, chapter_end and game_over.
 var phase: StringName = &"leader"
 # One result per beat: pending, correct, wrong, or missed.
@@ -245,6 +247,9 @@ func _start_response() -> void:
 func _trim_for_easy_mode() -> void:
 	# Easy mode keeps at most easy_max_gestures, spread from first to last, at their usual times.
 	# The round stays the same length, so there is more time between presses.
+	original_indices.clear()
+	for i in pattern.size():
+		original_indices.append(i)
 	if not GlobalAudio.easy_mode or pattern.size() <= easy_max_gestures:
 		return
 	var keep: Array[int] = []
@@ -258,6 +263,7 @@ func _trim_for_easy_mode() -> void:
 		new_positions.append(gesture_positions[index])
 		new_widths.append(gesture_tick_widths[index])
 	pattern.assign(new_pattern)
+	original_indices.assign(keep)
 	gesture_positions.assign(new_positions)
 	gesture_tick_widths.assign(new_widths)
 

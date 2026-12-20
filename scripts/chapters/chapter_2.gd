@@ -43,7 +43,9 @@ func on_response_beat(index: int, action: StringName) -> void:
 
 
 func is_late_beat(index: int) -> bool:
-	return odd_one_out_late_on_every_beat or index in odd_one_out_late_beats
+	# Late beats are counted in the full level, so they still line up when easy mode drops gestures.
+	var full_index: int = rhythm.original_indices[index] if index < rhythm.original_indices.size() else index
+	return odd_one_out_late_on_every_beat or full_index in odd_one_out_late_beats
 
 
 func play_late_pose(animation: StringName) -> void:

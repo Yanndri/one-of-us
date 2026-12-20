@@ -24,19 +24,6 @@
 [ext_resource type="Texture2D" uid="uid://48iqbyh0j0pw" path="res://assets/Kenney_Shapes/PNG/Default/blue_hand_rock.png" id="18_mxvw5"]
 [ext_resource type="Texture2D" uid="uid://c2cirnodw5elx" path="res://assets/Kenney_Shapes/PNG/Default/blue_hand_point.png" id="20_xrxkg"]
 [ext_resource type="Texture2D" uid="uid://defrg341onar8" path="res://assets/Kenney_Shapes/PNG/Default/blue_body_circle.png" id="29_w3rk5"]
-[ext_resource type="Script" uid="uid://bb7psckj0ttxg" path="res://scripts/chapter_label.gd" id="chapter_label_script"]
-[ext_resource type="Shader" uid="uid://d1nnmq714lvrm" path="res://shaders/drifting_dots.gdshader" id="drifting_dots"]
-[ext_resource type="Script" uid="uid://1blpcn7kyro4" path="res://scripts/inner_color.gd" id="inner_color_script"]
-[ext_resource type="Script" uid="uid://b71my6l64qr22" path="res://scripts/main_menu.gd" id="main_menu_script"]
-[ext_resource type="PackedScene" uid="uid://bhffg2wv51vj" path="res://scenes/ui/reflection_screen.tscn" id="reflection_screen"]
-[ext_resource type="Script" path="res://scripts/key_legend.gd" id="key_legend_script"]
-[ext_resource type="Script" path="res://scripts/rhythm.gd" id="rhythm_script"]
-[ext_resource type="Script" path="res://scripts/votes.gd" id="votes_script"]
-[ext_resource type="Script" uid="uid://c6cqbprogj47s" path="res://scripts/rhythm_level.gd" id="rhythm_level_script"]
-[ext_resource type="Script" path="res://scripts/chapters/chapter_1.gd" id="chapter_1_script"]
-[ext_resource type="Script" path="res://scripts/chapters/chapter_2.gd" id="chapter_2_script"]
-[ext_resource type="Script" path="res://scripts/chapters/chapter_3.gd" id="chapter_3_script"]
-[ext_resource type="Script" path="res://scripts/chapters/chapter_4.gd" id="chapter_4_script"]
 [ext_resource type="Resource" uid="uid://c4mecxtyco3pl" path="res://levels/ch1_round_1.tres" id="ch1_round_1"]
 [ext_resource type="Resource" uid="uid://cl1y48i2f4qtp" path="res://levels/ch1_round_2.tres" id="ch1_round_2"]
 [ext_resource type="Resource" uid="uid://vv3bx3gdj4t2" path="res://levels/ch1_round_3.tres" id="ch1_round_3"]
@@ -49,6 +36,19 @@
 [ext_resource type="Resource" uid="uid://41ghhocyw14y" path="res://levels/ch4_round_1.tres" id="ch4_round_1"]
 [ext_resource type="Resource" uid="uid://ugk0s7f88f0s" path="res://levels/ch4_round_2.tres" id="ch4_round_2"]
 [ext_resource type="Resource" uid="uid://cs2nr2r1w3aio" path="res://levels/ch4_round_3.tres" id="ch4_round_3"]
+[ext_resource type="Script" uid="uid://c6hmdmoyqb2as" path="res://scripts/chapters/chapter_1.gd" id="chapter_1_script"]
+[ext_resource type="Script" uid="uid://bj2kmthhq1nmp" path="res://scripts/chapters/chapter_2.gd" id="chapter_2_script"]
+[ext_resource type="Script" uid="uid://cohm2ccp8atcu" path="res://scripts/chapters/chapter_3.gd" id="chapter_3_script"]
+[ext_resource type="Script" uid="uid://cokd0hn4r6sb4" path="res://scripts/chapters/chapter_4.gd" id="chapter_4_script"]
+[ext_resource type="Script" uid="uid://bb7psckj0ttxg" path="res://scripts/chapter_label.gd" id="chapter_label_script"]
+[ext_resource type="Shader" uid="uid://d1nnmq714lvrm" path="res://shaders/drifting_dots.gdshader" id="drifting_dots"]
+[ext_resource type="Script" uid="uid://1blpcn7kyro4" path="res://scripts/inner_color.gd" id="inner_color_script"]
+[ext_resource type="Script" uid="uid://wfwgtq3bggro" path="res://scripts/key_legend.gd" id="key_legend_script"]
+[ext_resource type="Script" uid="uid://b71my6l64qr22" path="res://scripts/main_menu.gd" id="main_menu_script"]
+[ext_resource type="PackedScene" uid="uid://bhffg2wv51vj" path="res://scenes/ui/reflection_screen.tscn" id="reflection_screen"]
+[ext_resource type="Script" uid="uid://c6cqbprogj47s" path="res://scripts/rhythm_level.gd" id="rhythm_level_script"]
+[ext_resource type="Script" uid="uid://st1y0myr5isu" path="res://scripts/rhythm.gd" id="rhythm_script"]
+[ext_resource type="Script" uid="uid://dr0ae2vwjpxok" path="res://scripts/votes.gd" id="votes_script"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_oxdc4"]
 
@@ -260,8 +260,8 @@ scroll_active = false
 
 [node name="ColourPrev" parent="Control/RoundTable/Menu/YouPanel/Colour" unique_id=805297003 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
 z_index = 10
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Colour/ColourPrev" index="0" unique_id=1113262917]
@@ -283,8 +283,8 @@ horizontal_alignment = 1
 
 [node name="ColourNext" parent="Control/RoundTable/Menu/YouPanel/Colour" unique_id=121072356 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
 z_index = 10
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Colour/ColourNext" index="0" unique_id=1113262917]
@@ -305,8 +305,8 @@ scroll_active = false
 
 [node name="ShapePrev" parent="Control/RoundTable/Menu/YouPanel/Shape" unique_id=1440088329 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
 z_index = 10
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Shape/ShapePrev" index="0" unique_id=1113262917]
@@ -324,8 +324,8 @@ horizontal_alignment = 1
 
 [node name="ShapeNext" parent="Control/RoundTable/Menu/YouPanel/Shape" unique_id=802010260 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
 z_index = 10
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Shape/ShapeNext" index="0" unique_id=1113262917]
@@ -598,7 +598,6 @@ stretch_mode = 5
 [node name="EmoteCapture" parent="Control/RhythmLane" unique_id=1766287619 instance=ExtResource("8_capture")]
 
 [node name="Keyboard" type="MarginContainer" parent="Control" unique_id=1684976846]
-script = ExtResource("key_legend_script")
 custom_minimum_size = Vector2(120, 120)
 layout_mode = 0
 offset_left = -11.0
@@ -608,8 +607,9 @@ offset_bottom = 520.0
 size_flags_horizontal = 0
 size_flags_vertical = 0
 offset_transform_enabled = true
-offset_transform_scale = Vector2(0.5, 0.5)
+offset_transform_scale = Vector2(0.7, 0.7)
 offset_transform_visual_only = false
+script = ExtResource("key_legend_script")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Control/Keyboard" unique_id=2080882529]
 layout_mode = 2
@@ -870,12 +870,12 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -992.0
-offset_top = 272.0
+offset_top = 238.0
 offset_right = -752.0
-offset_bottom = 320.0
+offset_bottom = 286.0
 grow_horizontal = 0
-theme_override_font_sizes/normal_font_size = 16
 theme_type_variation = &"TitleText"
+theme_override_font_sizes/normal_font_size = 16
 bbcode_enabled = true
 text = "[center][color=#738fe9]One[/color] [color=#f2f2f2]Of[/color] [pulse freq=1.0 color=#a45aef80 ease=-1.0][color=#a45aef]Us[/color][/pulse][/center]"
 fit_content = true
@@ -892,11 +892,31 @@ rotation = 0.40482238
 texture = ExtResource("29_w3rk5")
 expand_mode = 2
 
+[node name="MusicButton" parent="Control" unique_id=1928374650 instance=ExtResource("7_hhcpw")]
+z_index = 10
+custom_minimum_size = Vector2(160, 32)
+layout_mode = 0
+offset_left = 788.0
+offset_top = 12.0
+offset_right = 948.0
+offset_bottom = 44.0
+focus_mode = 0
+
+[node name="RichTextLabel" parent="Control/MusicButton" index="0" unique_id=1113262917]
+text = "Music: Arcade"
+
 [editable path="Control/RoundTable/Menu/MainMenu/START"]
+[editable path="Control/RoundTable/Menu/MainMenu/YOU"]
 [editable path="Control/RoundTable/Menu/MainMenu/SETTINGS"]
 [editable path="Control/RoundTable/Menu/MainMenu/CREDITS"]
 [editable path="Control/RoundTable/Menu/MainMenu/BACK"]
+[editable path="Control/RoundTable/Menu/YouPanel/Colour/ColourPrev"]
+[editable path="Control/RoundTable/Menu/YouPanel/Colour/ColourNext"]
+[editable path="Control/RoundTable/Menu/YouPanel/Shape/ShapePrev"]
+[editable path="Control/RoundTable/Menu/YouPanel/Shape/ShapeNext"]
+[editable path="Control/RoundTable/Menu/YouPanel/BACK"]
 [editable path="Control/RoundTable/Menu/SettingsPanel/BACK"]
 [editable path="Control/RoundTable/Menu/CreditsPanel/BACK"]
 [editable path="Control/ReflectionScreen"]
 [editable path="Control/ReflectionScreen/Center/VBox/PlayAgain"]
+[editable path="Control/MusicButton"]
