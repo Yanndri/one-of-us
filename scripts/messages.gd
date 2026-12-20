@@ -78,6 +78,13 @@ var messages: Dictionary = {
 		"face": &"angry",
 		"face_time": 3.2,
 	},
+	# Easy mode only: the first mistake in each Chapter 1 round is free.
+	&"EasyFreeMistake": {
+		"text": "That one's free. Let's try it again!",
+		"speaker": &"Friend1",
+		"reading_time": 2.5,
+		"wait_time": 3.0,
+	},
 	&"TryAgain": {
 		"text": "It's okay. Watch the [u]timing[/u] - we'll try again.",
 		"speaker": &"Friend1",

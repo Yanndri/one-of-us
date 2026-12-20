@@ -9,10 +9,27 @@ extends "res://scripts/chapters/chapter.gd"
 @export var cleared_lines: Array[StringName] = [&"", &"", &"Ch1Round3Cleared", &""]
 
 var round_index: int = 0
+# Easy mode: the first mistake in each round is free (no NPC turns against the player).
+var _free_mistake_used: bool = false
 
 
 func reset() -> void:
 	round_index = 0
+	_free_mistake_used = false
+
+
+func load_round(index: int) -> bool:
+	_free_mistake_used = false
+	return super(index)
+
+
+func on_round_failed() -> void:
+	if GlobalAudio.easy_mode and not _free_mistake_used:
+		_free_mistake_used = true
+		await say(&"EasyFreeMistake")
+		rhythm.restart()
+		return
+	super()
 
 
 func on_round_cleared() -> void:

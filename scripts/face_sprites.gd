@@ -220,6 +220,24 @@ func _apply_texture(path: NodePath, texture: Texture2D) -> void:
 		sprite.texture = texture
 
 
+# Where the Kenney body and hand art lives. Files are named like blue_body_circle.png and
+# blue_hand_open.png, so a colour and a shape are enough to find them.
+const SHAPES_FOLDER := "res://assets/Kenney_Shapes/PNG/Default/"
+
+
+func set_look(colour: StringName, shape: StringName) -> void:
+	# The player's own pick from the YOU panel: swap the body and every hand, keep the face.
+	body_sprite = load(SHAPES_FOLDER + "%s_body_%s.png" % [colour, shape])
+	wavehand_sprite = load(SHAPES_FOLDER + "%s_hand_open.png" % colour)
+	pointhand_sprite = load(SHAPES_FOLDER + "%s_hand_point.png" % colour)
+	peacehand_sprite = load(SHAPES_FOLDER + "%s_hand_peace.png" % colour)
+	rocknrollhand_sprite = load(SHAPES_FOLDER + "%s_hand_rock.png" % colour)
+	thumbsuphand_sprite = load(SHAPES_FOLDER + "%s_hand_thumb.png" % colour)
+	fisthand_sprite = load(SHAPES_FOLDER + "%s_hand_closed.png" % colour)
+	# In the "one of us" ending you turn purple but keep the shape you picked.
+	conform_body_sprite = load(SHAPES_FOLDER + "purple_body_%s.png" % shape)
+
+
 func become_ally() -> void:
 	# Swap to the Ally textures set in the Inspector, so the color shows whose side they're on.
 	if is_ally:

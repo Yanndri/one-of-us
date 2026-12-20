@@ -1,0 +1,7 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" uid="uid://bk1faqej1dj4t" path="res://assets/fonts/PatrickHand-Regular.ttf" id="1_patrick"]
+
+[resource]
+base_font = ExtResource("1_patrick")
+variation_embolden = 0.5

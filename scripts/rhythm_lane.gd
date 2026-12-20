@@ -53,6 +53,11 @@ func prepare_icons() -> void:
 	player_pose_textures = await $EmoteCapture.capture_poses(get_node("../../Player"))
 
 
+func refresh_player_icons() -> void:
+	# The player changed colour or shape on the start menu, so their lane icons are redrawn.
+	player_pose_textures = await $EmoteCapture.capture_poses(get_node("../../Player"))
+
+
 func show_player(progress: float) -> void:
 	leader_marker.hide()
 	player_marker.show()

@@ -1,6 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://disxpgqeuwt71"]
 
-[ext_resource type="FontFile" uid="uid://jylnv5isuq6j" path="res://assets/ADELIA.otf" id="1_rjgu6"]
+[ext_resource type="FontVariation" path="res://assets/fonts/dialogue_font.tres" id="1_rjgu6"]
+[ext_resource type="FontFile" uid="uid://jylnv5isuq6j" path="res://assets/ADELIA.otf" id="2_adelia"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rjgu6"]
 content_margin_left = 20.0
@@ -89,4 +90,8 @@ Button/styles/hover = SubResource("StyleBoxFlat_ydht1")
 Button/styles/normal = SubResource("StyleBoxFlat_8gw6x")
 Button/styles/pressed = SubResource("StyleBoxFlat_g21io")
 HSlider/styles/slider = SubResource("StyleBoxFlat_7ceur")
+RichTextLabel/font_sizes/normal_font_size = 22
 RichTextLabel/fonts/normal_font = ExtResource("1_rjgu6")
+TitleText/base_type = &"RichTextLabel"
+TitleText/font_sizes/normal_font_size = 16
+TitleText/fonts/normal_font = ExtResource("2_adelia")

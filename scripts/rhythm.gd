@@ -31,6 +31,10 @@ signal round_finished(failed: bool)
 @export_range(0.0, 1.0, 0.05) var random_position_max: float = 0.95
 # Smallest gap between two gestures in one round, as a share of the timeline.
 @export_range(0.05, 0.5, 0.05) var random_min_gap: float = 0.2
+# Easy mode (a toggle in Settings): fewer gestures per round and a wider timing window.
+@export_group("Easy mode")
+@export_range(1, 4, 1) var easy_max_gestures: int = 2
+@export_range(1.0, 4.0, 0.25) var easy_timing_scale: float = 2.0
 @export_group("")
 
 @onready var controller: Node = get_parent()
@@ -82,6 +86,7 @@ func load_level(new_level: RhythmLevel) -> bool:
 	start_delay = new_level.start_delay
 	input_window = new_level.input_window
 	pass_duration = pattern.size() * 60.0 / bpm
+	_trim_for_easy_mode()
 	# Scoring always has exactly one result per configured beat.
 	results.resize(pattern.size())
 	results.fill("pending")
@@ -116,6 +121,7 @@ func load_random_round(count: int) -> void:
 		gesture_tick_widths.append(24.0)
 		earliest = position + random_min_gap
 	pass_duration = pattern.size() * 60.0 / bpm
+	_trim_for_easy_mode()
 	results.resize(pattern.size())
 	results.fill("pending")
 
@@ -236,6 +242,26 @@ func _start_response() -> void:
 	response_started.emit()
 
 
+func _trim_for_easy_mode() -> void:
+	# Easy mode keeps at most easy_max_gestures, spread from first to last, at their usual times.
+	# The round stays the same length, so there is more time between presses.
+	if not GlobalAudio.easy_mode or pattern.size() <= easy_max_gestures:
+		return
+	var keep: Array[int] = []
+	for i in easy_max_gestures:
+		keep.append(roundi(float(i) * (pattern.size() - 1) / maxf(easy_max_gestures - 1, 1)))
+	var new_pattern: Array[StringName] = []
+	var new_positions: Array[float] = []
+	var new_widths: Array[float] = []
+	for index in keep:
+		new_pattern.append(pattern[index])
+		new_positions.append(gesture_positions[index])
+		new_widths.append(gesture_tick_widths[index])
+	pattern.assign(new_pattern)
+	gesture_positions.assign(new_positions)
+	gesture_tick_widths.assign(new_widths)
+
+
 func _tick_width(index: int) -> float:
 	if not ticks_match_timing_window:
 		return gesture_tick_widths[index]
@@ -245,7 +271,7 @@ func _tick_width(index: int) -> float:
 
 func _timing_window(index: int) -> float:
 	# Keep timing windows separate when custom positions are close together.
-	var window := minf(input_window, (60.0 / bpm) * 0.45)
+	var window := minf(input_window * (easy_timing_scale if GlobalAudio.easy_mode else 1.0), (60.0 / bpm) * 0.45)
 	if index > 0:
 		window = minf(window, (gesture_positions[index] - gesture_positions[index - 1]) * pass_duration * 0.45)
 	if index + 1 < pattern.size():

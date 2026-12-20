@@ -16,6 +16,12 @@ var _music_player: AudioStreamPlayer
 const SETTINGS_PATH := "user://settings.cfg"
 const VOLUME_BUSES: Array[StringName] = [&"Master", &"Music", &"SFX"]
 
+# Easy mode from the settings screen, saved in the same file. Rhythm and Chapter 1 read it.
+var easy_mode: bool = false
+# The player's look from the YOU panel, saved in the same file. The start menu applies it.
+var player_colour: StringName = &"blue"
+var player_shape: StringName = &"circle"
+
 
 func _ready() -> void:
 	var config := ConfigFile.new()
@@ -23,6 +29,9 @@ func _ready() -> void:
 		return
 	for bus in VOLUME_BUSES:
 		setBusVolume(bus, config.get_value("audio", String(bus), 1.0))
+	easy_mode = config.get_value("gameplay", "easy_mode", false)
+	player_colour = StringName(config.get_value("look", "colour", "blue"))
+	player_shape = StringName(config.get_value("look", "shape", "circle"))
 
 
 # Volume as 0 (muted) to 1 (full), the way the settings sliders show it.
@@ -41,10 +50,14 @@ func setBusVolume(bus: StringName, volume: float) -> void:
 	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volume, 0.0001)))
 
 
+# Saves the volumes, easy mode and the player's look together.
 func saveVolumes() -> void:
 	var config := ConfigFile.new()
 	for bus in VOLUME_BUSES:
 		config.set_value("audio", String(bus), getBusVolume(bus))
+	config.set_value("gameplay", "easy_mode", easy_mode)
+	config.set_value("look", "colour", String(player_colour))
+	config.set_value("look", "shape", String(player_shape))
 	config.save(SETTINGS_PATH)
 
 

@@ -30,6 +30,8 @@ extends Node
 var chapter: int = 1
 # Friend defends the newcomer on the first failure only, not every retry.
 var _friend_defense_played: bool = false
+# The player picked a new colour or shape on the start menu, so the lane icons need redrawing.
+var _look_changed: bool = false
 # Everything needed to replay the current chapter from its first round after Game Over.
 var _checkpoint: Dictionary = {}
 
@@ -45,9 +47,10 @@ func _ready() -> void:
 	play_pose(&"default")
 	player.rhythm_action.connect(rhythm.on_rhythm_action)
 	player.pointed_at.connect(func(_target: Node2D) -> void: votes.update_vote_icons())
+	menu.look_changed.connect(func(_colour: StringName, _shape: StringName) -> void: _look_changed = true)
 	# Start menu: only the table, the controls and the player are visible until START is clicked.
 	_show_gameplay(false)
-	# Let the player try the W/A/S/D gestures while sitting at the menu.
+	# Let the player try the A/S/D/F gestures while sitting at the menu.
 	player.free_gesturing_enabled = true
 	# Music starts on the menu so the volume sliders can be heard. On web, browsers keep it
 	# silent until the first click, then Godot resumes it automatically.
@@ -59,6 +62,8 @@ func _ready() -> void:
 	player.reset_gesture_feedback()
 	# The menu hides itself and handles Friend's wave (main_menu.gd).
 	await menu.start_pressed
+	if _look_changed:
+		await lane.refresh_player_icons()
 	player.free_gesturing_enabled = false
 	player.perform_rhythm_action(&"rest")
 	# Intro: Friend arrives and talks with the player, then the Leader appears,

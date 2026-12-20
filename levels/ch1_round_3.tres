@@ -20,4 +20,5 @@ position_percent = 85.0
 resource_name = "Chapter 1 Round 3"
 script = ExtResource("1_level")
 gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2")])
-bpm = 20.0
+bpm = 30.0
+start_delay = 1.0
