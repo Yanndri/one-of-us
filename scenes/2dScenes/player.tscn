@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://cbb533vdh4aru" path="res://scenes/2dScenes/body_template.tscn" id="1_3vyb7"]
 [ext_resource type="Script" uid="uid://bopy3akoprg4b" path="res://scenes/2dScenes/player.gd" id="2_player"]
 [ext_resource type="Theme" uid="uid://disxpgqeuwt71" path="res://themes/main_theme.tres" id="3_mlyub"]
+[ext_resource type="Material" path="res://shaders/player_recolor.tres" id="recolor"]
 [ext_resource type="Texture2D" uid="uid://c7jso1htmue03" path="res://assets/Kenney_Shapes/PNG/Default/purple_body_circle.png" id="conform_body"]
 [ext_resource type="Texture2D" uid="uid://dxu1fa3r01f7k" path="res://assets/Kenney_Shapes/PNG/Default/purple_hand_closed.png" id="conform_closed"]
 [ext_resource type="Texture2D" uid="uid://bnrxben7nexji" path="res://assets/Kenney_Shapes/PNG/Default/face_f.png" id="conform_face"]
@@ -27,6 +28,7 @@ conform_peacehand_sprite = ExtResource("conform_peace")
 conform_rocknrollhand_sprite = ExtResource("conform_rock")
 conform_thumbsuphand_sprite = ExtResource("conform_thumb")
 conform_fisthand_sprite = ExtResource("conform_closed")
+recolor_material = ExtResource("recolor")
 
 [node name="VoteIcons" parent="." index="7" unique_id=1803092845]
 visible = false

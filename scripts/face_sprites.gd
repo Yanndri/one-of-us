@@ -112,6 +112,12 @@ extends Node
 @export var conform_fisthand_sprite: Texture2D
 @export_group("")
 
+@export_group("Recolour")
+# Optional: a ShaderMaterial (shaders/player_recolor.tres) put on the body and hands, so set_look
+# can turn the blue art into any colour. Only the player uses it.
+@export var recolor_material: ShaderMaterial
+@export_group("")
+
 var is_ally: bool = false
 
 @export_enum("wave", "point", "peace", "rock", "thumbs_up", "fist") var hand_pose: String = "wave":
@@ -134,6 +140,9 @@ var default_face_expression: StringName = &"default"
 
 
 func _ready() -> void:
+	if recolor_material != null and not Engine.is_editor_hint():
+		# Each game gets its own copy, so changes made while playing never stick to the saved material.
+		recolor_material = recolor_material.duplicate()
 	_refresh_appearance()
 
 
@@ -150,6 +159,11 @@ func _refresh_appearance() -> void:
 	if not is_inside_tree():
 		return
 	_apply_texture(^"../Body", body_sprite)
+	if recolor_material != null:
+		for path in [^"../Body", ^"../Pointing/PointHand", ^"../LeftArmPivot/LeftHand", ^"../RightArmPivot/RightHand"]:
+			var sprite := get_node_or_null(path) as Sprite2D
+			if sprite != null:
+				sprite.material = recolor_material
 	_apply_face_texture()
 	_apply_texture(^"../Pointing/PointHand", pointhand_sprite)
 	_apply_hand_texture()
@@ -225,15 +239,18 @@ func _apply_texture(path: NodePath, texture: Texture2D) -> void:
 const SHAPES_FOLDER := "res://assets/Kenney_Shapes/PNG/Default/"
 
 
-func set_look(colour: StringName, shape: StringName) -> void:
-	# The player's own pick from the YOU panel: swap the body and every hand, keep the face.
-	body_sprite = load(SHAPES_FOLDER + "%s_body_%s.png" % [colour, shape])
-	wavehand_sprite = load(SHAPES_FOLDER + "%s_hand_open.png" % colour)
-	pointhand_sprite = load(SHAPES_FOLDER + "%s_hand_point.png" % colour)
-	peacehand_sprite = load(SHAPES_FOLDER + "%s_hand_peace.png" % colour)
-	rocknrollhand_sprite = load(SHAPES_FOLDER + "%s_hand_rock.png" % colour)
-	thumbsuphand_sprite = load(SHAPES_FOLDER + "%s_hand_thumb.png" % colour)
-	fisthand_sprite = load(SHAPES_FOLDER + "%s_hand_closed.png" % colour)
+func set_look(colour: Color, shape: StringName) -> void:
+	# The player's own pick from the YOU panel. The body and hands always use the blue art,
+	# and the recolour shader turns them into the chosen colour. The face stays as it is.
+	body_sprite = load(SHAPES_FOLDER + "blue_body_%s.png" % shape)
+	wavehand_sprite = load(SHAPES_FOLDER + "blue_hand_open.png")
+	pointhand_sprite = load(SHAPES_FOLDER + "blue_hand_point.png")
+	peacehand_sprite = load(SHAPES_FOLDER + "blue_hand_peace.png")
+	rocknrollhand_sprite = load(SHAPES_FOLDER + "blue_hand_rock.png")
+	thumbsuphand_sprite = load(SHAPES_FOLDER + "blue_hand_thumb.png")
+	fisthand_sprite = load(SHAPES_FOLDER + "blue_hand_closed.png")
+	if recolor_material != null:
+		recolor_material.set_shader_parameter(&"target_color", colour)
 	# In the "one of us" ending you turn purple but keep the shape you picked.
 	conform_body_sprite = load(SHAPES_FOLDER + "purple_body_%s.png" % shape)
 
@@ -279,4 +296,7 @@ func become_conformed() -> void:
 		thumbsuphand_sprite = conform_thumbsuphand_sprite
 	if conform_fisthand_sprite != null:
 		fisthand_sprite = conform_fisthand_sprite
+	# The Conform art is already purple, so the recolour shader steps aside.
+	if recolor_material != null:
+		recolor_material.set_shader_parameter(&"active", false)
 	set_default_face_expression(&"default")

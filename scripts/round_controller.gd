@@ -35,9 +35,17 @@ extends Node
 	preload("res://assets/music/the_mountain-hip-hop-instrumental-628392.mp3"),
 	preload("res://assets/music/nickpanek-k-pop-rush-upbeat-amp-energetic-instrumental-404669.mp3"),
 	preload("res://assets/music/echobrainz-latin-fiesta-637055.mp3"),
+	preload("res://assets/music/pink_sound-human-masks-608864.mp3"),
+	preload("res://assets/music/alexgrohl-sad-soul-hip-hop-185750.mp3"),
+	preload("res://assets/music/desifreemusic-primitive-battle-groove-taiko-491389.mp3"),
 ]
 # The name shown on the music button for each song (same order as songs).
-@export var song_names: Array[String] = ["Arcade", "Hip-hop", "K-pop", "Latin"]
+@export var song_names: Array[String] = ["Arcade", "Hip-hop", "K-pop", "Latin", "Masks", "Sad Soul", "Taiko"]
+# The song each of Chapters 2 to 4 switches to when it begins, by name. Chapter 1 keeps the song picked on the menu.
+# The music button can still swap it, and that pick lasts until the next chapter.
+# Space kept free on each side of the music button's text, in pixels (both sides together).
+@export var music_button_padding: float = 20.0
+@export var chapter_songs: Array[String] = ["", "Masks", "Sad Soul", "Taiko"]
 @export_group("")
 
 # Which of the songs is playing.
@@ -48,6 +56,10 @@ var chapter: int = 1:
 		chapter = value
 		# Each new chapter (and each retry of one) offers the song switch once.
 		if is_node_ready() and chapter > 1:
+			var index := song_names.find(chapter_songs[chapter - 1]) if chapter - 1 < chapter_songs.size() else -1
+			if index >= 0:
+				song_index = index
+				_play_song()
 			music_button.show()
 # Friend defends the newcomer on the first failure only, not every retry.
 var _friend_defense_played: bool = false
@@ -71,7 +83,7 @@ func _ready() -> void:
 	play_pose(&"default")
 	player.rhythm_action.connect(rhythm.on_rhythm_action)
 	player.pointed_at.connect(func(_target: Node2D) -> void: votes.update_vote_icons())
-	menu.look_changed.connect(func(_colour: StringName, _shape: StringName) -> void: _look_changed = true)
+	menu.look_changed.connect(func(_colour: Color, _shape: StringName) -> void: _look_changed = true)
 	# Start menu: only the table, the controls and the player are visible until START is clicked.
 	_show_gameplay(false)
 	# Let the player try the A/S/D/F gestures while sitting at the menu.
@@ -131,7 +143,16 @@ func _play_song() -> void:
 	# Swaps the music straight away so the player hears their pick; the next rounds keep it.
 	GlobalAudio.playMusic(songs[song_index], music_volume_db)
 	# get_node, not .label: this can run before the button itself is ready.
-	music_button.get_node("RichTextLabel").text = "Music: " + song_names[song_index]
+	var label: RichTextLabel = music_button.get_node("RichTextLabel")
+	label.text = "Music: " + song_names[song_index]
+	# Long names are drawn smaller so they stay on one line inside the button.
+	label.remove_theme_font_size_override(&"normal_font_size")
+	var font := label.get_theme_font(&"normal_font")
+	var size := label.get_theme_font_size(&"normal_font_size")
+	var room := music_button.custom_minimum_size.x - music_button_padding
+	while size > 8 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+		size -= 1
+	label.add_theme_font_size_override(&"normal_font_size", size)
 
 
 func current_chapter() -> Node:

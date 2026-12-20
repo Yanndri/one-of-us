@@ -19,7 +19,8 @@ const VOLUME_BUSES: Array[StringName] = [&"Master", &"Music", &"SFX"]
 # Easy mode from the settings screen, saved in the same file. Rhythm and Chapter 1 read it.
 var easy_mode: bool = false
 # The player's look from the YOU panel, saved in the same file. The start menu applies it.
-var player_colour: StringName = &"blue"
+# The player's colour on the colour wheel (0 to 1). 0.627 is the original blue.
+var player_hue: float = 0.627
 var player_shape: StringName = &"circle"
 # The song picked with the in-game music button, saved by its name (like "K-pop").
 var song_name: String = "Arcade"
@@ -32,7 +33,7 @@ func _ready() -> void:
 	for bus in VOLUME_BUSES:
 		setBusVolume(bus, config.get_value("audio", String(bus), 1.0))
 	easy_mode = config.get_value("gameplay", "easy_mode", false)
-	player_colour = StringName(config.get_value("look", "colour", "blue"))
+	player_hue = float(config.get_value("look", "hue", 0.627))
 	player_shape = StringName(config.get_value("look", "shape", "circle"))
 	song_name = config.get_value("music", "song", "Arcade")
 
@@ -59,7 +60,7 @@ func saveVolumes() -> void:
 	for bus in VOLUME_BUSES:
 		config.set_value("audio", String(bus), getBusVolume(bus))
 	config.set_value("gameplay", "easy_mode", easy_mode)
-	config.set_value("look", "colour", String(player_colour))
+	config.set_value("look", "hue", player_hue)
 	config.set_value("look", "shape", String(player_shape))
 	config.set_value("music", "song", song_name)
 	config.save(SETTINGS_PATH)
