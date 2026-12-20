@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" uid="uid://3iipmvkycahn" path="res://assets/Kenney_Shapes/PNG/Default/purple_hand_point.png" id="conform_point"]
 [ext_resource type="Texture2D" uid="uid://qj0hccek07bs" path="res://assets/Kenney_Shapes/PNG/Default/purple_hand_rock.png" id="conform_rock"]
 [ext_resource type="Texture2D" uid="uid://doldl3f554lo1" path="res://assets/Kenney_Shapes/PNG/Default/purple_hand_thumb.png" id="conform_thumb"]
+[ext_resource type="Texture2D" uid="uid://cyrbbcyecyn4" path="res://assets/faces/face_smile.png" id="face_conform_face_sprite"]
 
 [node name="Player" unique_id=909801526 groups=["Player"] instance=ExtResource("1_3vyb7")]
 position = Vector2(302, 170)
@@ -21,7 +22,7 @@ mistake_face_duration = 0.3
 
 [node name="FaceSprites" parent="." index="0" unique_id=2042377121]
 conform_body_sprite = ExtResource("conform_body")
-conform_face_sprite = ExtResource("conform_face")
+conform_face_sprite = ExtResource("face_conform_face_sprite")
 conform_wavehand_sprite = ExtResource("conform_open")
 conform_pointhand_sprite = ExtResource("conform_point")
 conform_peacehand_sprite = ExtResource("conform_peace")

@@ -57,6 +57,32 @@ extends Node
 	set(value):
 		smugface3_sprite = value
 		_queue_refresh()
+# New faces: fake smile (resting face once you give in), scared, skeptical and grumpy
+# for dialogue, and dizzy or panicked when a round is failed.
+@export var fakesmileface_sprite: Texture2D:
+	set(value):
+		fakesmileface_sprite = value
+		_queue_refresh()
+@export var scaredface_sprite: Texture2D:
+	set(value):
+		scaredface_sprite = value
+		_queue_refresh()
+@export var skepticalface_sprite: Texture2D:
+	set(value):
+		skepticalface_sprite = value
+		_queue_refresh()
+@export var grumpyface_sprite: Texture2D:
+	set(value):
+		grumpyface_sprite = value
+		_queue_refresh()
+@export var dizzyface_sprite: Texture2D:
+	set(value):
+		dizzyface_sprite = value
+		_queue_refresh()
+@export var panickedface_sprite: Texture2D:
+	set(value):
+		panickedface_sprite = value
+		_queue_refresh()
 @export var evilface_sprite: Texture2D:
 	set(value):
 		evilface_sprite = value
@@ -200,6 +226,12 @@ func _apply_face_texture() -> void:
 		"smug_2": smugface2_sprite,
 		"smug_3": smugface3_sprite,
 		"evil": evilface_sprite,
+		"fake_smile": fakesmileface_sprite,
+		"scared": scaredface_sprite,
+		"skeptical": skepticalface_sprite,
+		"grumpy": grumpyface_sprite,
+		"dizzy": dizzyface_sprite,
+		"panicked": panickedface_sprite,
 	}
 	var expression := String(default_face_expression) if face_expression == "default" else face_expression
 	var texture: Texture2D = textures.get(expression)

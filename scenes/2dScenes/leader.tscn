@@ -18,21 +18,43 @@
 [ext_resource type="Texture2D" uid="uid://3iipmvkycahn" path="res://assets/Kenney_Shapes/PNG/Default/purple_hand_point.png" id="pose_point"]
 [ext_resource type="Texture2D" uid="uid://qj0hccek07bs" path="res://assets/Kenney_Shapes/PNG/Default/purple_hand_rock.png" id="pose_rock"]
 [ext_resource type="Texture2D" uid="uid://doldl3f554lo1" path="res://assets/Kenney_Shapes/PNG/Default/purple_hand_thumb.png" id="pose_thumb"]
+[ext_resource type="Texture2D" uid="uid://bysofjwqxvsqg" path="res://assets/faces/lashes/face_smile.png" id="face_face_sprite"]
+[ext_resource type="Texture2D" uid="uid://jugiuidqcrtr" path="res://assets/faces/lashes/face_nervous.png" id="face_sadfacelevel1_sprite"]
+[ext_resource type="Texture2D" uid="uid://dn5r1fxf2e2v2" path="res://assets/faces/lashes/face_crying.png" id="face_sadfacelevel4_sprite"]
+[ext_resource type="Texture2D" uid="uid://cbn1qbnt7mkn3" path="res://assets/faces/lashes/face_glad.png" id="face_smileface_sprite"]
+[ext_resource type="Texture2D" uid="uid://duw2vqqtb5q1r" path="res://assets/faces/lashes/face_happy.png" id="face_happyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://cr8noxdp2pd7e" path="res://assets/faces/lashes/face_furious.png" id="face_angryface_sprite"]
+[ext_resource type="Texture2D" uid="uid://cqvwuofjq134j" path="res://assets/faces/lashes/face_sly.png" id="face_smugface2_sprite"]
+[ext_resource type="Texture2D" uid="uid://b730t8xv5hffv" path="res://assets/faces/lashes/face_smug.png" id="face_smugface3_sprite"]
+[ext_resource type="Texture2D" uid="uid://bysofjwqxvsqg" path="res://assets/faces/lashes/face_smile.png" id="face_fakesmileface_sprite"]
+[ext_resource type="Texture2D" uid="uid://nuvl87dc21t0" path="res://assets/faces/lashes/face_scared.png" id="face_scaredface_sprite"]
+[ext_resource type="Texture2D" uid="uid://cr6ayjhtk1eay" path="res://assets/faces/lashes/face_skeptical.png" id="face_skepticalface_sprite"]
+[ext_resource type="Texture2D" uid="uid://d0b5bmlt0sjgb" path="res://assets/faces/lashes/face_grumpy.png" id="face_grumpyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://bt3jebde4onpw" path="res://assets/faces/lashes/face_dizzy.png" id="face_dizzyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://cwt8hjvxlq141" path="res://assets/faces/lashes/face_panicked.png" id="face_panickedface_sprite"]
 
 [node name="Leader" unique_id=909801526 groups=["Leader"] instance=ExtResource("1_g50hy")]
 script = null
 
 [node name="FaceSprites" parent="." index="0" unique_id=2042377121]
 body_sprite = ExtResource("2_808tp")
-face_sprite = ExtResource("3_ygo0s")
-sadfacelevel1_sprite = ExtResource("4_koldm")
+face_sprite = ExtResource("face_face_sprite")
+sadfacelevel1_sprite = ExtResource("face_sadfacelevel1_sprite")
 sadfacelevel2_sprite = ExtResource("5_ygo0s")
-smileface_sprite = ExtResource("6_v01ie")
-angryface_sprite = ExtResource("7_jrhhk")
+smileface_sprite = ExtResource("face_smileface_sprite")
+angryface_sprite = ExtResource("face_angryface_sprite")
 smugface_sprite = ExtResource("3_fbkli")
-smugface2_sprite = ExtResource("8_qatir")
-smugface3_sprite = ExtResource("9_ipabo")
+smugface2_sprite = ExtResource("face_smugface2_sprite")
+smugface3_sprite = ExtResource("face_smugface3_sprite")
 evilface_sprite = ExtResource("10_s3668")
+sadfacelevel4_sprite = ExtResource("face_sadfacelevel4_sprite")
+happyface_sprite = ExtResource("face_happyface_sprite")
+fakesmileface_sprite = ExtResource("face_fakesmileface_sprite")
+scaredface_sprite = ExtResource("face_scaredface_sprite")
+skepticalface_sprite = ExtResource("face_skepticalface_sprite")
+grumpyface_sprite = ExtResource("face_grumpyface_sprite")
+dizzyface_sprite = ExtResource("face_dizzyface_sprite")
+panickedface_sprite = ExtResource("face_panickedface_sprite")
 wavehand_sprite = ExtResource("3_krv14")
 pointhand_sprite = ExtResource("pose_point")
 peacehand_sprite = ExtResource("pose_peace")
