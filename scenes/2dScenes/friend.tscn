@@ -68,6 +68,7 @@
 [node name="Friend" unique_id=909801526 groups=["Friend"] instance=ExtResource("1_iydmr")]
 
 [node name="FaceSprites" parent="." index="0" unique_id=2042377121]
+hand_colour = "yellow"
 body_sprite = ExtResource("2_6uidd")
 face_sprite = ExtResource("face_face_sprite")
 annoyedface_sprite = ExtResource("face_annoyedface_sprite")

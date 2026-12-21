@@ -49,7 +49,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Input Map owns the keys. Key-repeat events are ignored by is_action_pressed.
 	if rhythm_input_enabled or free_gesturing_enabled:
-		for action in [&"hands_up", &"peace", &"clap", &"rock"]:
+		for action in GestureList.get_list().actions():
 			if event.is_action_pressed(action):
 				var accepted := perform_rhythm_action(action)
 				if accepted and rhythm_input_enabled:

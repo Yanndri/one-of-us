@@ -218,14 +218,12 @@ func _give_leader_mask_to_player() -> void:
 
 
 func _turn_player_into_one_of_them() -> void:
-	# Fade, then swap to the player's Conform textures (set on FaceSprites in player.tscn).
-	var fade := create_tween()
-	fade.tween_property(player, "modulate", Color(0.75, 0.55, 1.0), 0.6)
-	await fade.finished
-	player.get_node("FaceSprites").become_conformed()
-	var back := create_tween()
-	back.tween_property(player, "modulate", Color.WHITE, 0.6)
-	await back.finished
+	# The body and hands fade to the player's Conform art (set on FaceSprites in player.tscn).
+	# Change the speed with Colour Change Duration on FaceSprites.
+	var faces := player.get_node("FaceSprites")
+	faces.become_conformed()
+	if faces.colour_change_duration > 0.0:
+		await get_tree().create_timer(faces.colour_change_duration).timeout
 
 
 func _play_ending_alone() -> void:

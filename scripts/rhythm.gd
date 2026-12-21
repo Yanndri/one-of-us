@@ -5,7 +5,6 @@ extends Node
 # The chapters decide what a round means; this node only runs it and reports the result.
 
 const RhythmLevel = preload("res://scripts/rhythm_level.gd")
-const RANDOM_GESTURES: Array[StringName] = [&"clap", &"peace", &"hands_up", &"rock"]
 
 # A follower beat was reached during the response (the chapters add their own twists here).
 signal response_beat(index: int, action: StringName)
@@ -78,7 +77,7 @@ func load_level(new_level: RhythmLevel) -> bool:
 	gesture_tick_widths.clear()
 	for step in steps:
 		var action: StringName = step.gesture
-		if action not in [&"clap", &"peace", &"hands_up", &"rock", &"rest"]:
+		if action != &"rest" and action not in GestureList.get_list().actions():
 			push_warning("Unknown level gesture: " + str(action))
 			return false
 		pattern.append(action)
@@ -99,7 +98,7 @@ func load_random_round(count: int) -> void:
 	# New random gestures and positions, all after random_position_min so the player can prepare.
 	var previous_pattern := pattern.duplicate()
 	var previous_positions := gesture_positions.duplicate()
-	var choices := RANDOM_GESTURES.duplicate()
+	var choices := GestureList.get_list().random_actions()
 	choices.shuffle()
 	if count == 1 and previous_pattern.size() == 1:
 		# A one-gesture round always changes gesture from the round before.

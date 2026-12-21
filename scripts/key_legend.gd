@@ -1,11 +1,12 @@
 extends Control
 
-# The key list on the left (Control/Keyboard). When a gesture key or the mouse is pressed,
+# A key list (Control/Keyboard on the left, Control/KeyboardRight on the right). When a gesture key or the mouse is pressed,
 # that key's row lights up for a moment so the player can see which key does what.
 # The keys themselves are set in Project Settings > Input Map; the icons are on each row's KeyIcon.
 
 # Which row lights up for each input action, in the order of the rows.
-@export var row_actions: Array[StringName] = [&"hands_up", &"peace", &"clap", &"rock", &"point"]
+# There are two legends: Control/Keyboard on the left and Control/KeyboardRight on the right.
+@export var row_actions: Array[StringName] = [&"hands_up", &"peace", &"clap", &"rock", &"thumbs_up", &"point"]
 @export var flash_color: Color = Color(1.0, 0.85, 0.3)
 @export_range(0.05, 1.0, 0.05) var flash_duration: float = 0.3
 

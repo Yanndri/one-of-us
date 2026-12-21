@@ -20,6 +20,7 @@ script = ExtResource("2_player")
 pointing_tween_duration = 0.2
 
 [node name="FaceSprites" parent="." index="0" unique_id=2042377121]
+conform_hand_colour = "purple"
 conform_body_sprite = ExtResource("conform_body")
 conform_face_sprite = ExtResource("face_conform_face_sprite")
 conform_wavehand_sprite = ExtResource("conform_open")

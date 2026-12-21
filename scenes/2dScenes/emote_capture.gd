@@ -30,13 +30,12 @@ func capture_poses(character: Node2D = null) -> Dictionary:
 	if not pose_textures.is_empty():
 		return pose_textures
 	# Capture recognizable moments, not the neutral first frame of each gesture.
-	var poses := {
-		&"clap": {"animation": &"clap", "time": 0.2},
-		&"hands_up": {"animation": &"hands_up", "time": 0.25},
-		&"peace": {"animation": &"peace", "time": 0.34},
-		&"rock": {"animation": &"rock", "time": 0.3},
-		&"rest": {"animation": &"default", "time": 0.0},
-	}
+	# Each gesture's moment is its Picture Time in gestures.tres.
+	var poses := {}
+	for gesture in GestureList.get_list().gestures:
+		if gesture != null:
+			poses[gesture.action] = {"animation": gesture.action, "time": gesture.picture_time}
+	poses[&"rest"] = {"animation": &"default", "time": 0.0}
 	var captured_images: Dictionary = {}
 	var shared_bounds := Rect2i()
 	for action in poses:
@@ -45,8 +44,11 @@ func capture_poses(character: Node2D = null) -> Dictionary:
 		animation_player.play(poses[action]["animation"])
 		animation_player.seek(poses[action]["time"], true)
 		animation_player.pause()
-		render_target_update_mode = SubViewport.UPDATE_ONCE
-		# Read the image only after the GPU has rendered the requested pose.
+		# Read the image only after the GPU has rendered the requested pose. One frame is not
+		# always enough: the image could still be the pose before, so every picture showed the
+		# gesture before it in the list. Two drawn frames make sure the new pose is in.
+		render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		var image := get_texture().get_image()
 		if image == null or image.is_empty():

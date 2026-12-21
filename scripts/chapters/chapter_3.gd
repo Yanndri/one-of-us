@@ -89,7 +89,7 @@ func _play_friend_pose(animation: StringName) -> void:
 
 
 func _wrong_gesture(action: StringName) -> StringName:
-	var choices := Rhythm.RANDOM_GESTURES.duplicate()
+	var choices := GestureList.get_list().random_actions()
 	choices.erase(action)
 	return choices.pick_random()
 

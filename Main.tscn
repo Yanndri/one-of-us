@@ -51,6 +51,18 @@
 [ext_resource type="Script" uid="uid://dr0ae2vwjpxok" path="res://scripts/votes.gd" id="votes_script"]
 [ext_resource type="Texture2D" uid="uid://dgap7bxyr0mle" path="res://assets/ui/slider_knob.png" id="slider_knob"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dev_panel.tscn" id="dev_panel"]
+[ext_resource type="Texture2D" uid="uid://e2v8j1lo3ia7" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_g.svg" id="key_g"]
+[ext_resource type="Texture2D" uid="uid://xt2obaa37l5r" path="res://assets/Kenney_Shapes/PNG/Default/blue_hand_thumb.png" id="hand_thumb"]
+[ext_resource type="Texture2D" uid="uid://br8ts03o0lfta" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_h.svg" id="key_h"]
+[ext_resource type="Texture2D" uid="uid://svo4l2sv65n4" path="res://assets/hands/blue/hand_finger_heart.png" id="hand_finger_heart"]
+[ext_resource type="Texture2D" uid="uid://bwvfr1elpw5el" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_j.svg" id="key_j"]
+[ext_resource type="Texture2D" uid="uid://ynvv1s6wwntg" path="res://assets/hands/blue/hand_heart_half.png" id="hand_heart_hands"]
+[ext_resource type="Texture2D" uid="uid://blr4cmjbwyrjx" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_k.svg" id="key_k"]
+[ext_resource type="Texture2D" uid="uid://b6kqbrlcbboel" path="res://assets/hands/blue/hand_ok.png" id="hand_ok"]
+[ext_resource type="Texture2D" uid="uid://c0yf50vfnwnjb" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_l.svg" id="key_l"]
+[ext_resource type="Texture2D" uid="uid://bg2lsu533hsv2" path="res://assets/hands/blue/hand_shaka.png" id="hand_shaka"]
+[ext_resource type="Texture2D" uid="uid://bnwuf4lemu3p4" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_semicolon.svg" id="key_semicolon"]
+[ext_resource type="Texture2D" uid="uid://pd4o5q5ng4ls" path="res://assets/hands/blue/hand_crossed.png" id="hand_crossed"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_colour_frame"]
 bg_color = Color(0.90487736, 0.51432043, 0, 1)
@@ -707,6 +719,28 @@ scroll_active = false
 autowrap_mode = 0
 vertical_alignment = 1
 
+[node name="key_thumbs" type="HBoxContainer" parent="Control/Keyboard/VBoxContainer" unique_id=1907714401]
+layout_mode = 2
+
+[node name="KeyIcon" type="TextureRect" parent="Control/Keyboard/VBoxContainer/key_thumbs" unique_id=1907714402]
+layout_mode = 2
+texture = ExtResource("key_g")
+stretch_mode = 2
+
+[node name="KeyIcon2" type="TextureRect" parent="Control/Keyboard/VBoxContainer/key_thumbs" unique_id=1907714403]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("hand_thumb")
+stretch_mode = 2
+
+[node name="GestureLabel" type="RichTextLabel" parent="Control/Keyboard/VBoxContainer/key_thumbs" unique_id=1907714404]
+layout_mode = 2
+text = "Thumbs up"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+vertical_alignment = 1
+
 [node name="key5" type="HBoxContainer" parent="Control/Keyboard/VBoxContainer" unique_id=1707305852]
 layout_mode = 2
 
@@ -724,6 +758,135 @@ stretch_mode = 2
 [node name="GestureLabel" type="RichTextLabel" parent="Control/Keyboard/VBoxContainer/key5" unique_id=639974431]
 layout_mode = 2
 text = "Point"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+vertical_alignment = 1
+
+[node name="KeyboardRight" type="MarginContainer" parent="Control" unique_id=1907714603]
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 0
+offset_left = 796.0
+offset_top = 248.0
+offset_right = 965.0
+offset_bottom = 520.0
+size_flags_horizontal = 0
+size_flags_vertical = 0
+offset_transform_enabled = true
+offset_transform_scale = Vector2(0.7, 0.7)
+offset_transform_visual_only = false
+script = ExtResource("key_legend_script")
+row_actions = Array[StringName]([&"finger_heart", &"heart_hands", &"ok", &"shaka", &"crossed"])
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/KeyboardRight" unique_id=1907714602]
+layout_mode = 2
+theme_override_constants/separation = -12
+
+[node name="key_finger_heart" type="HBoxContainer" parent="Control/KeyboardRight/VBoxContainer" unique_id=1907714501]
+layout_mode = 2
+
+[node name="KeyIcon" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_finger_heart" unique_id=1907714502]
+layout_mode = 2
+texture = ExtResource("key_h")
+stretch_mode = 2
+
+[node name="KeyIcon2" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_finger_heart" unique_id=1907714503]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("hand_finger_heart")
+stretch_mode = 2
+
+[node name="GestureLabel" type="RichTextLabel" parent="Control/KeyboardRight/VBoxContainer/key_finger_heart" unique_id=1907714504]
+layout_mode = 2
+text = "Heart"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+vertical_alignment = 1
+
+[node name="key_heart_hands" type="HBoxContainer" parent="Control/KeyboardRight/VBoxContainer" unique_id=1907714505]
+layout_mode = 2
+
+[node name="KeyIcon" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_heart_hands" unique_id=1907714506]
+layout_mode = 2
+texture = ExtResource("key_j")
+stretch_mode = 2
+
+[node name="KeyIcon2" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_heart_hands" unique_id=1907714507]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("hand_heart_hands")
+stretch_mode = 2
+
+[node name="GestureLabel" type="RichTextLabel" parent="Control/KeyboardRight/VBoxContainer/key_heart_hands" unique_id=1907714508]
+layout_mode = 2
+text = "Big heart"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+vertical_alignment = 1
+
+[node name="key_ok" type="HBoxContainer" parent="Control/KeyboardRight/VBoxContainer" unique_id=1907714509]
+layout_mode = 2
+
+[node name="KeyIcon" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_ok" unique_id=1907714510]
+layout_mode = 2
+texture = ExtResource("key_k")
+stretch_mode = 2
+
+[node name="KeyIcon2" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_ok" unique_id=1907714511]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("hand_ok")
+stretch_mode = 2
+
+[node name="GestureLabel" type="RichTextLabel" parent="Control/KeyboardRight/VBoxContainer/key_ok" unique_id=1907714512]
+layout_mode = 2
+text = "OK"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+vertical_alignment = 1
+
+[node name="key_shaka" type="HBoxContainer" parent="Control/KeyboardRight/VBoxContainer" unique_id=1907714513]
+layout_mode = 2
+
+[node name="KeyIcon" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_shaka" unique_id=1907714514]
+layout_mode = 2
+texture = ExtResource("key_l")
+stretch_mode = 2
+
+[node name="KeyIcon2" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_shaka" unique_id=1907714515]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("hand_shaka")
+stretch_mode = 2
+
+[node name="GestureLabel" type="RichTextLabel" parent="Control/KeyboardRight/VBoxContainer/key_shaka" unique_id=1907714516]
+layout_mode = 2
+text = "Shaka"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+vertical_alignment = 1
+
+[node name="key_crossed" type="HBoxContainer" parent="Control/KeyboardRight/VBoxContainer" unique_id=1907714517]
+layout_mode = 2
+
+[node name="KeyIcon" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_crossed" unique_id=1907714518]
+layout_mode = 2
+texture = ExtResource("key_semicolon")
+stretch_mode = 2
+
+[node name="KeyIcon2" type="TextureRect" parent="Control/KeyboardRight/VBoxContainer/key_crossed" unique_id=1907714519]
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("hand_crossed")
+stretch_mode = 2
+
+[node name="GestureLabel" type="RichTextLabel" parent="Control/KeyboardRight/VBoxContainer/key_crossed" unique_id=1907714520]
+layout_mode = 2
+text = "Crossed"
 fit_content = true
 scroll_active = false
 autowrap_mode = 0

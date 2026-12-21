@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="GestureList" format=3]
+
+[ext_resource type="Script" path="res://scripts/gesture_list.gd" id="1_list"]
+[ext_resource type="Script" path="res://scripts/gesture_info.gd" id="2_info"]
+
+[sub_resource type="Resource" id="Gesture_hands_up"]
+resource_name = "hands_up - Raise"
+script = ExtResource("2_info")
+action = &"hands_up"
+label = "Raise"
+picture_time = 0.25
+
+[sub_resource type="Resource" id="Gesture_peace"]
+resource_name = "peace"
+script = ExtResource("2_info")
+action = &"peace"
+label = "Peace"
+picture_time = 0.34
+
+[sub_resource type="Resource" id="Gesture_clap"]
+resource_name = "clap"
+script = ExtResource("2_info")
+action = &"clap"
+label = "Clap"
+picture_time = 0.2
+
+[sub_resource type="Resource" id="Gesture_rock"]
+resource_name = "rock"
+script = ExtResource("2_info")
+action = &"rock"
+label = "Rock"
+picture_time = 0.3
+
+[sub_resource type="Resource" id="Gesture_thumbs_up"]
+resource_name = "thumbs_up - Thumbs up"
+script = ExtResource("2_info")
+action = &"thumbs_up"
+label = "Thumbs up"
+picture_time = 0.34
+
+[sub_resource type="Resource" id="Gesture_finger_heart"]
+resource_name = "finger_heart - Heart"
+script = ExtResource("2_info")
+action = &"finger_heart"
+label = "Heart"
+picture_time = 0.34
+
+[sub_resource type="Resource" id="Gesture_heart_hands"]
+resource_name = "heart_hands - Big heart"
+script = ExtResource("2_info")
+action = &"heart_hands"
+label = "Big heart"
+picture_time = 0.34
+
+[sub_resource type="Resource" id="Gesture_ok"]
+resource_name = "ok - OK"
+script = ExtResource("2_info")
+action = &"ok"
+label = "OK"
+picture_time = 0.34
+
+[sub_resource type="Resource" id="Gesture_shaka"]
+resource_name = "shaka - Shaka"
+script = ExtResource("2_info")
+action = &"shaka"
+label = "Shaka"
+picture_time = 0.34
+
+[sub_resource type="Resource" id="Gesture_crossed"]
+resource_name = "crossed - Crossed"
+script = ExtResource("2_info")
+action = &"crossed"
+label = "Crossed"
+picture_time = 0.34
+
+[resource]
+script = ExtResource("1_list")
+gestures = Array[ExtResource("2_info")]([SubResource("Gesture_hands_up"), SubResource("Gesture_peace"), SubResource("Gesture_clap"), SubResource("Gesture_rock"), SubResource("Gesture_thumbs_up"), SubResource("Gesture_finger_heart"), SubResource("Gesture_heart_hands"), SubResource("Gesture_ok"), SubResource("Gesture_shaka"), SubResource("Gesture_crossed")])

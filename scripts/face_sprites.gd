@@ -207,6 +207,12 @@ extends Node
 	set(value):
 		fisthand_sprite = value
 		_queue_refresh()
+# The newer hands (finger heart, OK, shaka, in-between hands...) are not slots above: they are
+# loaded from res://assets/hands/<hand colour>/hand_<pose>.png. Pick this character's colour.
+@export_enum("blue", "purple", "yellow") var hand_colour: String = "blue":
+	set(value):
+		hand_colour = value
+		_queue_refresh()
 
 @export_group("Ally")
 # The look this character switches to when they become the player's ally.
@@ -220,6 +226,8 @@ extends Node
 @export var ally_rocknrollhand_sprite: Texture2D
 @export var ally_thumbsuphand_sprite: Texture2D
 @export var ally_fisthand_sprite: Texture2D
+# "same" keeps the hand colour it had before.
+@export_enum("same", "blue", "purple", "yellow") var ally_hand_colour: String = "same"
 
 @export_group("Conform")
 # The look this character switches to when they give in and become "one of us".
@@ -232,12 +240,19 @@ extends Node
 @export var conform_rocknrollhand_sprite: Texture2D
 @export var conform_thumbsuphand_sprite: Texture2D
 @export var conform_fisthand_sprite: Texture2D
+# "same" keeps the hand colour it had before.
+@export_enum("same", "blue", "purple", "yellow") var conform_hand_colour: String = "same"
 @export_group("")
 
 @export_group("Recolour")
 # Optional: a ShaderMaterial (shaders/player_recolor.tres) put on the body and hands, so set_look
 # can turn the blue art into any colour. Only the player uses it.
 @export var recolor_material: ShaderMaterial
+# Seconds the body and hands take to fade to the new colour when this character becomes an ally
+# or becomes one of them. 0 switches at once.
+@export_range(0.0, 5.0, 0.1) var colour_change_duration: float = 1.2
+# The face shown while the colour changes. The new face opens near the end of the fade.
+@export var colour_change_face: StringName = &"content"
 @export_group("")
 
 @export_group("Talking")
@@ -251,7 +266,8 @@ var is_ally: bool = false
 # Dialogue turns this on while this character's line is typing out.
 var _talking: bool = false
 
-@export_enum("wave", "point", "peace", "rock", "thumbs_up", "fist") var hand_pose: String = "wave":
+# The last ones come from assets/hands/ (see Hand Colour).
+@export_enum("wave", "point", "peace", "rock", "thumbs_up", "fist", "finger_heart", "heart_half", "ok", "shaka", "crossed", "half_closed", "finger_heart_before", "two_up", "thumb_half", "point_half") var hand_pose: String = "wave":
 	set(value):
 		hand_pose = value
 		# Property tracks also invoke this setter when previewed in the editor.
@@ -261,6 +277,21 @@ var _talking: bool = false
 @export_enum("default", "happy", "angry", "smile", "sad_level_1", "sad_level_2", "sad_level_3", "sad_level_4", "smug", "smug_2", "smug_3", "evil", "fake_smile", "scared", "skeptical", "grumpy", "dizzy", "panicked", "joyful", "starstruck", "cheery", "content", "frustrated", "bored", "grin", "kissy", "puppy", "relaxed", "smirk", "disappointed", "lonely", "hurt", "guilty", "ashamed", "defeated", "teary", "sulking", "heartbroken", "left_out", "silly", "sighing") var face_expression: String = "default":
 	set(value):
 		face_expression = value
+		if is_inside_tree():
+			_apply_face_texture()
+
+# For one-handed gestures: what the other (Right) hand does. "same" copies Hand Pose.
+@export_enum("same", "wave", "fist", "half_closed") var other_hand_pose: String = "same":
+	set(value):
+		other_hand_pose = value
+		if is_inside_tree():
+			_apply_hand_texture()
+
+# A face that belongs to a gesture (Crossed shuts its eyes). Animations set it, and it only shows
+# while the character has their normal face, so happy, mistake, dialogue and sad story faces win.
+@export var gesture_face: String = "none":
+	set(value):
+		gesture_face = value
 		if is_inside_tree():
 			_apply_face_texture()
 
@@ -290,11 +321,10 @@ func _refresh_appearance() -> void:
 	if not is_inside_tree():
 		return
 	_apply_texture(^"../Body", body_sprite)
-	if recolor_material != null:
-		for path in [^"../Body", ^"../Pointing/PointHand", ^"../LeftArmPivot/LeftHand", ^"../RightArmPivot/RightHand"]:
-			var sprite := get_node_or_null(path) as Sprite2D
-			if sprite != null:
-				sprite.material = recolor_material
+	if _change_material != null:
+		_set_material(_change_material)
+	elif recolor_material != null:
+		_set_material(recolor_material)
 	_apply_face_texture()
 	_apply_texture(^"../Pointing/PointHand", pointhand_sprite)
 	_apply_hand_texture()
@@ -331,6 +361,10 @@ func _apply_face_texture() -> void:
 	# Every assigned face alternative is available to both dialogue and the editor.
 	var textures := _face_texture_slots()
 	var expression := String(default_face_expression) if face_expression == "default" else face_expression
+	if _changing_sides and textures.get(String(colour_change_face)) != null and not _talking:
+		expression = String(colour_change_face)
+	elif expression == "default" and gesture_face != "none" and not _talking:
+		expression = gesture_face
 	var texture: Texture2D = textures.get(expression)
 	# Unassigned alternatives and unknown names keep the normal face visible.
 	if texture == null:
@@ -394,8 +428,16 @@ func _face_texture_slots() -> Dictionary:
 	}
 
 
-# Both hands use the same pose texture, with their existing flips and rotations.
+# Both hands use the same pose texture, unless Other Hand Pose gives the Right hand its own.
 func _apply_hand_texture() -> void:
+	var texture := _hand_texture(hand_pose)
+	_apply_texture(^"../LeftArmPivot/LeftHand", texture)
+	_apply_texture(^"../RightArmPivot/RightHand", texture if other_hand_pose == "same" else _hand_texture(other_hand_pose))
+	if hand_pose == "point":
+		_apply_texture(^"../Pointing/PointHand", texture)
+
+
+func _hand_texture(pose: String) -> Texture2D:
 	var textures := {
 		"wave": wavehand_sprite,
 		"open": wavehand_sprite,
@@ -405,11 +447,24 @@ func _apply_hand_texture() -> void:
 		"thumbs_up": thumbsuphand_sprite,
 		"fist": fisthand_sprite,
 	}
-	var texture: Texture2D = textures.get(hand_pose, wavehand_sprite)
-	_apply_texture(^"../LeftArmPivot/LeftHand", texture)
-	_apply_texture(^"../RightArmPivot/RightHand", texture)
-	if hand_pose == "point":
-		_apply_texture(^"../Pointing/PointHand", texture)
+	var texture: Texture2D = textures.get(pose, null)
+	if texture == null:
+		texture = _new_hand(pose)
+	if texture == null:
+		texture = wavehand_sprite
+	return texture
+
+
+const NEW_HANDS_FOLDER := "res://assets/hands/"
+static var _new_hand_cache: Dictionary = {}
+
+
+func _new_hand(pose: String) -> Texture2D:
+	# assets/hands/<colour>/hand_<pose>.png, loaded once and shared by everyone.
+	var path := NEW_HANDS_FOLDER + "%s/hand_%s.png" % [hand_colour, pose]
+	if not _new_hand_cache.has(path):
+		_new_hand_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _new_hand_cache[path]
 
 
 func _apply_texture(path: NodePath, texture: Texture2D) -> void:
@@ -434,10 +489,59 @@ func set_look(colour: Color, shape: StringName) -> void:
 	rocknrollhand_sprite = load(SHAPES_FOLDER + "blue_hand_rock.png")
 	thumbsuphand_sprite = load(SHAPES_FOLDER + "blue_hand_thumb.png")
 	fisthand_sprite = load(SHAPES_FOLDER + "blue_hand_closed.png")
+	hand_colour = "blue"
 	if recolor_material != null:
 		recolor_material.set_shader_parameter(&"target_color", colour)
 	# In the "one of us" ending you turn purple but keep the shape you picked.
 	conform_body_sprite = load(SHAPES_FOLDER + "purple_body_%s.png" % shape)
+
+
+const COLOUR_CHANGE_SHADER := preload("res://shaders/colour_change.gdshader")
+# Each set of Kenney art: its average colour, and how far its light and shadow go from that.
+const ART_COLOURS := {
+	"blue": [Vector3(0.456, 0.566, 0.917), Vector3(0.028, 0.069, 0.004)],
+	"purple": [Vector3(0.553, 0.367, 0.861), Vector3(0.082, 0.062, 0.048)],
+	"yellow": [Vector3(0.983, 0.726, 0.234), Vector3(0.009, 0.055, 0.088)],
+}
+# Only set while the colour is changing.
+var _change_material: ShaderMaterial
+var _changing_sides: bool = false
+
+
+func _set_material(new_material: Material) -> void:
+	for path in [^"../Body", ^"../Pointing/PointHand", ^"../LeftArmPivot/LeftHand", ^"../RightArmPivot/RightHand"]:
+		var sprite := get_node_or_null(path) as Sprite2D
+		if sprite != null:
+			sprite.material = new_material
+
+
+# The new art is already in place; it starts out looking like the old colour and fades to its own.
+func _fade_colour_from(old_hand_colour: String) -> void:
+	if colour_change_duration <= 0.0 or not is_inside_tree():
+		return
+	_change_material = ShaderMaterial.new()
+	_change_material.shader = COLOUR_CHANGE_SHADER
+	_change_material.set_shader_parameter(&"old_average", ART_COLOURS[old_hand_colour][0])
+	_change_material.set_shader_parameter(&"old_shading", ART_COLOURS[old_hand_colour][1])
+	_change_material.set_shader_parameter(&"new_average", ART_COLOURS[hand_colour][0])
+	_change_material.set_shader_parameter(&"new_shading", ART_COLOURS[hand_colour][1])
+	if recolor_material != null:
+		# The player's old colour is the blue art turned into the colour they picked.
+		_change_material.set_shader_parameter(&"recolour", true)
+		_change_material.set_shader_parameter(&"target_color", recolor_material.get_shader_parameter(&"target_color"))
+	_change_material.set_shader_parameter(&"progress", 0.0)
+	_changing_sides = true
+	# Swap the art and the material in the same frame, so the new colour never flashes.
+	_refresh_appearance()
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_change_material, "shader_parameter/progress", 1.0, colour_change_duration)
+	# Open the eyes on the new face when the new colour is almost there.
+	tween.parallel().tween_callback(func() -> void:
+		_changing_sides = false
+		_apply_face_texture()).set_delay(colour_change_duration * 0.8)
+	tween.tween_callback(func() -> void:
+		_change_material = null
+		_set_material(recolor_material))
 
 
 func become_ally() -> void:
@@ -445,6 +549,7 @@ func become_ally() -> void:
 	if is_ally:
 		return
 	is_ally = true
+	var old_hand_colour := hand_colour
 	if ally_body_sprite != null:
 		body_sprite = ally_body_sprite
 	if ally_face_sprite != null:
@@ -461,10 +566,14 @@ func become_ally() -> void:
 		thumbsuphand_sprite = ally_thumbsuphand_sprite
 	if ally_fisthand_sprite != null:
 		fisthand_sprite = ally_fisthand_sprite
+	if ally_hand_colour != "same":
+		hand_colour = ally_hand_colour
+	_fade_colour_from(old_hand_colour)
 
 
 func become_conformed() -> void:
 	# Swap to the Conform textures set in the Inspector.
+	var old_hand_colour := hand_colour
 	if conform_body_sprite != null:
 		body_sprite = conform_body_sprite
 	if conform_face_sprite != null:
@@ -481,7 +590,10 @@ func become_conformed() -> void:
 		thumbsuphand_sprite = conform_thumbsuphand_sprite
 	if conform_fisthand_sprite != null:
 		fisthand_sprite = conform_fisthand_sprite
+	if conform_hand_colour != "same":
+		hand_colour = conform_hand_colour
 	# The Conform art is already purple, so the recolour shader steps aside.
 	if recolor_material != null:
 		recolor_material.set_shader_parameter(&"active", false)
 	set_default_face_expression(&"default")
+	_fade_colour_from(old_hand_colour)

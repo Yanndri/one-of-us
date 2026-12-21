@@ -69,6 +69,7 @@
 script = null
 
 [node name="FaceSprites" parent="." index="0" unique_id=2042377121]
+hand_colour = "purple"
 body_sprite = ExtResource("2_808tp")
 face_sprite = ExtResource("face_face_sprite")
 sadfacelevel1_sprite = ExtResource("face_lonelyface_sprite")

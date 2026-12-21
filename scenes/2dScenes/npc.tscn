@@ -23,6 +23,8 @@
 [node name="NPC" unique_id=909801526 groups=["Enemy"] instance=ExtResource("1_rv78h")]
 
 [node name="FaceSprites" parent="." index="0" unique_id=2042377121]
+hand_colour = "purple"
+ally_hand_colour = "yellow"
 body_sprite = ExtResource("2_4nto7")
 face_sprite = ExtResource("face_face_sprite")
 wavehand_sprite = ExtResource("4_lrat3")
