@@ -109,6 +109,76 @@ extends Node
 	set(value):
 		boredface_sprite = value
 		_queue_refresh()
+# Spare faces, not used by the story yet: ready for dialogue lines and the dev panel.
+@export var grinface_sprite: Texture2D:
+	set(value):
+		grinface_sprite = value
+		_queue_refresh()
+@export var kissyface_sprite: Texture2D:
+	set(value):
+		kissyface_sprite = value
+		_queue_refresh()
+@export var puppyface_sprite: Texture2D:
+	set(value):
+		puppyface_sprite = value
+		_queue_refresh()
+@export var relaxedface_sprite: Texture2D:
+	set(value):
+		relaxedface_sprite = value
+		_queue_refresh()
+@export var smirkface_sprite: Texture2D:
+	set(value):
+		smirkface_sprite = value
+		_queue_refresh()
+# Sad faces, not used by the story yet: ready for dialogue lines and the dev panel.
+@export var disappointedface_sprite: Texture2D:
+	set(value):
+		disappointedface_sprite = value
+		_queue_refresh()
+@export var lonelyface_sprite: Texture2D:
+	set(value):
+		lonelyface_sprite = value
+		_queue_refresh()
+@export var hurtface_sprite: Texture2D:
+	set(value):
+		hurtface_sprite = value
+		_queue_refresh()
+@export var guiltyface_sprite: Texture2D:
+	set(value):
+		guiltyface_sprite = value
+		_queue_refresh()
+@export var ashamedface_sprite: Texture2D:
+	set(value):
+		ashamedface_sprite = value
+		_queue_refresh()
+@export var defeatedface_sprite: Texture2D:
+	set(value):
+		defeatedface_sprite = value
+		_queue_refresh()
+@export var tearyface_sprite: Texture2D:
+	set(value):
+		tearyface_sprite = value
+		_queue_refresh()
+@export var sulkingface_sprite: Texture2D:
+	set(value):
+		sulkingface_sprite = value
+		_queue_refresh()
+@export var heartbrokenface_sprite: Texture2D:
+	set(value):
+		heartbrokenface_sprite = value
+		_queue_refresh()
+@export var left_outface_sprite: Texture2D:
+	set(value):
+		left_outface_sprite = value
+		_queue_refresh()
+@export var embarrassedface_sprite: Texture2D:
+	set(value):
+		embarrassedface_sprite = value
+		_queue_refresh()
+@export var sighingface_sprite: Texture2D:
+	set(value):
+		sighingface_sprite = value
+		_queue_refresh()
 @export var evilface_sprite: Texture2D:
 	set(value):
 		evilface_sprite = value
@@ -170,7 +240,16 @@ extends Node
 @export var recolor_material: ShaderMaterial
 @export_group("")
 
+@export_group("Talking")
+# Normal face -> its open-mouth version. While this character's line is typing out, the open
+# version shows. A face with no open version here (or one already drawn open) stays as it is.
+# The open versions are face_<name>_talk.png, made with tools/cut_talk_faces.py.
+@export var talking_faces: Dictionary[Texture2D, Texture2D] = {}
+@export_group("")
+
 var is_ally: bool = false
+# Dialogue turns this on while this character's line is typing out.
+var _talking: bool = false
 
 @export_enum("wave", "point", "peace", "rock", "thumbs_up", "fist") var hand_pose: String = "wave":
 	set(value):
@@ -179,7 +258,7 @@ var is_ally: bool = false
 		if is_inside_tree():
 			_apply_hand_texture()
 
-@export_enum("default", "happy", "angry", "smile", "sad_level_1", "sad_level_2", "sad_level_3", "sad_level_4", "smug", "smug_2", "smug_3", "evil") var face_expression: String = "default":
+@export_enum("default", "happy", "angry", "smile", "sad_level_1", "sad_level_2", "sad_level_3", "sad_level_4", "smug", "smug_2", "smug_3", "evil", "fake_smile", "scared", "skeptical", "grumpy", "dizzy", "panicked", "joyful", "starstruck", "cheery", "content", "frustrated", "bored", "grin", "kissy", "puppy", "relaxed", "smirk", "disappointed", "lonely", "hurt", "guilty", "ashamed", "defeated", "teary", "sulking", "heartbroken", "left_out", "embarrassed", "sighing") var face_expression: String = "default":
 	set(value):
 		face_expression = value
 		if is_inside_tree():
@@ -237,9 +316,40 @@ func set_default_face_expression(expression: StringName) -> void:
 		_apply_face_texture()
 
 
+# Every face this character has, by expression name (empty slots are left out).
+# Used by the face code below and by the dev panel's face picker.
+func face_textures() -> Dictionary:
+	var all := _face_texture_slots()
+	var filled := {}
+	for key in all:
+		if all[key] != null:
+			filled[key] = all[key]
+	return filled
+
+
 func _apply_face_texture() -> void:
 	# Every assigned face alternative is available to both dialogue and the editor.
-	var textures := {
+	var textures := _face_texture_slots()
+	var expression := String(default_face_expression) if face_expression == "default" else face_expression
+	var texture: Texture2D = textures.get(expression)
+	# Unassigned alternatives and unknown names keep the normal face visible.
+	if texture == null:
+		texture = face_sprite
+	if _talking and talking_faces.has(texture):
+		texture = talking_faces[texture]
+	_apply_texture(^"../Face", texture)
+
+
+# Opens or closes the mouth. Dialogue opens it when a line starts typing and closes it when the
+# text is done, so the mouth just stays open while the character speaks.
+func set_talking(talking: bool) -> void:
+	_talking = talking
+	if is_inside_tree():
+		_apply_face_texture()
+
+
+func _face_texture_slots() -> Dictionary:
+	return {
 		"default": face_sprite,
 		"happy": happyface_sprite,
 		"angry": angryface_sprite,
@@ -264,13 +374,24 @@ func _apply_face_texture() -> void:
 		"content": contentface_sprite,
 		"frustrated": frustratedface_sprite,
 		"bored": boredface_sprite,
+		"grin": grinface_sprite,
+		"kissy": kissyface_sprite,
+		"puppy": puppyface_sprite,
+		"relaxed": relaxedface_sprite,
+		"smirk": smirkface_sprite,
+		"disappointed": disappointedface_sprite,
+		"lonely": lonelyface_sprite,
+		"hurt": hurtface_sprite,
+		"guilty": guiltyface_sprite,
+		"ashamed": ashamedface_sprite,
+		"defeated": defeatedface_sprite,
+		"teary": tearyface_sprite,
+		"sulking": sulkingface_sprite,
+		"heartbroken": heartbrokenface_sprite,
+		"left_out": left_outface_sprite,
+		"embarrassed": embarrassedface_sprite,
+		"sighing": sighingface_sprite,
 	}
-	var expression := String(default_face_expression) if face_expression == "default" else face_expression
-	var texture: Texture2D = textures.get(expression)
-	# Unassigned alternatives and unknown names keep the normal face visible.
-	if texture == null:
-		texture = face_sprite
-	_apply_texture(^"../Face", texture)
 
 
 # Both hands use the same pose texture, with their existing flips and rotations.

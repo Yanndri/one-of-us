@@ -231,7 +231,7 @@ func save_checkpoint() -> void:
 	for character in votes.seats:
 		positions[character] = character.global_position
 		colors[character] = character.modulate
-		faces[character] = character.get_node("FaceSprites").default_face_expression
+		faces[character] = votes.resting_face(character.get_node("FaceSprites"))
 	_checkpoint = {
 		"chapter": chapter,
 		"label": chapter_label.text,

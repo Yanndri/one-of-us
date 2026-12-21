@@ -40,6 +40,8 @@ var _dialogue_face: StringName = &""
 var _face_time_remaining: float = -1.0
 # The talking babble, playing only while the line is typing out.
 var _babble: AudioStreamPlayer
+# The FaceSprites of whoever is talking, so their mouth is open while the line types out.
+var _talking_face: Node
 # Space/Enter or a click on the box: the first press finishes typing, the next skips the line.
 # RoundController turns this off while the player is answering a rhythm.
 var skip_enabled: bool = true
@@ -92,6 +94,7 @@ func say(speaker: StringName, text: String, duration: float = 3.0) -> void:
 	show()
 	set_process(true)
 	_start_babble()
+	_start_mouth(_speaker_character(speaker))
 
 
 func wait_until_finished() -> void:
@@ -156,7 +159,23 @@ func _start_babble() -> void:
 			(stream as AudioStreamMP3).loop = true
 
 
+func _start_mouth(character: Node) -> void:
+	_talking_face = character.get_node_or_null("FaceSprites") if character != null else null
+	if _talking_face != null and _talking_face.has_method("set_talking"):
+		_talking_face.call("set_talking", true)
+	else:
+		_talking_face = null
+
+
+func _stop_mouth() -> void:
+	if is_instance_valid(_talking_face):
+		_talking_face.call("set_talking", false)
+	_talking_face = null
+
+
+# Stops the babble and closes the mouth together: when typing ends, on a skip, or when the line closes.
 func _stop_babble() -> void:
+	_stop_mouth()
 	if is_instance_valid(_babble):
 		_babble.stop()
 		_babble.queue_free()

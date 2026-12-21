@@ -27,6 +27,10 @@ extends Node
 # When someone is voted out, everyone still in the group looks like this for a moment.
 @export var exclusion_face: StringName = &"scared"
 @export_range(0.0, 5.0, 0.1) var exclusion_face_time: float = 1.5
+# Anyone in the group who is pointing at someone (you or the odd one out) gets one of these
+# while their hand is up, then goes back to their normal face when they lower it.
+# Each new accuser gets the face fewest others are using, so the group doesn't all look the same.
+@export var accuser_faces: Array[StringName] = [&"smug_2", &"smug_3", &"grumpy", &"smirk"]
 @export_group("")
 
 @onready var controller: Node = get_parent()
@@ -59,6 +63,8 @@ var reacted_this_attempt: bool = false
 var seats: Dictionary = {}
 # One running pointing tween per NPC, so a new target cancels the old swing.
 var _pointing_tweens: Dictionary = {}
+# FaceSprites showing an accuser face: [resting face they had before, accuser face given].
+var _accuser_faces: Dictionary = {}
 
 var player: Node:
 	get:
@@ -413,3 +419,44 @@ func wait_for_click(character: Node, seconds: float = -1.0) -> bool:
 		await get_tree().process_frame
 		time_left -= get_process_delta_time()
 	return selection.selected
+
+
+# Every frame, give the accuser face to whoever has their pointing hand up, and take it away
+# when the hand goes down. Watching the hand catches every way pointing starts and stops.
+func _process(_delta: float) -> void:
+	for animation in npc_animations + friend_animations:
+		var character := animation.get_parent()
+		var pointing := character.get_node_or_null("Pointing") as CanvasItem
+		var faces := character.get_node_or_null("FaceSprites")
+		if pointing == null or faces == null:
+			continue
+		# The odd one out only counts from Chapter 2, when they are actually being singled out.
+		var singled_out_now: bool = character == odd_one_out and controller.chapter >= 2
+		var accusing: bool = pointing.visible and character.visible and not singled_out_now
+		if accusing and not _accuser_faces.has(faces) and not accuser_faces.is_empty():
+			var face := _least_used_accuser_face()
+			_accuser_faces[faces] = [faces.default_face_expression, face]
+			faces.set_default_face_expression(face)
+		elif not accusing and _accuser_faces.has(faces):
+			# Only put the old face back if nothing else changed it in the meantime.
+			if faces.default_face_expression == _accuser_faces[faces][1]:
+				faces.set_default_face_expression(_accuser_faces[faces][0])
+			_accuser_faces.erase(faces)
+
+
+func _least_used_accuser_face() -> StringName:
+	# Random among the faces the fewest current accusers have.
+	var counts := {}
+	for face in accuser_faces:
+		counts[face] = 0
+	for entry in _accuser_faces.values():
+		if counts.has(entry[1]):
+			counts[entry[1]] += 1
+	var fewest: int = counts.values().min()
+	var choices := accuser_faces.filter(func(face): return counts[face] == fewest)
+	return choices.pick_random()
+
+
+# A character's normal resting face, ignoring the accuser face (used by the checkpoint).
+func resting_face(faces: Node) -> StringName:
+	return _accuser_faces[faces][0] if _accuser_faces.has(faces) else faces.default_face_expression

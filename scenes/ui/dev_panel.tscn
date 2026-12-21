@@ -1,0 +1,302 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/dev_panel.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://jylnv5isuq6j" path="res://assets/ADELIA.otf" id="2_font"]
+[ext_resource type="Texture2D" uid="uid://dgap7bxyr0mle" path="res://assets/ui/slider_knob.png" id="3_knob"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.16, 0.2, 0.33, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 6
+border_color = Color(0.90487736, 0.51432043, 0, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="btn_normal"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.90487736, 0.51432043, 0, 1)
+border_width_bottom = 4
+border_color = Color(0.70980394, 0.19215687, 0.25882354, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+
+[sub_resource type="StyleBoxFlat" id="btn_hover"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.9693946, 0.5513172, 0, 1)
+border_width_bottom = 4
+border_color = Color(0.70980394, 0.19215687, 0.25882354, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+
+[sub_resource type="StyleBoxFlat" id="btn_pressed"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.62, 0.34, 0, 1)
+border_width_bottom = 0
+border_color = Color(0.70980394, 0.19215687, 0.25882354, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+
+[sub_resource type="StyleBoxFlat" id="slider_track"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.40392157, 0.101960786, 0.6)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="face_bg"]
+bg_color = Color(0.45, 0.55, 0.85, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="Theme" id="dev_theme"]
+default_font = ExtResource("2_font")
+default_font_size = 11
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/font_sizes/font_size = 11
+Button/styles/normal = SubResource("btn_normal")
+Button/styles/hover = SubResource("btn_hover")
+Button/styles/pressed = SubResource("btn_pressed")
+Button/styles/focus = SubResource("btn_hover")
+Label/colors/font_color = Color(1, 1, 1, 1)
+Label/font_sizes/font_size = 11
+OptionButton/styles/normal = SubResource("btn_normal")
+OptionButton/styles/hover = SubResource("btn_hover")
+OptionButton/styles/pressed = SubResource("btn_pressed")
+OptionButton/styles/focus = SubResource("btn_hover")
+HSlider/icons/grabber = ExtResource("3_knob")
+HSlider/icons/grabber_highlight = ExtResource("3_knob")
+HSlider/styles/slider = SubResource("slider_track")
+PanelContainer/styles/panel = SubResource("panel")
+
+[node name="DevPanel" type="PanelContainer" unique_id=1764200001]
+process_mode = 3
+z_index = 50
+offset_left = 8.0
+offset_top = 56.0
+offset_right = 300.0
+offset_bottom = 200.0
+theme = SubResource("dev_theme")
+script = ExtResource("1_script")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1764200002]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="VBox" unique_id=1764200003]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.827, 0.31, 1)
+theme_override_font_sizes/font_size = 13
+text = "DEV PANEL   (key left of 1 to close, drag to move)"
+
+[node name="Chapters" type="HBoxContainer" parent="VBox" unique_id=1764200004]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="VBox/Chapters" unique_id=1764200005]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "Jump to"
+
+[node name="Ch1" type="Button" parent="VBox/Chapters" unique_id=1764200006]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Ch 1"
+
+[node name="Ch2" type="Button" parent="VBox/Chapters" unique_id=1764200007]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Ch 2"
+
+[node name="Ch3" type="Button" parent="VBox/Chapters" unique_id=1764200008]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Ch 3"
+
+[node name="Ch4" type="Button" parent="VBox/Chapters" unique_id=1764200009]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Ch 4"
+
+[node name="Round" type="HBoxContainer" parent="VBox" unique_id=1764200010]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="VBox/Round" unique_id=1764200011]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "Round"
+
+[node name="WinRound" type="Button" parent="VBox/Round" unique_id=1764200012]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Win round"
+
+[node name="FailRound" type="Button" parent="VBox/Round" unique_id=1764200013]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Fail round"
+
+[node name="SkipLine" type="Button" parent="VBox/Round" unique_id=1764200014]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Skip line"
+
+[node name="Pause" type="Button" parent="VBox/Round" unique_id=1764200999]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+text = "Pause"
+
+[node name="Ending" type="HBoxContainer" parent="VBox" unique_id=1764200015]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="VBox/Ending" unique_id=1764200016]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "Ending"
+
+[node name="Together" type="Button" parent="VBox/Ending" unique_id=1764200017]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Together"
+
+[node name="OneOfUs" type="Button" parent="VBox/Ending" unique_id=1764200018]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "One of us"
+
+[node name="Alone" type="Button" parent="VBox/Ending" unique_id=1764200019]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Alone"
+
+[node name="GameOver" type="Button" parent="VBox/Ending" unique_id=1764200020]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Game over"
+
+[node name="Speed" type="HBoxContainer" parent="VBox" unique_id=1764200021]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="VBox/Speed" unique_id=1764200022]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "Speed"
+
+[node name="SpeedSlider" type="HSlider" parent="VBox/Speed" unique_id=1764200023]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 28)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+min_value = 1.0
+max_value = 4.0
+value = 1.0
+tick_count = 4
+ticks_on_borders = true
+
+[node name="SpeedValue" type="Label" parent="VBox/Speed" unique_id=1764200024]
+unique_name_in_owner = true
+layout_mode = 2
+text = "1x"
+
+[node name="Faces" type="HBoxContainer" parent="VBox" unique_id=1764200025]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="VBox/Faces" unique_id=1764200026]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "Faces"
+
+[node name="CharacterPicker" type="OptionButton" parent="VBox/Faces" unique_id=1764200027]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[node name="ResetFace" type="Button" parent="VBox/Faces" unique_id=1764200028]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Reset"
+
+[node name="FaceName" type="Label" parent="VBox/Faces" unique_id=1764200029]
+unique_name_in_owner = true
+layout_mode = 2
+text = "default"
+
+[node name="FaceBox" type="PanelContainer" parent="VBox" unique_id=1764200030]
+layout_mode = 2
+theme_override_styles/panel = SubResource("face_bg")
+
+[node name="FaceGrid" type="GridContainer" parent="VBox/FaceBox" unique_id=1764200031]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 11
+
+[node name="Status" type="Label" parent="VBox" unique_id=1764200032]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.827, 0.31, 1)
+text = "Chapter 1, round 1"

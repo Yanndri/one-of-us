@@ -33,6 +33,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if not _can_select():
 		return
+	# Clicks on the dev panel (and anything else in this group) are not for pointing.
+	for blocker in get_tree().get_nodes_in_group(&"blocks_pointing"):
+		if blocker.is_visible_in_tree() and blocker.get_global_rect().has_point(event.position):
+			return
 	if hit_character(event.position):
 		# Keep selection local to this viewport; offscreen icon previews are separate.
 		for other in get_tree().get_nodes_in_group(SELECTION_GROUP):

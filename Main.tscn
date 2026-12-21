@@ -50,6 +50,7 @@
 [ext_resource type="Script" uid="uid://st1y0myr5isu" path="res://scripts/rhythm.gd" id="rhythm_script"]
 [ext_resource type="Script" uid="uid://dr0ae2vwjpxok" path="res://scripts/votes.gd" id="votes_script"]
 [ext_resource type="Texture2D" uid="uid://dgap7bxyr0mle" path="res://assets/ui/slider_knob.png" id="slider_knob"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dev_panel.tscn" id="dev_panel"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_colour_frame"]
 bg_color = Color(0.90487736, 0.51432043, 0, 1)
@@ -912,6 +913,8 @@ focus_mode = 0
 [node name="RichTextLabel" parent="Control/MusicButton" index="0" unique_id=1113262917]
 autowrap_mode = 0
 text = "Music: Arcade"
+
+[node name="DevPanel" parent="Control" unique_id=1764200100 instance=ExtResource("dev_panel")]
 
 [editable path="Control/RoundTable/Menu/MainMenu/START"]
 [editable path="Control/RoundTable/Menu/MainMenu/YOU"]

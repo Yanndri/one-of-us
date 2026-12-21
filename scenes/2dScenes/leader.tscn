@@ -38,6 +38,32 @@
 [ext_resource type="Texture2D" uid="uid://bhonrk45xdkdv" path="res://assets/faces/lashes/face_content.png" id="face_contentface_sprite"]
 [ext_resource type="Texture2D" uid="uid://bae2x77xg4g0o" path="res://assets/faces/lashes/face_frustrated.png" id="face_frustratedface_sprite"]
 [ext_resource type="Texture2D" uid="uid://dwelspn3u3g7c" path="res://assets/faces/lashes/face_bored.png" id="face_boredface_sprite"]
+[ext_resource type="Texture2D" uid="uid://luosk2bfsfxu" path="res://assets/faces/lashes/face_grin.png" id="face_grinface_sprite"]
+[ext_resource type="Texture2D" uid="uid://b6goy3fruxwe8" path="res://assets/faces/lashes/face_kissy.png" id="face_kissyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://c17adqtxfhvj0" path="res://assets/faces/lashes/face_puppy.png" id="face_puppyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://b1gvxqh22wids" path="res://assets/faces/lashes/face_relaxed.png" id="face_relaxedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://b4gprjjunckbs" path="res://assets/faces/lashes/face_smirk.png" id="face_smirkface_sprite"]
+[ext_resource type="Texture2D" uid="uid://1ehktp2m3lx4" path="res://assets/faces/lashes/face_disappointed.png" id="face_disappointedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://b4ist7j2ce7w2" path="res://assets/faces/lashes/face_lonely.png" id="face_lonelyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://ddao6owyvoeg6" path="res://assets/faces/lashes/face_hurt.png" id="face_hurtface_sprite"]
+[ext_resource type="Texture2D" uid="uid://qqayj1w7hvj3" path="res://assets/faces/lashes/face_guilty.png" id="face_guiltyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://b81tqlnq63ab4" path="res://assets/faces/lashes/face_ashamed.png" id="face_ashamedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://joi1dqowba6a" path="res://assets/faces/lashes/face_defeated.png" id="face_defeatedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://cr4ryprna1ep7" path="res://assets/faces/lashes/face_teary.png" id="face_tearyface_sprite"]
+[ext_resource type="Texture2D" uid="uid://bm8pwg7s611ut" path="res://assets/faces/lashes/face_sulking.png" id="face_sulkingface_sprite"]
+[ext_resource type="Texture2D" uid="uid://cpymoys111du" path="res://assets/faces/lashes/face_heartbroken.png" id="face_heartbrokenface_sprite"]
+[ext_resource type="Texture2D" uid="uid://b6qibd18bkpfi" path="res://assets/faces/lashes/face_left_out.png" id="face_left_outface_sprite"]
+[ext_resource type="Texture2D" uid="uid://dvr8510nc76rg" path="res://assets/faces/lashes/face_embarrassed.png" id="face_embarrassedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://bt6jo0ofm0qd" path="res://assets/faces/lashes/face_sighing.png" id="face_sighingface_sprite"]
+[ext_resource type="Texture2D" uid="uid://dg5g2xamhouta" path="res://assets/faces/lashes/face_shy.png" id="talk_shy"]
+[ext_resource type="Texture2D" uid="uid://m5f6keiaxqfo" path="res://assets/faces/lashes/face_shy_talk.png" id="talk_shy_talk"]
+[ext_resource type="Texture2D" uid="uid://bneh76knyph3c" path="res://assets/faces/lashes/face_smile_talk.png" id="talk_smile_talk"]
+[ext_resource type="Texture2D" uid="uid://585obfcjqck5" path="res://assets/faces/lashes/face_sly_talk.png" id="talk_sly_talk"]
+[ext_resource type="Texture2D" uid="uid://bngamrfdgui1b" path="res://assets/faces/lashes/face_smug_talk.png" id="talk_smug_talk"]
+[ext_resource type="Texture2D" uid="uid://c5rj2e2v6o66o" path="res://assets/faces/lashes/face_grumpy_talk.png" id="talk_grumpy_talk"]
+[ext_resource type="Texture2D" uid="uid://cemgc1ql35rmg" path="res://assets/faces/lashes/face_skeptical_talk.png" id="talk_skeptical_talk"]
+[ext_resource type="Texture2D" uid="uid://cqm8u3eh7buj6" path="res://assets/faces/lashes/face_nervous_talk.png" id="talk_nervous_talk"]
+[ext_resource type="Texture2D" uid="uid://bmdf25aboatfc" path="res://assets/faces/lashes/face_crying_talk.png" id="talk_crying_talk"]
 
 [node name="Leader" unique_id=909801526 groups=["Leader"] instance=ExtResource("1_g50hy")]
 script = null
@@ -67,12 +93,39 @@ cheeryface_sprite = ExtResource("face_cheeryface_sprite")
 contentface_sprite = ExtResource("face_contentface_sprite")
 frustratedface_sprite = ExtResource("face_frustratedface_sprite")
 boredface_sprite = ExtResource("face_boredface_sprite")
+grinface_sprite = ExtResource("face_grinface_sprite")
+kissyface_sprite = ExtResource("face_kissyface_sprite")
+puppyface_sprite = ExtResource("face_puppyface_sprite")
+relaxedface_sprite = ExtResource("face_relaxedface_sprite")
+smirkface_sprite = ExtResource("face_smirkface_sprite")
+disappointedface_sprite = ExtResource("face_disappointedface_sprite")
+lonelyface_sprite = ExtResource("face_lonelyface_sprite")
+hurtface_sprite = ExtResource("face_hurtface_sprite")
+guiltyface_sprite = ExtResource("face_guiltyface_sprite")
+ashamedface_sprite = ExtResource("face_ashamedface_sprite")
+defeatedface_sprite = ExtResource("face_defeatedface_sprite")
+tearyface_sprite = ExtResource("face_tearyface_sprite")
+sulkingface_sprite = ExtResource("face_sulkingface_sprite")
+heartbrokenface_sprite = ExtResource("face_heartbrokenface_sprite")
+left_outface_sprite = ExtResource("face_left_outface_sprite")
+embarrassedface_sprite = ExtResource("face_embarrassedface_sprite")
+sighingface_sprite = ExtResource("face_sighingface_sprite")
 wavehand_sprite = ExtResource("3_krv14")
 pointhand_sprite = ExtResource("pose_point")
 peacehand_sprite = ExtResource("pose_peace")
 rocknrollhand_sprite = ExtResource("pose_rock")
 thumbsuphand_sprite = ExtResource("pose_thumb")
 fisthand_sprite = ExtResource("pose_closed")
+talking_faces = Dictionary[Texture2D, Texture2D]({
+ExtResource("talk_shy"): ExtResource("talk_shy_talk"),
+ExtResource("face_face_sprite"): ExtResource("talk_smile_talk"),
+ExtResource("face_smugface2_sprite"): ExtResource("talk_sly_talk"),
+ExtResource("face_smugface3_sprite"): ExtResource("talk_smug_talk"),
+ExtResource("face_grumpyface_sprite"): ExtResource("talk_grumpy_talk"),
+ExtResource("face_skepticalface_sprite"): ExtResource("talk_skeptical_talk"),
+ExtResource("face_sadfacelevel1_sprite"): ExtResource("talk_nervous_talk"),
+ExtResource("face_sadfacelevel4_sprite"): ExtResource("talk_crying_talk")
+})
 
 [node name="Body" parent="." index="2" unique_id=171704627]
 scale = Vector2(1.2, 1.2)
