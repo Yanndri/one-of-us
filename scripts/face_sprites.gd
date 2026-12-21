@@ -171,9 +171,9 @@ extends Node
 	set(value):
 		left_outface_sprite = value
 		_queue_refresh()
-@export var embarrassedface_sprite: Texture2D:
+@export var sillyface_sprite: Texture2D:
 	set(value):
-		embarrassedface_sprite = value
+		sillyface_sprite = value
 		_queue_refresh()
 @export var sighingface_sprite: Texture2D:
 	set(value):
@@ -258,7 +258,7 @@ var _talking: bool = false
 		if is_inside_tree():
 			_apply_hand_texture()
 
-@export_enum("default", "happy", "angry", "smile", "sad_level_1", "sad_level_2", "sad_level_3", "sad_level_4", "smug", "smug_2", "smug_3", "evil", "fake_smile", "scared", "skeptical", "grumpy", "dizzy", "panicked", "joyful", "starstruck", "cheery", "content", "frustrated", "bored", "grin", "kissy", "puppy", "relaxed", "smirk", "disappointed", "lonely", "hurt", "guilty", "ashamed", "defeated", "teary", "sulking", "heartbroken", "left_out", "embarrassed", "sighing") var face_expression: String = "default":
+@export_enum("default", "happy", "angry", "smile", "sad_level_1", "sad_level_2", "sad_level_3", "sad_level_4", "smug", "smug_2", "smug_3", "evil", "fake_smile", "scared", "skeptical", "grumpy", "dizzy", "panicked", "joyful", "starstruck", "cheery", "content", "frustrated", "bored", "grin", "kissy", "puppy", "relaxed", "smirk", "disappointed", "lonely", "hurt", "guilty", "ashamed", "defeated", "teary", "sulking", "heartbroken", "left_out", "silly", "sighing") var face_expression: String = "default":
 	set(value):
 		face_expression = value
 		if is_inside_tree():
@@ -389,7 +389,7 @@ func _face_texture_slots() -> Dictionary:
 		"sulking": sulkingface_sprite,
 		"heartbroken": heartbrokenface_sprite,
 		"left_out": left_outface_sprite,
-		"embarrassed": embarrassedface_sprite,
+		"silly": sillyface_sprite,
 		"sighing": sighingface_sprite,
 	}
 

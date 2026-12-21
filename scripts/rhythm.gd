@@ -332,6 +332,7 @@ func restart() -> void:
 	player.free_gesturing_enabled = false
 	player.perform_rhythm_action(&"rest")
 	player.reset_gesture_feedback()
+	controller.votes.end_mistake_faces()
 	controller.play_pose(&"default")
 	play_followers_pose(&"default")
 	for selection in get_tree().get_nodes_in_group(&"character_selection"):

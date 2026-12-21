@@ -26,6 +26,8 @@ func start() -> void:
 	# Chapter 2's conclusion: everyone still pointing lowers their hand.
 	await votes.lower_hands_one_by_one()
 	controller.chapter = 3
+	# The one you stood up for in Chapter 2 is on your side: they don't vote against Friend.
+	votes.allies_can_vote = false
 	round_index = 0
 	help_round = false
 	# This time the one who can't keep up is Friend.
@@ -50,6 +52,8 @@ func on_beat_judged(index: int, result: String, action: StringName) -> void:
 	else:
 		# Friend follows the player's lead, right or wrong.
 		_play_friend_pose(action if result == "correct" else _wrong_gesture(rhythm.pattern[index]))
+	if result != "correct":
+		votes.show_mistake_face(votes.friend)
 
 
 func on_response_started() -> void:
@@ -68,8 +72,9 @@ func on_round_failed() -> void:
 func _play_friend_beat(beat: int) -> void:
 	var action: StringName = rhythm.pattern[beat]
 	if not help_round:
-		# Friend can't keep up: every move comes out wrong.
+		# Friend can't keep up: every move comes out wrong, and their face shows it.
 		_play_friend_pose(_wrong_gesture(action))
+		votes.show_mistake_face(votes.friend)
 	elif rhythm.results[beat] == "correct":
 		# The player already landed this beat early, so Friend has it too.
 		_play_friend_pose(action)
@@ -135,7 +140,7 @@ func _run_friend_pressure() -> void:
 	# One more NPC turns from Friend to the player each time. Friend's votes stay.
 	var gave_in: bool = await votes.run_pressure(func(_index: int) -> AnimationPlayer:
 		for animation in votes.npc_animations:
-			if not votes.pointing_npc_animations.has(animation):
+			if not votes.pointing_npc_animations.has(animation) and votes.can_vote(animation):
 				return animation
 		return null
 	)
@@ -146,7 +151,7 @@ func _run_friend_pressure() -> void:
 		await _play_friend_excluded_ending()
 		return
 	# Held out with everyone pointing at the player: they ask for one last help round.
-	if votes.pointing_npc_animations.size() >= votes.npc_animations.size():
+	if votes.pointing_npc_animations.size() >= votes.voter_count():
 		last_chance = true
 		await say(&"C3OneMoreChance")
 		await say(&"C3LastChance")
@@ -168,7 +173,7 @@ func _play_friend_excluded_ending() -> void:
 		votes.odd_accuser_animations.append(animation)
 	votes.pointing_npc_animations.clear()
 	player.set_pointing_pressure(0, votes.npc_animations.size())
-	player.face_sprites.set_default_face_expression(&"sad_level_2")
+	player.show_story_face(player.gave_in_moment_face)
 	votes.reaim_accusers()
 	votes.slide_player_seat(0)
 	votes.slide_seat(votes.odd_one_out, votes.odd_votes + 1)
@@ -181,9 +186,17 @@ func _play_friend_excluded_ending() -> void:
 func _play_help_success() -> void:
 	# Friend kept up. One by one, the group lowers their hands, and Friend comes back to the table.
 	help_round = false
+	# The group has softened: from now on, anyone who points does it with a guilty face.
+	votes.group_softened = true
 	rhythm.phase = &"chapter_end"
 	await say(&"C3Thanks")
 	await votes.lower_hands_one_by_one()
-	await say(&"C3GroupSoftens", dialogue.get_speaker_for_character(votes.npc_animations[0].get_parent()))
+	# One of the group says it, not the good guy who was on your side all along.
+	var speaker_animation: AnimationPlayer = votes.npc_animations[0]
+	for animation in votes.npc_animations:
+		if votes.can_vote(animation):
+			speaker_animation = animation
+			break
+	await say(&"C3GroupSoftens", dialogue.get_speaker_for_character(speaker_animation.get_parent()))
 	await say(&"C3LeaderReconsiders")
 	controller.chapters[3].start()

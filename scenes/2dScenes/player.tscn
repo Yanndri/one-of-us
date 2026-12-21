@@ -18,7 +18,6 @@
 position = Vector2(302, 170)
 script = ExtResource("2_player")
 pointing_tween_duration = 0.2
-mistake_face_duration = 0.3
 
 [node name="FaceSprites" parent="." index="0" unique_id=2042377121]
 conform_body_sprite = ExtResource("conform_body")

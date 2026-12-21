@@ -31,11 +31,30 @@ extends Node
 # while their hand is up, then goes back to their normal face when they lower it.
 # Each new accuser gets the face fewest others are using, so the group doesn't all look the same.
 @export var accuser_faces: Array[StringName] = [&"smug_2", &"smug_3", &"grumpy", &"smirk"]
+# Used instead by good guys (anyone you stood up for), and by everyone once the group has
+# softened (Friend kept up in Chapter 3): they still point, but they don't feel good about it.
+# Each mistake an NPC or Friend makes in a round shows one of these at random (a different one
+# from the last). It stays until the round ends. (The player has the same list on the Player node.)
+@export var mistake_faces: Array[StringName] = [&"dizzy", &"panicked", &"scared"]
+@export var softened_accuser_faces: Array[StringName] = [&"guilty", &"sighing"]
+@export_group("")
+
+@export_group("Odd one out faces")
+# The odd one out's resting face as the votes against them add up, and once they're voted out.
+@export var odd_face_one_vote: StringName = &"disappointed"
+@export var odd_face_more_votes: StringName = &"teary"
+@export var voted_out_face: StringName = &"heartbroken"
 @export_group("")
 
 @onready var controller: Node = get_parent()
 
 var npc_animations: Array[AnimationPlayer] = []
+# How many mistakes each NPC or Friend made this round, for their mistake face.
+var _mistake_counts: Dictionary = {}
+# False in Chapter 3: good guys (the Chapter 2 odd one out you stood up for) don't vote or point.
+var allies_can_vote: bool = true
+# True once the group has softened (Friend kept up in Chapter 3), so accusers look guilty.
+var group_softened: bool = false
 var friend_animations: Array[AnimationPlayer] = []
 # Friend's node, kept even if Friend is excluded and leaves the Friend list.
 var friend: Node2D
@@ -104,7 +123,7 @@ func react_to_mistake() -> void:
 	# Add exactly one new accuser per failed attempt, excluding Friend and the odd one out.
 	# NPCs who aren't pointing at anyone turn first; after that, NPCs turn away from the odd one out.
 	for animation in npc_animations:
-		if (chapter >= 2 and animation.get_parent() == odd_one_out) or pointing_npc_animations.has(animation) or odd_accuser_animations.has(animation):
+		if (chapter >= 2 and animation.get_parent() == odd_one_out) or pointing_npc_animations.has(animation) or odd_accuser_animations.has(animation) or not can_vote(animation):
 			continue
 		pointing_npc_animation = animation
 		break
@@ -122,12 +141,12 @@ func react_to_mistake() -> void:
 		return
 	pointing_npc_animations.append(pointing_npc_animation)
 	player_was_pointed_at = true
-	player.set_pointing_pressure(pointing_npc_animations.size(), npc_animations.size())
+	player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
 	point_npc_at_player(pointing_npc_animation)
 	slide_player_seat(pointing_npc_animations.size())
 	# Singled out: every NPC who can accuse is now pointing at the player.
 	var odd_is_npc := chapter >= 2 and npc_animations.any(func(animation): return animation.get_parent() == odd_one_out)
-	singled_out = pointing_npc_animations.size() >= npc_animations.size() - (1 if odd_is_npc else 0)
+	singled_out = pointing_npc_animations.size() >= voter_count() - (1 if odd_is_npc else 0)
 
 
 func forgive_one_accuser() -> void:
@@ -136,7 +155,7 @@ func forgive_one_accuser() -> void:
 		return
 	var animation: AnimationPlayer = pointing_npc_animations.pop_back()
 	Poses.play(animation, &"default")
-	player.set_pointing_pressure(pointing_npc_animations.size(), npc_animations.size())
+	player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
 	slide_player_seat(pointing_npc_animations.size())
 
 
@@ -234,7 +253,7 @@ func add_odd_accuser(with_line: bool = true) -> void:
 		var next: AnimationPlayer = null
 		# Prefer an NPC who isn't pointing at anyone, then one who is pointing at the player.
 		for animation in npc_animations:
-			if animation.get_parent() == odd_one_out or pointing_npc_animations.has(animation) or odd_accuser_animations.has(animation):
+			if animation.get_parent() == odd_one_out or pointing_npc_animations.has(animation) or odd_accuser_animations.has(animation) or not can_vote(animation):
 				continue
 			next = animation
 			break
@@ -252,21 +271,33 @@ func add_odd_accuser(with_line: bool = true) -> void:
 		var voter := animation.get_parent() as Node2D
 		if not odd_voters.has(voter):
 			odd_voters.append(voter)
-	player.set_pointing_pressure(pointing_npc_animations.size(), npc_animations.size())
+	player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
 	slide_player_seat(pointing_npc_animations.size())
 	reaim_accusers()
 	slide_seat(odd_one_out, odd_votes)
-	odd_one_out.get_node("FaceSprites").set_default_face_expression(&"sad_level_1" if odd_votes < 2 else &"sad_level_2")
+	odd_one_out.get_node("FaceSprites").set_default_face_expression(odd_face_one_vote if odd_votes < 2 else odd_face_more_votes)
 	var line_index := mini(odd_votes - 1, odd_join_lines.size() - 1)
 	if with_line and line_index >= 0 and joiner != null:
-		await dialogue.play_line(odd_join_lines[line_index], -1.0, dialogue.get_speaker_for_character(joiner.get_parent()))
+		# A softened group or a good guy says it with a guilty face, not the line's usual smug one.
+		var softened: bool = group_softened or joiner.get_parent().get_node("FaceSprites").is_ally
+		var face: StringName = softened_accuser_faces[0] if softened and not softened_accuser_faces.is_empty() else &""
+		await dialogue.play_line(odd_join_lines[line_index], -1.0, dialogue.get_speaker_for_character(joiner.get_parent()), face)
 		await dialogue.wait_until_finished()
 
 
 func odd_vote_pool() -> int:
 	# Everyone who can vote against the odd one out: every NPC except the odd one out themselves.
-	var odd_is_npc := npc_animations.any(func(animation): return animation.get_parent() == odd_one_out)
-	return npc_animations.size() - (1 if odd_is_npc else 0)
+	return npc_animations.filter(func(animation): return animation.get_parent() != odd_one_out and can_vote(animation)).size()
+
+
+# How many NPCs take part in votes right now (everyone, minus good guys in Chapter 3).
+func voter_count() -> int:
+	return npc_animations.filter(can_vote).size()
+
+
+# Whether this NPC takes part in votes and pointing right now (good guys sit Chapter 3 out).
+func can_vote(animation: AnimationPlayer) -> bool:
+	return allies_can_vote or not animation.get_parent().get_node("FaceSprites").is_ally
 
 
 func lower_hands_one_by_one() -> void:
@@ -299,7 +330,7 @@ func exclude(character: Node2D) -> void:
 	if excluded.has(character):
 		return
 	excluded.append(character)
-	character.get_node("FaceSprites").set_default_face_expression(&"sad_level_3")
+	character.get_node("FaceSprites").set_default_face_expression(voted_out_face)
 	# Grey them out so they fade into the background.
 	create_tween().tween_property(character, "modulate", excluded_color, excluded_fade_duration)
 	for animation in npc_animations.duplicate():
@@ -343,12 +374,39 @@ func welcome_back_excluded() -> void:
 	excluded.clear()
 
 
+func show_mistake_face(character: Node2D) -> void:
+	# A random mistake face, different from the one they're showing, kept until the round ends.
+	if character == null or mistake_faces.is_empty():
+		return
+	var faces = character.get_node("FaceSprites")
+	faces.set_face_expression(pick_mistake_face(mistake_faces, StringName(faces.face_expression)))
+	_mistake_counts[character] = _mistake_counts.get(character, 0) + 1
+
+
+# A random face from the list, not the one already showing (unless it's the only one).
+static func pick_mistake_face(choices: Array[StringName], current: StringName) -> StringName:
+	var others := choices.filter(func(face): return face != current)
+	return others.pick_random() if not others.is_empty() else choices.pick_random()
+
+
+func end_mistake_faces() -> void:
+	# The round is over: everyone drops their mistake face and shows their resting face again.
+	for character in _mistake_counts:
+		if is_instance_valid(character):
+			var faces = character.get_node("FaceSprites")
+			if StringName(faces.face_expression) in mistake_faces:
+				faces.set_face_expression(&"default")
+	_mistake_counts.clear()
+
+
 func run_pressure(pick_turner: Callable) -> bool:
 	# The group wants the player to point at the odd one out. Clicking them gives in (true).
 	# Each pause without pointing turns one more NPC, picked by pick_turner(index), to the player.
 	# Waiting it out to the end holds out (false).
+	# The round is over, so drop your cleared or failed face: your sad step shows while they push you.
+	player.reset_gesture_feedback()
 	for animation in npc_animations:
-		if animation.get_parent() != odd_one_out and not pointing_npc_animations.has(animation):
+		if animation.get_parent() != odd_one_out and not pointing_npc_animations.has(animation) and can_vote(animation):
 			animation.get_parent().get_node("FaceSprites").set_face_expression(waiting_face)
 	var gave_in := await _run_pressure_turns(pick_turner)
 	# The wait is over either way: the group stops looking bored or doubtful.
@@ -371,7 +429,7 @@ func _run_pressure_turns(pick_turner: Callable) -> bool:
 			pointing_npc_animations.append(turner)
 		point_npc_at_player(turner)
 		turner.get_parent().get_node("FaceSprites").set_face_expression(turned_face)
-		player.set_pointing_pressure(pointing_npc_animations.size(), npc_animations.size())
+		player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
 		slide_player_seat(pointing_npc_animations.size())
 		dialogue.play_line(pressure_lines[index], -1.0, dialogue.get_speaker_for_character(turner.get_parent()))
 	return await wait_for_accusation(pressure_interval)
@@ -434,7 +492,8 @@ func _process(_delta: float) -> void:
 		var singled_out_now: bool = character == odd_one_out and controller.chapter >= 2
 		var accusing: bool = pointing.visible and character.visible and not singled_out_now
 		if accusing and not _accuser_faces.has(faces) and not accuser_faces.is_empty():
-			var face := _least_used_accuser_face()
+			var softened: bool = group_softened or faces.is_ally
+			var face := _least_used_accuser_face(softened_accuser_faces if softened and not softened_accuser_faces.is_empty() else accuser_faces)
 			_accuser_faces[faces] = [faces.default_face_expression, face]
 			faces.set_default_face_expression(face)
 		elif not accusing and _accuser_faces.has(faces):
@@ -444,16 +503,16 @@ func _process(_delta: float) -> void:
 			_accuser_faces.erase(faces)
 
 
-func _least_used_accuser_face() -> StringName:
+func _least_used_accuser_face(faces_to_use: Array[StringName]) -> StringName:
 	# Random among the faces the fewest current accusers have.
 	var counts := {}
-	for face in accuser_faces:
+	for face in faces_to_use:
 		counts[face] = 0
 	for entry in _accuser_faces.values():
 		if counts.has(entry[1]):
 			counts[entry[1]] += 1
 	var fewest: int = counts.values().min()
-	var choices := accuser_faces.filter(func(face): return counts[face] == fewest)
+	var choices := faces_to_use.filter(func(face): return counts[face] == fewest)
 	return choices.pick_random()
 
 

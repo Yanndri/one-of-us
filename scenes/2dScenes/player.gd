@@ -11,19 +11,21 @@ var rhythm_input_enabled: bool = false
 var free_gesturing_enabled: bool = false
 
 @export_range(0.01, 1.0, 0.01) var pointing_tween_duration: float = 0.2
-@export_range(0.05, 1.0, 0.05) var mistake_face_duration: float = 0.3
 # Your resting face is shy while you stay yourself. Once you give in to the group, it
 # becomes this face instead (the fake smile everyone else wears).
 @export var gave_in_face: StringName = &"fake_smile"
-# A wrong beat flashes this face for mistake_face_duration seconds.
-@export var wrong_beat_face: StringName = &"panicked"
+# Your face right after you give in, while the one you pointed at is pushed out.
+@export var gave_in_moment_face: StringName = &"guilty"
+# Each mistake in a round shows one of these at random (a different one from the last).
+# It stays until the round ends instead of flashing back to normal.
+@export var mistake_faces: Array[StringName] = [&"dizzy", &"panicked", &"scared"]
 # When you clear a round, your face shows one of these (picked at random) until the next round.
 @export var round_cleared_faces: Array[StringName] = [&"joyful", &"starstruck"]
 # When you fail a round, your face shows one of these (picked at random) until the next round.
 @export var round_failed_faces: Array[StringName] = [&"dizzy", &"panicked"]
 
 var pointing_tween: Tween
-var _mistake_face_tween: Tween
+var _mistakes_this_round: int = 0
 # Prevent a new gesture or mouse point from interrupting the current gesture.
 var _gesture_locked: bool = false
 var sadness_level: int = 0
@@ -113,15 +115,19 @@ func set_pointing_pressure(pointing_count: int, total_npcs: int) -> void:
 	face_sprites.set_default_face_expression(expression)
 
 
-# A mistake briefly flashes wrong_beat_face, then restores the resting face.
-# New feedback cancels the old reset so it cannot erase a newer happy expression.
+# A correct beat shows happy. A mistake shows a random face from mistake_faces, and it stays
+# (even over later correct beats) until the round ends.
 func show_gesture_feedback(correct: bool) -> void:
-	reset_gesture_feedback()
-	face_sprites.set_face_expression(&"happy" if correct else wrong_beat_face)
-	if not correct:
-		_mistake_face_tween = create_tween()
-		_mistake_face_tween.tween_interval(mistake_face_duration)
-		_mistake_face_tween.tween_callback(reset_gesture_feedback)
+	if correct:
+		if _mistakes_this_round == 0:
+			face_sprites.set_face_expression(&"happy")
+		return
+	if not mistake_faces.is_empty():
+		# Random, but not the same face twice in a row.
+		var current := StringName(face_sprites.face_expression)
+		var others := mistake_faces.filter(func(face): return face != current)
+		face_sprites.set_face_expression(others.pick_random() if not others.is_empty() else mistake_faces.pick_random())
+	_mistakes_this_round += 1
 
 
 func show_round_cleared() -> void:
@@ -137,10 +143,15 @@ func show_round_failed() -> void:
 		face_sprites.set_face_expression(round_failed_faces.pick_random())
 
 
+# A story moment's face (guilty, ashamed, defeated...). Clears any round cleared or failed face
+# on top first, so the story face is what actually shows.
+func show_story_face(expression: StringName) -> void:
+	reset_gesture_feedback()
+	face_sprites.set_default_face_expression(expression)
+
+
 func reset_gesture_feedback() -> void:
-	if _mistake_face_tween and _mistake_face_tween.is_valid():
-		_mistake_face_tween.kill()
-	_mistake_face_tween = null
+	_mistakes_this_round = 0
 	face_sprites.set_face_expression(&"default")
 
 

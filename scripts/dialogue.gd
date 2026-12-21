@@ -57,7 +57,8 @@ func _ready() -> void:
 	stop_talking()
 
 
-func play_line(line_name: StringName, reading_time_override: float = -1.0, speaker_override: StringName = &"") -> void:
+# face_override, when given, replaces the face set for this line in messages.gd.
+func play_line(line_name: StringName, reading_time_override: float = -1.0, speaker_override: StringName = &"", face_override: StringName = &"") -> void:
 	# Read the entry from the Messages node's single dictionary.
 	var line = messages.get_message(line_name)
 	if line.is_empty():
@@ -67,6 +68,9 @@ func play_line(line_name: StringName, reading_time_override: float = -1.0, speak
 	var speaker := StringName(line.speaker) if speaker_override == &"" else speaker_override
 	say(speaker, line.text, duration)
 	if visible:
+		if face_override != &"":
+			line = line.duplicate()
+			line["face"] = face_override
 		_apply_message_face(speaker, line)
 	# Use `await dialogue.play_line(...)` to wait before the caller continues.
 	# Dialogue typing and rendering keep running while that caller is waiting.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buygpjqnbt3w5"
-path="res://.godot/imported/face_embarrassed.png-1328a4bdc369c689a1f50856bdd50f97.ctex"
+uid="uid://dvr8510nc76rg"
+path="res://.godot/imported/face_silly.png-b38c96f5cf48e002e0f74b483e40e50b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/faces/face_embarrassed.png"
-dest_files=["res://.godot/imported/face_embarrassed.png-1328a4bdc369c689a1f50856bdd50f97.ctex"]
+source_file="res://assets/faces/lashes/face_silly.png"
+dest_files=["res://.godot/imported/face_silly.png-b38c96f5cf48e002e0f74b483e40e50b.ctex"]
 
 [params]
 

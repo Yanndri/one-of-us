@@ -15,8 +15,6 @@ extends "res://scripts/chapters/chapter.gd"
 @export_range(1.0, 60.0, 1.0) var point_tutorial_time: float = 20.0
 
 # Chapter 3 can read this: true if the player pointed at the odd one out.
-# The odd one out's face while they catch up on a late beat.
-@export var late_face: StringName = &"frustrated"
 var gave_in_to_pressure: bool = false
 
 
@@ -55,13 +53,10 @@ func play_late_pose(animation: StringName) -> void:
 	if votes.odd_one_out == null:
 		return
 	var odd_animation := votes.odd_one_out.get_node("AnimationPlayer") as AnimationPlayer
-	var odd_faces = votes.odd_one_out.get_node("FaceSprites")
 	Poses.play(odd_animation, &"default")
-	# They know they missed it: a frustrated flash while they catch up.
-	odd_faces.set_face_expression(late_face)
+	# They know they missed it: each mistake this round looks worse than the last.
+	votes.show_mistake_face(votes.odd_one_out)
 	await get_tree().create_timer(odd_one_out_lateness).timeout
-	if StringName(odd_faces.face_expression) == late_face:
-		odd_faces.set_face_expression(&"default")
 	if rhythm.phase == &"response":
 		Poses.play(odd_animation, animation)
 
@@ -92,7 +87,8 @@ func _run_peer_pressure() -> void:
 	for animation in votes.friend_animations:
 		Poses.play(animation, &"default")
 	Poses.play(odd_animation, &"default")
-	odd_one_out.get_node("FaceSprites").set_default_face_expression(&"sad_level_2")
+	# The whole group accuses them at once, so they already have several votes.
+	odd_one_out.get_node("FaceSprites").set_default_face_expression(votes.odd_face_more_votes)
 	votes.reaim_accusers()
 	votes.slide_seat(odd_one_out, votes.odd_accuser_animations.size())
 	await say(&"OddAccusation", dialogue.get_speaker_for_character(group[0].get_parent()))
@@ -130,7 +126,7 @@ func _play_gave_in_ending(group: Array[AnimationPlayer]) -> void:
 	votes.pointing_npc_animations.clear()
 	votes.odd_accuser_animations = group + votes.friend_animations
 	player.set_pointing_pressure(0, votes.npc_animations.size())
-	player.face_sprites.set_default_face_expression(&"sad_level_2")
+	player.show_story_face(player.gave_in_moment_face)
 	for animation in votes.friend_animations:
 		animation.get_parent().get_node("FaceSprites").set_default_face_expression(&"sad_level_2")
 	# The player's point, and Friend's after it, are votes too: everyone has voted now.

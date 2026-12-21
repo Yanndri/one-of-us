@@ -14,6 +14,10 @@ extends "res://scripts/chapters/chapter.gd"
 @export var leader_unmasked_face: StringName = &"smile"
 # Everyone's resting face in the together ending.
 @export var ending_together_face: StringName = &"content"
+# Your face in the "one of us" ending while the Leader says you're one of them, before the mask.
+@export var one_of_us_face: StringName = &"ashamed"
+# Your face in the alone ending, when everyone turns on you.
+@export var ending_alone_face: StringName = &"defeated"
 
 @onready var leader_mask: Sprite2D = get_node_or_null("../../Leader/Body/Mask")
 
@@ -35,6 +39,7 @@ func reset() -> void:
 func start() -> void:
 	await votes.lower_hands_one_by_one()
 	controller.chapter = 4
+	votes.allies_can_vote = true
 	round_index = 0
 	controller.chapters[2].help_round = false
 	final_round = false
@@ -171,10 +176,15 @@ func _play_ending_one_of_us() -> void:
 		glide.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		glide.tween_property(leader, "global_position", votes.seats[votes.friend], leader_glide_duration)
 		await glide.finished
+		# The Leader moved, so aim the pointing hand at Friend again from the new seat.
+		votes.point_npc_at(leader_animation, votes.odd_one_out)
+	player.show_story_face(one_of_us_face)
 	await say(&"C4OneOfUsNow")
 	# The Leader's mask floats over to the player while they turn purple.
 	_give_leader_mask_to_player()
 	await _turn_player_into_one_of_them()
+	# Under the mask, the same fake smile as the rest of the group.
+	player.face_sprites.set_default_face_expression(player.gave_in_face)
 	player.point_at(votes.odd_one_out.global_position)
 	await get_tree().create_timer(1.5).timeout
 	controller.show_reflection(&"ReflectionOneOfUs")
@@ -229,6 +239,7 @@ func _play_ending_alone() -> void:
 		await get_tree().create_timer(votes.hand_lower_interval).timeout
 	votes.point_npc_at(leader_animation, player)
 	player.set_pointing_pressure(votes.pointing_npc_animations.size(), votes.npc_animations.size())
+	player.show_story_face(ending_alone_face)
 	votes.slide_player_seat(votes.pointing_npc_animations.size() + 2)
 	create_tween().tween_property(player, "modulate", votes.excluded_color, votes.excluded_fade_duration)
 	await say(&"C4NotOneOfUs")

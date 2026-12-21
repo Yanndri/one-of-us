@@ -3,9 +3,11 @@ extends Node
 # All messages live in this one dictionary, listed in round order.
 # Edit text, speaker, reading_time, and optional wait_time here.
 # wait_time pauses an awaiting caller, starting when the line is shown.
-# Optional face: default, happy, smile, angry, sad_level_1 to sad_level_4, smug, smug_2, smug_3,
-# fake_smile, scared, skeptical, grumpy, dizzy, panicked, joyful, starstruck, cheery,
-# content, frustrated, bored (slots on each character's FaceSprites).
+# Optional face: any slot on each character's FaceSprites, for example default, happy, smile,
+# angry, sad_level_1 to sad_level_4 (lonely, disappointed, teary, crying), smug (smirk), smug_2 (sly),
+# smug_3 (smug), fake_smile, scared, skeptical, grumpy, dizzy, panicked, joyful, starstruck,
+# cheery, content, frustrated, bored, grin, kissy, puppy, relaxed, smirk, disappointed, lonely,
+# hurt, guilty, ashamed, defeated, teary, sulking, heartbroken, left_out, silly, sighing.
 # face_time is seconds from line start; omit it to keep the face until the line ends.
 # Text can use BBCode: bold, italic, [color=red]red[/color], [wave]wave[/wave], [shake]shake[/shake].
 
@@ -233,7 +235,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 4.0,
 		"wait_time": 4.5,
-		"face": &"sad_level_2",
+		"face": &"hurt",
 	},
 	# Used instead when nobody ever pointed at the player.
 	&"GaveInFriendNeverPointedAt": {
@@ -241,7 +243,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 4.0,
 		"wait_time": 4.5,
-		"face": &"sad_level_2",
+		"face": &"sighing",
 	},
 	# The player never pointed.
 	# The player speaks up first, then Friend follows their lead.
@@ -344,6 +346,7 @@ var messages: Dictionary = {
 	# The player held out: another help round.
 	&"C3StillWithMe": {
 		"text": "...You're [u]still with me[/u]?",
+		"face": &"lonely",
 		"speaker": &"Friend1",
 		"reading_time": 2.5,
 		"wait_time": 3.0,
@@ -362,7 +365,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 3.5,
 		"wait_time": 4.0,
-		"face": &"sad_level_3",
+		"face": &"heartbroken",
 	},
 	# Help round cleared.
 	&"C3Thanks": {
@@ -375,6 +378,7 @@ var messages: Dictionary = {
 	},
 	&"C3GroupSoftens": {
 		"text": "...Huh. They kept up.",
+		"face": &"sulking",
 		"speaker": &"NPC1",
 		"reading_time": 2.5,
 		"wait_time": 3.0,
@@ -396,6 +400,7 @@ var messages: Dictionary = {
 	# Path A: Friend is with you.
 	&"C4Remember": {
 		"text": "...Remember when [u]I[/u] couldn't keep up?",
+		"face": &"silly",
 		"speaker": &"Friend1",
 		"reading_time": 3.0,
 		"wait_time": 3.5,

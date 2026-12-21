@@ -160,6 +160,8 @@ func current_chapter() -> Node:
 
 
 func _on_round_finished(failed: bool) -> void:
+	# Mistake faces last for the whole round, and end here.
+	votes.end_mistake_faces()
 	if failed:
 		player.show_round_failed()
 		current_chapter().on_round_failed()
