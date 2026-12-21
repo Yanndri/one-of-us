@@ -83,6 +83,32 @@ extends Node
 	set(value):
 		panickedface_sprite = value
 		_queue_refresh()
+# More faces: joyful or starstruck when a round is cleared, cheery for Friend, content in the
+# together ending, frustrated for a late odd one out, bored for the group while they wait.
+@export var joyfulface_sprite: Texture2D:
+	set(value):
+		joyfulface_sprite = value
+		_queue_refresh()
+@export var starstruckface_sprite: Texture2D:
+	set(value):
+		starstruckface_sprite = value
+		_queue_refresh()
+@export var cheeryface_sprite: Texture2D:
+	set(value):
+		cheeryface_sprite = value
+		_queue_refresh()
+@export var contentface_sprite: Texture2D:
+	set(value):
+		contentface_sprite = value
+		_queue_refresh()
+@export var frustratedface_sprite: Texture2D:
+	set(value):
+		frustratedface_sprite = value
+		_queue_refresh()
+@export var boredface_sprite: Texture2D:
+	set(value):
+		boredface_sprite = value
+		_queue_refresh()
 @export var evilface_sprite: Texture2D:
 	set(value):
 		evilface_sprite = value
@@ -232,6 +258,12 @@ func _apply_face_texture() -> void:
 		"grumpy": grumpyface_sprite,
 		"dizzy": dizzyface_sprite,
 		"panicked": panickedface_sprite,
+		"joyful": joyfulface_sprite,
+		"starstruck": starstruckface_sprite,
+		"cheery": cheeryface_sprite,
+		"content": contentface_sprite,
+		"frustrated": frustratedface_sprite,
+		"bored": boredface_sprite,
 	}
 	var expression := String(default_face_expression) if face_expression == "default" else face_expression
 	var texture: Texture2D = textures.get(expression)

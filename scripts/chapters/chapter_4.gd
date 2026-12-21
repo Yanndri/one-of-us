@@ -12,6 +12,8 @@ extends "res://scripts/chapters/chapter.gd"
 @export_range(0.1, 3.0, 0.1) var mask_float_duration: float = 1.2
 # The Leader's face once the mask comes off.
 @export var leader_unmasked_face: StringName = &"smile"
+# Everyone's resting face in the together ending.
+@export var ending_together_face: StringName = &"content"
 
 @onready var leader_mask: Sprite2D = get_node_or_null("../../Leader/Body/Mask")
 
@@ -119,6 +121,10 @@ func _play_ending_together() -> void:
 	# Ending A: everyone made it through together.
 	final_round = false
 	rhythm.phase = &"chapter_end"
+	# Everyone made it, so everyone can finally relax.
+	for character in votes.seats:
+		if not votes.excluded.has(character):
+			character.get_node("FaceSprites").set_default_face_expression(ending_together_face)
 	await say(&"C4EndingTogether")
 	controller.show_reflection(&"ReflectionTogether")
 
@@ -140,6 +146,7 @@ func _run_final_pressure() -> void:
 	player.free_gesturing_enabled = false
 	rhythm.phase = &"chapter_end"
 	if gave_in:
+		player.gave_in = true
 		await _play_ending_one_of_us()
 	else:
 		await _play_ending_alone()

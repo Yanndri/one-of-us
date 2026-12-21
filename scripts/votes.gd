@@ -19,6 +19,15 @@ extends Node
 @export_range(1.0, 20.0, 0.5) var pressure_interval: float = 6.0
 # One line per NPC that turns on the player, in order. Edit them in messages.gd.
 @export var pressure_lines: Array[StringName] = [&"Pressure1", &"Pressure2", &"Pressure3"]
+@export_group("Group faces")
+# While the group waits for you to point, NPCs who haven't turned on you look like this.
+@export var waiting_face: StringName = &"bored"
+# An NPC who turns to point at you for hesitating looks like this.
+@export var turned_face: StringName = &"skeptical"
+# When someone is voted out, everyone still in the group looks like this for a moment.
+@export var exclusion_face: StringName = &"scared"
+@export_range(0.0, 5.0, 0.1) var exclusion_face_time: float = 1.5
+@export_group("")
 
 @onready var controller: Node = get_parent()
 
@@ -297,6 +306,20 @@ func exclude(character: Node2D) -> void:
 		if animation.get_parent() == character:
 			friend_animations.erase(animation)
 			Poses.play(animation, &"default")
+	_show_exclusion_faces()
+
+
+func _show_exclusion_faces() -> void:
+	# The rest of the group sees what happens to someone who doesn't fit, and is scared for a moment.
+	var shown: Array = []
+	for animation in npc_animations:
+		var faces = animation.get_parent().get_node("FaceSprites")
+		faces.set_face_expression(exclusion_face)
+		shown.append(faces)
+	await get_tree().create_timer(exclusion_face_time).timeout
+	for faces in shown:
+		if is_instance_valid(faces) and StringName(faces.face_expression) == exclusion_face:
+			faces.set_face_expression(&"default")
 
 
 func welcome_back_excluded() -> void:
@@ -318,6 +341,19 @@ func run_pressure(pick_turner: Callable) -> bool:
 	# The group wants the player to point at the odd one out. Clicking them gives in (true).
 	# Each pause without pointing turns one more NPC, picked by pick_turner(index), to the player.
 	# Waiting it out to the end holds out (false).
+	for animation in npc_animations:
+		if animation.get_parent() != odd_one_out and not pointing_npc_animations.has(animation):
+			animation.get_parent().get_node("FaceSprites").set_face_expression(waiting_face)
+	var gave_in := await _run_pressure_turns(pick_turner)
+	# The wait is over either way: the group stops looking bored or doubtful.
+	for animation in npc_animations:
+		var faces = animation.get_parent().get_node("FaceSprites")
+		if StringName(faces.face_expression) in [waiting_face, turned_face]:
+			faces.set_face_expression(&"default")
+	return gave_in
+
+
+func _run_pressure_turns(pick_turner: Callable) -> bool:
 	for index in pressure_lines.size():
 		if await wait_for_accusation(pressure_interval):
 			return true
@@ -328,6 +364,7 @@ func run_pressure(pick_turner: Callable) -> bool:
 		if not pointing_npc_animations.has(turner):
 			pointing_npc_animations.append(turner)
 		point_npc_at_player(turner)
+		turner.get_parent().get_node("FaceSprites").set_face_expression(turned_face)
 		player.set_pointing_pressure(pointing_npc_animations.size(), npc_animations.size())
 		slide_player_seat(pointing_npc_animations.size())
 		dialogue.play_line(pressure_lines[index], -1.0, dialogue.get_speaker_for_character(turner.get_parent()))

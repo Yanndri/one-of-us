@@ -142,6 +142,7 @@ func _run_friend_pressure() -> void:
 	dialogue.stop_talking()
 	player.free_gesturing_enabled = false
 	if gave_in:
+		player.gave_in = true
 		await _play_friend_excluded_ending()
 		return
 	# Held out with everyone pointing at the player: they ask for one last help round.

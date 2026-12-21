@@ -161,8 +161,10 @@ func current_chapter() -> Node:
 
 func _on_round_finished(failed: bool) -> void:
 	if failed:
+		player.show_round_failed()
 		current_chapter().on_round_failed()
 	else:
+		player.show_round_cleared()
 		votes.forgive_one_accuser()
 		current_chapter().on_round_cleared()
 
@@ -241,6 +243,7 @@ func save_checkpoint() -> void:
 		"positions": positions,
 		"colors": colors,
 		"faces": faces,
+		"player_gave_in": player.gave_in,
 	}
 
 
@@ -255,6 +258,7 @@ func _restart_chapter() -> void:
 	votes.friend_animations.assign(_checkpoint.friend_animations)
 	votes.excluded.assign(_checkpoint.excluded)
 	votes.player_was_pointed_at = _checkpoint.player_was_pointed_at
+	player.gave_in = _checkpoint.player_gave_in
 	votes.pointing_npc_animations.clear()
 	votes.odd_accuser_animations.clear()
 	votes.pointing_npc_animation = null

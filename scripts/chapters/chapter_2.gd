@@ -15,6 +15,8 @@ extends "res://scripts/chapters/chapter.gd"
 @export_range(1.0, 60.0, 1.0) var point_tutorial_time: float = 20.0
 
 # Chapter 3 can read this: true if the player pointed at the odd one out.
+# The odd one out's face while they catch up on a late beat.
+@export var late_face: StringName = &"frustrated"
 var gave_in_to_pressure: bool = false
 
 
@@ -53,8 +55,13 @@ func play_late_pose(animation: StringName) -> void:
 	if votes.odd_one_out == null:
 		return
 	var odd_animation := votes.odd_one_out.get_node("AnimationPlayer") as AnimationPlayer
+	var odd_faces = votes.odd_one_out.get_node("FaceSprites")
 	Poses.play(odd_animation, &"default")
+	# They know they missed it: a frustrated flash while they catch up.
+	odd_faces.set_face_expression(late_face)
 	await get_tree().create_timer(odd_one_out_lateness).timeout
+	if StringName(odd_faces.face_expression) == late_face:
+		odd_faces.set_face_expression(&"default")
 	if rhythm.phase == &"response":
 		Poses.play(odd_animation, animation)
 
@@ -105,6 +112,8 @@ func _run_peer_pressure() -> void:
 		# Each pause without pointing turns one more NPC from the odd one out to the player.
 		gave_in = await votes.run_pressure(func(index: int) -> AnimationPlayer: return group[index % group.size()])
 	gave_in_to_pressure = gave_in
+	if gave_in:
+		player.gave_in = true
 	rhythm.phase = &"chapter_end"
 	player.free_gesturing_enabled = false
 	dialogue.stop_talking()

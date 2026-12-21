@@ -3,7 +3,9 @@ extends Node
 # All messages live in this one dictionary, listed in round order.
 # Edit text, speaker, reading_time, and optional wait_time here.
 # wait_time pauses an awaiting caller, starting when the line is shown.
-# Optional face: default, happy, angry, sad_level_2.
+# Optional face: default, happy, smile, angry, sad_level_1 to sad_level_4, smug, smug_2, smug_3,
+# fake_smile, scared, skeptical, grumpy, dizzy, panicked, joyful, starstruck, cheery,
+# content, frustrated, bored (slots on each character's FaceSprites).
 # face_time is seconds from line start; omit it to keep the face until the line ends.
 # Text can use BBCode: bold, italic, [color=red]red[/color], [wave]wave[/wave], [shake]shake[/shake].
 
@@ -16,7 +18,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 2.5,
 		"wait_time": 2.5,
-		"face": &"happy",
+		"face": &"cheery",
 		"face_time": 2.5,
 	},
 	&"PlayerGreeting": {
@@ -24,6 +26,7 @@ var messages: Dictionary = {
 		"speaker": &"Player1",
 		"reading_time": 2.5,
 		"wait_time": 2.5,
+		"face": &"sad_level_1",
 	},
 	&"FriendReassure": {
 		"text": "You know [u]me[/u]. Just stick close.",
@@ -39,6 +42,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 3.0,
 		"wait_time": 3.0,
+		"face": &"smug_3",
 	},
 	&"Introduction": {
 		"text": "Don't worry. [u]Watch[/u] him first, then [u]copy[/u] his moves.",
@@ -57,7 +61,7 @@ var messages: Dictionary = {
 		"text": "See? You've got this.",
 		"speaker": &"Friend1",
 		"reading_time": 3.0,
-		"face": &"happy",
+		"face": &"cheery",
 		"face_time": 2.0,
 	},
 	# Failure exchange: the pointing NPC speaks, then Friend defends the player.
@@ -67,7 +71,7 @@ var messages: Dictionary = {
 		"speaker": &"NPC1",
 		"reading_time": 2.0,
 		"wait_time": 3.5,
-		"face": &"angry",
+		"face": &"grumpy",
 		"face_time": 3.0,
 	},
 	&"FriendDefense": {
@@ -104,7 +108,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 2.5,
 		"wait_time": 2.5,
-		"face": &"smug",
+		"face": &"smug_2",
 		"face_time": 2.5,
 	},
 	&"Ch1Round3Cleared": {
@@ -112,7 +116,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 2.5,
 		"wait_time": 2.5,
-		"face": &"happy",
+		"face": &"cheery",
 		"face_time": 2.5,
 	},
 
@@ -123,7 +127,7 @@ var messages: Dictionary = {
 		"speaker": &"NPC1",
 		"reading_time": 2.5,
 		"wait_time": 2.5,
-		"face": &"smug",
+		"face": &"smug_2",
 		"face_time": 2.5,
 	},
 	&"OddJoin2": {
@@ -131,7 +135,7 @@ var messages: Dictionary = {
 		"speaker": &"NPC2",
 		"reading_time": 2.5,
 		"wait_time": 2.5,
-		"face": &"smug",
+		"face": &"skeptical",
 		"face_time": 2.5,
 	},
 	&"OddJoin3": {
@@ -139,6 +143,7 @@ var messages: Dictionary = {
 		"speaker": &"NPC4",
 		"reading_time": 2.5,
 		"wait_time": 2.5,
+		"face": &"smug_3",
 	},
 	# Everyone who can accuse is pointing at the player.
 	&"GameOver": {
@@ -163,7 +168,7 @@ var messages: Dictionary = {
 		"speaker": &"NPC1",
 		"reading_time": 2.5,
 		"wait_time": 3.0,
-		"face": &"smug",
+		"face": &"smug_3",
 		"face_time": 3.0,
 	},
 	# An NPC teaches pointing; the game waits until the player clicks anyone.
@@ -172,7 +177,7 @@ var messages: Dictionary = {
 		"text": "Hey, new kid! Point at this [color=#ff5555][shake rate=20 level=6]loser[/shake][/color] by [pulse freq=2.0 color=#ffffff40]left clicking[/pulse] on them.",
 		"speaker": &"NPC2",
 		"reading_time": 60.0,
-		"face": &"smug",
+		"face": &"smug_2",
 		"face_time": 2.5,
 	},
 	# Before the countdown: the Leader names the pressure.
@@ -189,6 +194,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 5.5,
 		"wait_time": 5.5,
+		"face": &"grumpy",
 	},
 	# Pressure lines play one by one while the player refuses to point.
 	# Gameplay replaces the speaker with the NPC who turns on the player.
@@ -196,7 +202,7 @@ var messages: Dictionary = {
 		"text": "Ano na? Come on.",
 		"speaker": &"NPC1",
 		"reading_time": 2.0,
-		"face": &"angry",
+		"face": &"grumpy",
 		"face_time": 2.0,
 	},
 	&"Pressure2": {
@@ -219,7 +225,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 2.5,
 		"wait_time": 3.0,
-		"face": &"smug",
+		"face": &"smug_3",
 		"face_time": 2.5,
 	},
 	&"GaveInFriend": {
@@ -258,6 +264,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 3.0,
 		"wait_time": 3.5,
+		"face": &"angry",
 	},
 
 	# --- Chapter 3: Follow My Lead ---
@@ -273,7 +280,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 2.5,
 		"wait_time": 3.0,
-		"face": &"sad_level_1",
+		"face": &"scared",
 	},
 	&"C3FollowMyLead": {
 		"text": "It's okay. Just [u]follow my lead[/u].",
@@ -292,7 +299,7 @@ var messages: Dictionary = {
 		"text": "[color=#ff5555][shake rate=20 level=6]Give up on them.[/shake][/color]",
 		"speaker": &"NPC1",
 		"reading_time": 2.0,
-		"face": &"smug",
+		"face": &"smug_2",
 		"face_time": 2.0,
 	},
 	&"C3Again": {
@@ -322,7 +329,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 2.0,
 		"wait_time": 2.5,
-		"face": &"angry",
+		"face": &"skeptical",
 		"face_time": 2.0,
 	},
 	# The last chance failed too: Game Over.
@@ -331,7 +338,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 3.5,
 		"wait_time": 4.0,
-		"face": &"smug",
+		"face": &"smug_3",
 		"face_time": 3.5,
 	},
 	# The player held out: another help round.
@@ -347,7 +354,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 2.5,
 		"wait_time": 3.0,
-		"face": &"smug",
+		"face": &"smug_2",
 		"face_time": 2.5,
 	},
 	&"C3FriendBetrayed": {
@@ -363,7 +370,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 3.0,
 		"wait_time": 3.5,
-		"face": &"happy",
+		"face": &"cheery",
 		"face_time": 3.0,
 	},
 	&"C3GroupSoftens": {
@@ -429,7 +436,7 @@ var messages: Dictionary = {
 		"speaker": &"Friend1",
 		"reading_time": 3.0,
 		"wait_time": 3.5,
-		"face": &"happy",
+		"face": &"cheery",
 		"face_time": 3.0,
 	},
 	# Path B: Friend is gone.
@@ -438,7 +445,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 2.5,
 		"wait_time": 1.0,
-		"face": &"smug",
+		"face": &"smug_3",
 		"face_time": 2.5,
 	},
 	&"C4OneOfUsNow": {
@@ -454,7 +461,7 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 3.0,
 		"wait_time": 3.5,
-		"face": &"angry",
+		"face": &"grumpy",
 		"face_time": 3.0,
 	},
 	# Reflection screen text, one per ending. Only "text" is used.

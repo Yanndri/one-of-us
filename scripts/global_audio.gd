@@ -17,6 +17,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 const VOLUME_BUSES: Array[StringName] = [&"Master", &"Music", &"SFX"]
 
 # Easy mode from the settings screen, saved in the same file. Rhythm and Chapter 1 read it.
+# Highest volume the settings sliders allow (1.0 is 100%). Must match their max_value in Main.tscn.
+const MAX_VOLUME := 1.2
 var easy_mode: bool = false
 # The player's look from the YOU panel, saved in the same file. The start menu applies it.
 # The player's colour on the colour wheel (0 to 1). 0.627 is the original blue.
@@ -31,7 +33,8 @@ func _ready() -> void:
 	if config.load(SETTINGS_PATH) != OK:
 		return
 	for bus in VOLUME_BUSES:
-		setBusVolume(bus, config.get_value("audio", String(bus), 1.0))
+		# Older saves allowed up to 2.0; the sliders now stop at MAX_VOLUME (120%).
+		setBusVolume(bus, minf(float(config.get_value("audio", String(bus), 1.0)), MAX_VOLUME))
 	easy_mode = config.get_value("gameplay", "easy_mode", false)
 	player_hue = float(config.get_value("look", "hue", 0.627))
 	player_shape = StringName(config.get_value("look", "shape", "circle"))

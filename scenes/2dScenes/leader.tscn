@@ -32,6 +32,12 @@
 [ext_resource type="Texture2D" uid="uid://d0b5bmlt0sjgb" path="res://assets/faces/lashes/face_grumpy.png" id="face_grumpyface_sprite"]
 [ext_resource type="Texture2D" uid="uid://bt3jebde4onpw" path="res://assets/faces/lashes/face_dizzy.png" id="face_dizzyface_sprite"]
 [ext_resource type="Texture2D" uid="uid://cwt8hjvxlq141" path="res://assets/faces/lashes/face_panicked.png" id="face_panickedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://r24bb6ltncof" path="res://assets/faces/lashes/face_joyful.png" id="face_joyfulface_sprite"]
+[ext_resource type="Texture2D" uid="uid://yps86g7kqkfn" path="res://assets/faces/lashes/face_starstruck.png" id="face_starstruckface_sprite"]
+[ext_resource type="Texture2D" uid="uid://14etcyl5syug" path="res://assets/faces/lashes/face_cheery.png" id="face_cheeryface_sprite"]
+[ext_resource type="Texture2D" uid="uid://bhonrk45xdkdv" path="res://assets/faces/lashes/face_content.png" id="face_contentface_sprite"]
+[ext_resource type="Texture2D" uid="uid://bae2x77xg4g0o" path="res://assets/faces/lashes/face_frustrated.png" id="face_frustratedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://dwelspn3u3g7c" path="res://assets/faces/lashes/face_bored.png" id="face_boredface_sprite"]
 
 [node name="Leader" unique_id=909801526 groups=["Leader"] instance=ExtResource("1_g50hy")]
 script = null
@@ -55,6 +61,12 @@ skepticalface_sprite = ExtResource("face_skepticalface_sprite")
 grumpyface_sprite = ExtResource("face_grumpyface_sprite")
 dizzyface_sprite = ExtResource("face_dizzyface_sprite")
 panickedface_sprite = ExtResource("face_panickedface_sprite")
+joyfulface_sprite = ExtResource("face_joyfulface_sprite")
+starstruckface_sprite = ExtResource("face_starstruckface_sprite")
+cheeryface_sprite = ExtResource("face_cheeryface_sprite")
+contentface_sprite = ExtResource("face_contentface_sprite")
+frustratedface_sprite = ExtResource("face_frustratedface_sprite")
+boredface_sprite = ExtResource("face_boredface_sprite")
 wavehand_sprite = ExtResource("3_krv14")
 pointhand_sprite = ExtResource("pose_point")
 peacehand_sprite = ExtResource("pose_peace")

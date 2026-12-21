@@ -41,6 +41,12 @@
 [ext_resource type="Texture2D" uid="uid://bb3e12p3x83qx" path="res://assets/faces/face_grumpy.png" id="face_grumpyface_sprite"]
 [ext_resource type="Texture2D" uid="uid://bx78cul28l8t0" path="res://assets/faces/face_dizzy.png" id="face_dizzyface_sprite"]
 [ext_resource type="Texture2D" uid="uid://ybrq8e5gtmmc" path="res://assets/faces/face_panicked.png" id="face_panickedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://7gii721w2rm1" path="res://assets/faces/face_joyful.png" id="face_joyfulface_sprite"]
+[ext_resource type="Texture2D" uid="uid://bavb0aaedgfhb" path="res://assets/faces/face_starstruck.png" id="face_starstruckface_sprite"]
+[ext_resource type="Texture2D" uid="uid://c2i1k8vowpsth" path="res://assets/faces/face_cheery.png" id="face_cheeryface_sprite"]
+[ext_resource type="Texture2D" uid="uid://b7gb8igjunjqu" path="res://assets/faces/face_content.png" id="face_contentface_sprite"]
+[ext_resource type="Texture2D" uid="uid://bs57r5faiio8i" path="res://assets/faces/face_frustrated.png" id="face_frustratedface_sprite"]
+[ext_resource type="Texture2D" uid="uid://cg8bg8fhudlgw" path="res://assets/faces/face_bored.png" id="face_boredface_sprite"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ptkwr"]
 radius = 42.0119
@@ -1174,6 +1180,12 @@ skepticalface_sprite = ExtResource("face_skepticalface_sprite")
 grumpyface_sprite = ExtResource("face_grumpyface_sprite")
 dizzyface_sprite = ExtResource("face_dizzyface_sprite")
 panickedface_sprite = ExtResource("face_panickedface_sprite")
+joyfulface_sprite = ExtResource("face_joyfulface_sprite")
+starstruckface_sprite = ExtResource("face_starstruckface_sprite")
+cheeryface_sprite = ExtResource("face_cheeryface_sprite")
+contentface_sprite = ExtResource("face_contentface_sprite")
+frustratedface_sprite = ExtResource("face_frustratedface_sprite")
+boredface_sprite = ExtResource("face_boredface_sprite")
 wavehand_sprite = ExtResource("4_aqmxk")
 pointhand_sprite = ExtResource("5_it457")
 peacehand_sprite = ExtResource("6_8fci4")
