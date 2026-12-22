@@ -16,6 +16,10 @@ signal hit(perfect: bool)
 signal response_started
 # The response is over. failed is true if any beat was wrong or missed.
 signal round_finished(failed: bool)
+# Hits in a row without a miss. 0 means the streak just broke.
+signal combo_changed(count: int)
+# Every gesture of the round was Perfect.
+signal perfect_round
 
 @export_group("Beat")
 # Beats of music before the Leader starts.
@@ -29,6 +33,23 @@ signal round_finished(failed: bool)
 @export_group("Hits")
 # A press this close to the beat, in seconds, is Perfect. Anything else inside the timing window is Good.
 @export_range(0.01, 0.2, 0.01) var perfect_window: float = 0.07
+
+@export_group("Sounds")
+@export_range(-30.0, 6.0, 0.5) var hit_volume_db: float = -4.0
+# A Perfect plays the drum a little higher, with a soft sparkle on top.
+@export_range(1.0, 1.5, 0.01) var perfect_pitch: float = 1.12
+@export_range(-40.0, 0.0, 0.5) var perfect_sparkle_db: float = -16.0
+# Each hit in a row plays a little higher, up to combo_pitch_max.
+@export_range(0.0, 0.1, 0.005) var combo_pitch_step: float = 0.02
+@export_range(1.0, 1.5, 0.01) var combo_pitch_max: float = 1.2
+@export_range(-40.0, 0.0, 0.5) var miss_volume_db: float = -6.0
+# How much the music drops for a moment on a miss.
+@export_range(0.0, 30.0, 0.5) var miss_music_dip_db: float = 8.0
+# A quiet tick on each beat while the Leader shows the pattern.
+@export var leader_beat_tick: bool = true
+@export_range(-40.0, 0.0, 0.5) var tick_volume_db: float = -14.0
+@export_range(-40.0, 6.0, 0.5) var round_clear_volume_db: float = -8.0
+@export_range(-40.0, 6.0, 0.5) var perfect_cheer_volume_db: float = -6.0
 
 @export_group("New gestures")
 # Shows a card with the key before a round that has a gesture the player hasn't used yet.
@@ -76,6 +97,15 @@ var _last_count: int = 0
 var _known_gestures: Array[StringName] = []
 # Goes up on every restart, so an older one that is still waiting knows to stop.
 var _restarts: int = 0
+# Hits in a row, and Perfects this round.
+var combo: int = 0
+# The lullaby round (Chapter 3): hits ring soft like a music box instead of a drum.
+var lullaby: bool = false
+const LULLABY_HIT := preload("res://assets/sounds/game/gesture_heart_hands.wav")
+# This chapter's play so far, for the accessories you unlock by playing well. Reset when a chapter (re)starts.
+var chapter_stats: Dictionary = {"beats": 0, "perfects": 0, "misses": 0}
+var _perfects: int = 0
+var _last_tick: int = -1
 
 
 func _ready() -> void:
@@ -187,6 +217,11 @@ func _process_leader() -> void:
 		return
 	var lane = controller.lane
 	lane.show_leader(elapsed / pass_duration)
+	var beat_now := floori(elapsed / beat_seconds())
+	if beat_now > _last_tick and beat_now < beats:
+		_last_tick = beat_now
+		if leader_beat_tick:
+			GlobalAudio.playSound(GlobalAudio.BEAT_TICK, false, tick_volume_db)
 	while current_beat + 1 < pattern.size() and elapsed >= gesture_positions[current_beat + 1] * pass_duration:
 		current_beat += 1
 		var action: StringName = pattern[current_beat]
@@ -247,7 +282,7 @@ func _process_response() -> void:
 		if results[index] == "missed":
 			lane.show_result(index, "missed")
 			player.show_gesture_feedback(false)
-			GlobalAudio.playMistake()
+			_play_miss()
 			beat_judged.emit(index, results[index], &"")
 
 	# Followers use the same positions as the leader.
@@ -271,7 +306,19 @@ func _process_response() -> void:
 	player.perform_rhythm_action(&"rest")
 	player.reset_gesture_feedback()
 	play_followers_pose(&"default")
-	round_finished.emit(results.has("wrong") or results.has("missed"))
+	var failed := results.has("wrong") or results.has("missed")
+	if not failed:
+		GlobalAudio.playSound(GlobalAudio.ROUND_CLEAR, false, round_clear_volume_db)
+		if _gesture_count() > 0 and _perfects >= _gesture_count() and not controller.votes.singled_out:
+			# Under the Leader's control the group doesn't cheer; once they are free, they scream with joy.
+			if controller.group_free:
+				GlobalAudio.playSound(GlobalAudio.PERFECT_CHEER, false, perfect_cheer_volume_db)
+			perfect_round.emit()
+			if controller.chapter not in GlobalAudio.perfect_round_chapters:
+				GlobalAudio.perfect_round_chapters.append(controller.chapter)
+				if GlobalAudio.perfect_round_chapters.size() >= 4:
+					controller.unlock(&"star")
+	round_finished.emit(failed)
 	_hide_bar_later()
 
 
@@ -351,15 +398,51 @@ func on_rhythm_action(action: StringName) -> void:
 	if action == pattern[beat]:
 		results[beat] = "correct"
 		var perfect := absf(offset) <= perfect_window
-		GlobalAudio.playSound(GlobalAudio.CORRECT_BEAT)
+		combo += 1
+		chapter_stats.beats += 1
+		if perfect:
+			_perfects += 1
+			chapter_stats.perfects += 1
+		_play_hit(perfect)
 		lane.show_result(beat, "perfect" if perfect else "good")
-		hit.emit(perfect)
+		# Once you are singled out nobody reacts: no bounce, no combo.
+		if not controller.votes.singled_out:
+			hit.emit(perfect)
+			combo_changed.emit(combo)
 	else:
 		results[beat] = "wrong"
-		GlobalAudio.playMistake()
+		_play_miss()
 		lane.show_result(beat, "wrong")
 	controller.player.show_gesture_feedback(results[beat] == "correct")
 	beat_judged.emit(beat, results[beat], action)
+
+
+func _gesture_count() -> int:
+	return pattern.size() - pattern.count(&"rest")
+
+
+func _play_hit(perfect: bool) -> void:
+	# Singled out, your hits make no sound at all.
+	if controller.votes.singled_out:
+		return
+	# The drum climbs a little with each hit in a row; a Perfect is brighter still.
+	var pitch := minf(1.0 + combo_pitch_step * (combo - 1), combo_pitch_max) * (perfect_pitch if perfect else 1.0)
+	var drum := GlobalAudio.playSound(LULLABY_HIT if lullaby else GlobalAudio.CORRECT_BEAT, false, hit_volume_db - (6.0 if lullaby else 0.0))
+	if drum != null:
+		drum.pitch_scale = pitch
+	if perfect:
+		GlobalAudio.playSound(GlobalAudio.PERFECT_SPARKLE, false, perfect_sparkle_db)
+
+
+func _play_miss() -> void:
+	chapter_stats.beats += 1
+	chapter_stats.misses += 1
+	GlobalAudio.playSound(GlobalAudio.ERROR_MISTAKE, true, miss_volume_db)
+	if miss_music_dip_db > 0.0:
+		GlobalAudio.dipMusic(miss_music_dip_db)
+	if combo > 0:
+		combo = 0
+		combo_changed.emit(0)
 
 
 func restart() -> void:
@@ -374,6 +457,9 @@ func restart() -> void:
 	elapsed = 0.0
 	current_beat = -1
 	results.fill("pending")
+	combo = 0
+	_perfects = 0
+	combo_changed.emit(0)
 	controller.votes.pointing_npc_animation = null
 	controller.votes.reacted_this_attempt = false
 	player.rhythm_input_enabled = false
@@ -395,6 +481,7 @@ func restart() -> void:
 
 func _start_leader() -> void:
 	phase = &"leader"
+	_last_tick = -1
 	bpm = controller.song_bpm()
 	pass_duration = beats * beat_seconds()
 	controller.lane.show_beats(beats)

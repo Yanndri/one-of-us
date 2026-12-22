@@ -8,6 +8,10 @@ uniform vec4 dot_color : source_color = vec4(1.0, 1.0, 1.0, 0.05);
 uniform float grid = 18.0;
 uniform float dot_size = 0.12;
 uniform vec2 drift = vec2(0.015, 0.01);
+// Goes to 1 on each beat and fades back to 0 (set by StageEffects): the dots grow and brighten.
+uniform float pulse : hint_range(0.0, 1.0) = 0.0;
+uniform float pulse_size = 0.05;
+uniform float pulse_brightness = 0.08;
 
 void fragment() {
 	// Keep dots round on a wide screen.
@@ -16,6 +20,7 @@ void fragment() {
 	// Offset every other row for a nicer pattern.
 	uv.x += step(1.0, mod(floor(uv.y), 2.0)) * 0.5;
 	vec2 cell = fract(uv) - 0.5;
-	float dot_mask = 1.0 - smoothstep(dot_size, dot_size + 0.02, length(cell));
-	COLOR = mix(base_color, vec4(dot_color.rgb, 1.0), dot_mask * dot_color.a);
+	float size = dot_size + pulse * pulse_size;
+	float dot_mask = 1.0 - smoothstep(size, size + 0.02, length(cell));
+	COLOR = mix(base_color, vec4(dot_color.rgb, 1.0), dot_mask * (dot_color.a + pulse * pulse_brightness));
 }

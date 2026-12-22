@@ -438,6 +438,15 @@ var messages: Dictionary = {
 		"face": &"cheery",
 		"face_time": 3.0,
 	},
+	# The group photo at each ending.
+	&"C4PhotoTogether": {
+		"text": "Everyone fits in the picture this time.",
+		"speaker": &"Friend1",
+		"reading_time": 3.0,
+		"wait_time": 1.0,
+		"face": &"cheery",
+		"face_time": 3.0,
+	},
 	# Path B: Friend is gone.
 	&"C4YouKnow": {
 		"text": "You know what to do.",
@@ -461,6 +470,22 @@ var messages: Dictionary = {
 		"reading_time": 3.0,
 		"wait_time": 3.5,
 		"face": &"grumpy",
+		"face_time": 3.0,
+	},
+	&"C4PhotoOneOfUs": {
+		"text": "Smile. It's just [color=#a45aef]us[/color] now.",
+		"speaker": &"Leader",
+		"reading_time": 3.0,
+		"wait_time": 1.0,
+		"face": &"smug_3",
+		"face_time": 3.0,
+	},
+	&"C4PhotoAlone": {
+		"text": "Everyone squeeze in. [color=#ff5555]Not you.[/color]",
+		"speaker": &"Leader",
+		"reading_time": 3.0,
+		"wait_time": 1.0,
+		"face": &"smug",
 		"face_time": 3.0,
 	},
 	# Reflection screen text, one per ending. Only "text" is used.

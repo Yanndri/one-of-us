@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://o828a5rn81ee" path="res://scenes/ui/button_template.gd" id="1_button"]
 [ext_resource type="AudioStream" uid="uid://bxemjd5aapn5n" path="res://assets/music/matthewvakaliuk73627-mouse-click-290204.mp3" id="2_click"]
+[ext_resource type="AudioStream" uid="uid://d5jo37fjmdvt" path="res://assets/sounds/game/hover.wav" id="3_hover"]
 
 [node name="Button" type="Button" unique_id=1597583792]
 custom_minimum_size = Vector2(120, 32)
@@ -29,6 +30,5 @@ vertical_alignment = 1
 stream = ExtResource("2_click")
 
 [node name="HoverSound" type="AudioStreamPlayer" parent="." unique_id=1728413631]
-stream = ExtResource("2_click")
-volume_db = -14.0
-pitch_scale = 1.5
+stream = ExtResource("3_hover")
+volume_db = -8.0

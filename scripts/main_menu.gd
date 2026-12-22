@@ -28,9 +28,15 @@ signal look_changed(colour: Color, shape: StringName)
 @export_range(0.0, 40.0, 1.0) var rainbow_blend: float = 14.0
 # How tall the rainbow inside the orange slider frame is, in pixels.
 @export_range(4, 24, 1) var rainbow_height: int = 16
-# Light colours get this outline instead of white on the YOU button, so it stays readable.
-@export var dark_outline: Color = Color("2f3a5a")
 @export var shapes: Array[StringName] = [&"circle", &"square", &"squircle", &"hexagon", &"heart", &"egg", &"star", &"triangle"]
+
+@export_group("Settings")
+# The words on the Text speed button, from slowest to instant.
+@export var text_speed_names: Array[String] = ["SLOW", "NORMAL", "FAST", "INSTANT"]
+# The tap test: how many ticks play, how fast, and how many first taps are ignored while the player finds the beat.
+@export_range(4, 16, 1) var tap_test_ticks: int = 10
+@export_range(60.0, 160.0, 1.0) var tap_test_bpm: float = 90.0
+@export_range(0, 6, 1) var tap_test_warmup: int = 2
 
 @export_group("Hover poses")
 # The pose the player does when each button is hovered. Any pose name from the body's AnimationPlayer works.
@@ -41,6 +47,7 @@ signal look_changed(colour: Color, shape: StringName)
 @export var back_hover_pose: StringName = &"wave"
 @export var arrow_hover_pose: StringName = &"ok"
 @export var easy_hover_pose: StringName = &"shaka"
+@export var gallery_hover_pose: StringName = &"finger_heart"
 @export_group("")
 
 # The character who does the hover poses (the player, alone at the table on the menu).
@@ -53,6 +60,10 @@ signal look_changed(colour: Color, shape: StringName)
 @onready var start_button: Button = $MainMenu/START
 @onready var settings_button: Button = $MainMenu/SETTINGS
 @onready var settings_back_button: Button = $SettingsPanel/BACK
+@onready var keys_panel: Control = $KeysPanel
+@onready var gallery_panel: Control = $GalleryPanel
+@onready var gallery_button: Button = $MainMenu/GALLERY
+@onready var offset_panel: Control = $OffsetPanel
 @onready var credits_panel: Control = $CreditsPanel
 @onready var credits_button: Button = $MainMenu/CREDITS
 @onready var credits_back_button: Button = $CreditsPanel/BACK
@@ -74,11 +85,16 @@ func _ready() -> void:
 	settings_panel.hide()
 	credits_panel.hide()
 	you_panel.hide()
+	keys_panel.hide()
+	offset_panel.hide()
+	gallery_panel.hide()
 	for pair in [[start_button, start_hover_pose], [you_button, you_hover_pose],
 			[settings_button, settings_hover_pose], [credits_button, credits_hover_pose],
 			[settings_back_button, back_hover_pose], [credits_back_button, back_hover_pose],
 			[you_back_button, back_hover_pose], [%ShapePrev, arrow_hover_pose],
-			[%ShapeNext, arrow_hover_pose], [%EasyToggle, easy_hover_pose]]:
+			[%ShapeNext, arrow_hover_pose], [%EasyToggle, easy_hover_pose],
+			[gallery_button, gallery_hover_pose], [$GalleryPanel/BACK, back_hover_pose],
+			[%WearPrev, arrow_hover_pose], [%WearNext, arrow_hover_pose]]:
 		var button: Control = pair[0]
 		var pose: StringName = pair[1]
 		button.mouse_entered.connect(_pose_once.bind(button, pose))
@@ -96,6 +112,11 @@ func _ready() -> void:
 	you_back_button.pressed.connect(_close_you)
 	%ShapePrev.pressed.connect(_step_look.bind(-1))
 	%ShapeNext.pressed.connect(_step_look.bind(1))
+	%WearPrev.pressed.connect(_step_accessory.bind(-1))
+	%WearNext.pressed.connect(_step_accessory.bind(1))
+	gallery_button.pressed.connect(_open_gallery)
+	$GalleryPanel/BACK.pressed.connect(_close_gallery)
+	_show_accessory()
 	_paint_colour_slider()
 	# Start with the look saved last time. A shape not in the list falls back to the first one.
 	%ColourSlider.value = _slider_from_hue(GlobalAudio.player_hue)
@@ -103,21 +124,197 @@ func _ready() -> void:
 	_show_look()
 	_apply_look()
 	%ColourSlider.value_changed.connect(func(_value: float) -> void: _look_edited())
-	# Each slider controls one audio bus, from 0 (muted) to 1 (full).
+	_setup_settings()
+
+
+func _setup_settings() -> void:
+	# Sound tab: each slider controls one audio bus, from 0 (muted) to 1 (full).
 	for pair in [[%MasterSlider, &"Master"], [%MusicSlider, &"Music"], [%SFXSlider, &"SFX"]]:
 		var slider: HSlider = pair[0]
 		var bus: StringName = pair[1]
 		slider.value = GlobalAudio.getBusVolume(bus)
 		slider.value_changed.connect(func(value: float) -> void: GlobalAudio.setBusVolume(bus, value))
-	# Easy mode is saved with the volumes when the settings close.
-	%EasyToggle.button_pressed = GlobalAudio.easy_mode
+	%OffsetSlider.value = GlobalAudio.audio_offset
+	_show_offset()
+	%OffsetSlider.value_changed.connect(func(value: float) -> void:
+		GlobalAudio.audio_offset = value
+		_show_offset()
+	)
+	%TapTest.pressed.connect(_start_tap_test)
+	%OffsetBack.pressed.connect(_end_tap_test)
+	# Play tab.
+	%EasyToggle.set_on(GlobalAudio.easy_mode)
 	%EasyToggle.toggled.connect(func(on: bool) -> void: GlobalAudio.easy_mode = on)
+	_show_text_speed()
+	%TextSpeedButton.pressed.connect(func() -> void:
+		GlobalAudio.text_speed = (GlobalAudio.text_speed + 1) % text_speed_names.size()
+		_show_text_speed()
+	)
+	%KeyLettersToggle.set_on(GlobalAudio.show_key_letters)
+	%KeyLettersToggle.toggled.connect(func(on: bool) -> void: GlobalAudio.show_key_letters = on)
+	%ChangeKeys.pressed.connect(_open_keys)
+	%KeysBack.pressed.connect(_close_keys)
+	%KeysReset.pressed.connect(func() -> void:
+		GlobalAudio.reset_key_bindings()
+		_waiting_for_key = &""
+		_fill_keys()
+	)
+	# Screen tab.
+	%FullscreenToggle.set_on(GlobalAudio.fullscreen)
+	%FullscreenToggle.toggled.connect(func(on: bool) -> void:
+		GlobalAudio.fullscreen = on
+		GlobalAudio.apply_fullscreen()
+	)
+	%LessMotionToggle.set_on(GlobalAudio.reduce_motion)
+	%LessMotionToggle.toggled.connect(func(on: bool) -> void: GlobalAudio.reduce_motion = on)
+	%ColourBlindToggle.set_on(GlobalAudio.colour_blind)
+	%ColourBlindToggle.toggled.connect(func(on: bool) -> void: GlobalAudio.colour_blind = on)
+	# The three tabs along the top.
+	for pair in [[%SoundTab, $SettingsPanel/Tabs/SoundButton], [%PlayTab, $SettingsPanel/Tabs/PlayButton], [%ScreenTab, $SettingsPanel/Tabs/ScreenButton]]:
+		var page: Control = pair[0]
+		var tab: Button = pair[1]
+		tab.pressed.connect(_show_tab.bind(page))
+	_show_tab(%SoundTab)
+
+
+func _show_tab(page: Control) -> void:
+	# The chosen tab's label turns orange, the others stay white.
+	for pair in [[%SoundTab, $SettingsPanel/Tabs/SoundButton], [%PlayTab, $SettingsPanel/Tabs/PlayButton], [%ScreenTab, $SettingsPanel/Tabs/ScreenButton]]:
+		var this_page: Control = pair[0]
+		var tab: Button = pair[1]
+		this_page.visible = this_page == page
+		tab.modulate = Color.WHITE if this_page == page else Color(1, 1, 1, 0.55)
+
+
+func _show_offset() -> void:
+	%OffsetValue.text = "%d ms" % roundi(GlobalAudio.audio_offset * 1000.0)
+
+
+func _show_text_speed() -> void:
+	%TextSpeedButton.label.text = text_speed_names[clampi(GlobalAudio.text_speed, 0, text_speed_names.size() - 1)]
+
+
+# --- Change keys ---
+
+# The gesture waiting for its new key, or empty when none is.
+var _waiting_for_key: StringName = &""
+
+
+func _open_keys() -> void:
+	settings_panel.hide()
+	keys_panel.show()
+	%KeysBack.unlock()
+	_fill_keys()
+
+
+func _close_keys() -> void:
+	_waiting_for_key = &""
+	GlobalAudio.saveVolumes()
+	keys_panel.hide()
+	settings_panel.show()
+	%ChangeKeys.unlock()
+
+
+func _fill_keys() -> void:
+	for child in %KeysGrid.get_children():
+		child.queue_free()
+	for info in GestureList.get_list().gestures:
+		if info == null or info.action == &"point":
+			continue
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(112, 20)
+		button.add_theme_font_size_override(&"font_size", 13)
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var key := GlobalAudio.key_name(info.action)
+		button.text = "%s:  %s" % [info.label, "press a key..." if _waiting_for_key == info.action else key]
+		button.pressed.connect(func() -> void:
+			_waiting_for_key = info.action
+			_fill_keys()
+		)
+		%KeysGrid.add_child(button)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _tap_testing and event.is_action_pressed(&"ui_accept"):
+		_record_tap()
+		get_viewport().set_input_as_handled()
+		return
+	if _waiting_for_key == &"" or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var key := event as InputEventKey
+	get_viewport().set_input_as_handled()
+	if key.physical_keycode != KEY_ESCAPE:
+		GlobalAudio.set_key(_waiting_for_key, key.physical_keycode)
+	_waiting_for_key = &""
+	_fill_keys()
+
+
+# --- Audio offset tap test ---
+
+var _tap_testing: bool = false
+var _tick_times: Array[float] = []
+var _tap_offsets: Array[float] = []
+
+
+func _start_tap_test() -> void:
+	settings_panel.hide()
+	offset_panel.show()
+	%OffsetBack.unlock()
+	_tap_testing = true
+	_tick_times.clear()
+	_tap_offsets.clear()
+	%OffsetHint.text = "Press SPACE on every tick."
+	var gap := 60.0 / tap_test_bpm
+	await get_tree().create_timer(0.8).timeout
+	for i in tap_test_ticks:
+		if not _tap_testing:
+			return
+		# When the tick will really come out of the speakers.
+		_tick_times.append(Time.get_ticks_usec() / 1000000.0 + AudioServer.get_output_latency())
+		GlobalAudio.playSound(GlobalAudio.BEAT_TICK, false, -4.0)
+		await get_tree().create_timer(gap).timeout
+	if not _tap_testing:
+		return
+	if _tap_offsets.size() < 3:
+		%OffsetHint.text = "Not enough taps. Press BACK and try again."
+		return
+	var total := 0.0
+	for offset in _tap_offsets:
+		total += offset
+	GlobalAudio.audio_offset = clampf(total / _tap_offsets.size(), -0.25, 0.25)
+	%OffsetSlider.set_value_no_signal(GlobalAudio.audio_offset)
+	_show_offset()
+	%OffsetHint.text = "Done! Your offset is %d ms." % roundi(GlobalAudio.audio_offset * 1000.0)
+
+
+func _record_tap() -> void:
+	if _tick_times.is_empty():
+		return
+	var now := Time.get_ticks_usec() / 1000000.0
+	var nearest := _tick_times[0]
+	for tick in _tick_times:
+		if absf(now - tick) < absf(now - nearest):
+			nearest = tick
+	# The first few taps are practice.
+	if _tick_times.size() > tap_test_warmup:
+		_tap_offsets.append(now - nearest)
+	%OffsetHint.text = "Tap %d" % (_tap_offsets.size())
+
+
+func _end_tap_test() -> void:
+	_tap_testing = false
+	GlobalAudio.saveVolumes()
+	offset_panel.hide()
+	settings_panel.show()
+	%TapTest.unlock()
 
 
 func _open_settings() -> void:
 	main_menu.hide()
 	settings_panel.show()
 	settings_back_button.unlock()
+	_show_tab(%SoundTab)
 	%MasterSlider.grab_focus()
 
 
@@ -160,6 +357,112 @@ func _close_you() -> void:
 	you_button.grab_focus()
 
 
+# --- Accessories (Wear row in the YOU panel) ---
+
+# The accessory on show in the Wear row: -1 is none, then Accessory.ORDER. Locked ones can be looked at but not worn.
+var _wear_index: int = -1
+
+
+func _step_accessory(step: int) -> void:
+	_wear_index = posmod(_wear_index + 1 + step, Accessory.ORDER.size() + 1) - 1
+	var name := _accessory_on_show()
+	if name == &"" or Accessory.is_unlocked(name):
+		GlobalAudio.accessory = String(name)
+		_wear(name)
+	else:
+		_wear(StringName(GlobalAudio.accessory))
+	_show_accessory()
+
+
+func _accessory_on_show() -> StringName:
+	return &"" if _wear_index < 0 else Accessory.ORDER[_wear_index]
+
+
+func _show_accessory() -> void:
+	if _wear_index < 0 and GlobalAudio.accessory != "":
+		_wear_index = Accessory.ORDER.find(StringName(GlobalAudio.accessory))
+	var name := _accessory_on_show()
+	if name == &"":
+		%WearName.text = "None"
+		%WearHint.text = ""
+	elif Accessory.is_unlocked(name):
+		%WearName.text = Accessory.title(name)
+		%WearHint.text = ""
+	else:
+		%WearName.text = "Locked"
+		%WearHint.text = Accessory.UNLOCKS[name]
+
+
+func _wear(name: StringName) -> void:
+	var player := get_node_or_null(player_path)
+	if player != null and player.has_node("Accessory"):
+		player.get_node("Accessory").wear(name)
+
+
+# --- Endings gallery ---
+
+# Each card: its ending, its title, what happened, and the face shown.
+@export_group("Endings gallery")
+@export var gallery_titles: Dictionary = {"together": "Together", "one_of_us": "One of Us", "alone": "Alone"}
+@export var gallery_notes: Dictionary = {"together": "Everyone stayed.", "one_of_us": "You put on the mask.", "alone": "You stood apart."}
+@export var gallery_faces: Dictionary = {"together": &"content", "one_of_us": &"smile", "alone": &"defeated"}
+@export_group("")
+
+
+func _open_gallery() -> void:
+	main_menu.hide()
+	gallery_panel.show()
+	$GalleryPanel/BACK.unlock()
+	_fill_gallery()
+
+
+func _close_gallery() -> void:
+	gallery_panel.hide()
+	main_menu.show()
+	gallery_button.unlock()
+	gallery_button.grab_focus()
+
+
+func _fill_gallery() -> void:
+	%Found.text = "Endings found: %d / %d" % [GlobalAudio.endings_found.size(), gallery_titles.size()]
+	var cards := {"together": $GalleryPanel/Cards/TogetherCard, "one_of_us": $GalleryPanel/Cards/OneOfUsCard, "alone": $GalleryPanel/Cards/AloneCard}
+	var game := get_node_or_null(player_path).get_parent()
+	for ending in cards:
+		var box: Control = cards[ending].get_node("Box")
+		var found: bool = ending in GlobalAudio.endings_found
+		var picture: Control = box.get_node("Picture")
+		picture.get_node("Unknown").visible = not found
+		picture.get_node("Body").visible = found
+		picture.get_node("Face").visible = found
+		box.get_node("Title").text = gallery_titles[ending] if found else "???"
+		box.get_node("Note").text = gallery_notes[ending] if found else "Not found yet"
+		var gone_body: TextureRect = picture.get_node("GoneBody")
+		gone_body.hide()
+		if not found:
+			continue
+		# The player as they look now, with the ending's face (purple in the "one of us" ending).
+		var body: TextureRect = picture.get_node("Body")
+		body.texture = load("res://assets/Kenney_Shapes/PNG/Default/%s_body_%s.png" % ["purple" if ending == "one_of_us" else "blue", shapes[shape_index]])
+		body.material = null
+		if ending != "one_of_us":
+			var recolour := ShaderMaterial.new()
+			recolour.shader = load("res://shaders/player_recolor.gdshader")
+			recolour.set_shader_parameter("target_color", chosen_colour())
+			body.material = recolour
+		body.modulate = Color(0.75, 0.75, 0.8) if ending == "alone" else Color.WHITE
+		var face_path := "res://assets/faces/face_%s.png" % gallery_faces[ending]
+		if ResourceLoader.exists(face_path):
+			picture.get_node("Face").texture = load(face_path)
+		# Who you voted out on the way, small and grey beside you.
+		var gone_name: String = GlobalAudio.ending_excluded.get(ending, "")
+		var gone := game.get_node_or_null(NodePath(gone_name)) as Node2D if gone_name != "" else null
+		if gone != null:
+			gone_body.texture = (gone.get_node("Body") as Sprite2D).texture
+			gone_body.get_node("GoneFace").texture = load("res://assets/faces/face_heartbroken.png")
+			gone_body.show()
+			box.get_node("Note").text += "\n%s was voted out." % ("Friend" if gone_name == "Friend" else "Someone")
+
+
 func _step_look(shape_step: int) -> void:
 	# The arrows wrap around: after the last shape comes the first again.
 	shape_index = posmod(shape_index + shape_step, shapes.size())
@@ -181,13 +484,14 @@ func _apply_look() -> void:
 	var player := get_node_or_null(player_path)
 	if player != null:
 		player.get_node("FaceSprites").set_look(chosen_colour(), shapes[shape_index])
+	# The little characters on the settings switches wear your look too.
+	get_tree().call_group(&"FaceToggle", &"set_look", chosen_colour(), shapes[shape_index])
 
 
 func _show_look() -> void:
 	# The YOU button on the main menu is written in your chosen colour.
 	var colour := chosen_colour()
 	you_button.label.add_theme_color_override(&"default_color", colour)
-	you_button.label.add_theme_color_override(&"font_outline_color", dark_outline if colour.get_luminance() > 0.7 else Color.WHITE)
 	%ShapeName.text = String(shapes[shape_index]).capitalize()
 
 

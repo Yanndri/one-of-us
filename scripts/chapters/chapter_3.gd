@@ -14,6 +14,8 @@ var last_chance: bool = false
 
 
 func reset() -> void:
+	if rhythm != null and rhythm.lullaby:
+		_set_lullaby(false)
 	help_round = false
 	last_chance = false
 	round_index = 0
@@ -57,8 +59,21 @@ func on_beat_judged(index: int, result: String, action: StringName) -> void:
 
 
 func on_response_started() -> void:
+	_set_lullaby(help_round)
 	if help_round and not votes.odd_accuser_animations.is_empty():
 		dialogue.play_line(&"C3Heckle", -1.0, dialogue.get_speaker_for_character(votes.odd_accuser_animations[0].get_parent()))
+
+
+# The help rounds are the lullaby: the music goes soft and far away, hits chime gently,
+# and everyone rocks slowly, matching Friend's sad, careful mood.
+@export var lullaby_cutoff_hz: float = 900.0
+
+
+func _set_lullaby(on: bool) -> void:
+	if rhythm.lullaby == on:
+		return
+	rhythm.lullaby = on
+	GlobalAudio.muffleMusic(on, lullaby_cutoff_hz, 1.2)
 
 
 func on_round_failed() -> void:
@@ -148,6 +163,7 @@ func _run_friend_pressure() -> void:
 	player.free_gesturing_enabled = false
 	if gave_in:
 		player.gave_in = true
+		_set_lullaby(false)
 		await _play_friend_excluded_ending()
 		return
 	# Held out with everyone pointing at the player: they ask for one last help round.
@@ -186,6 +202,8 @@ func _play_friend_excluded_ending() -> void:
 func _play_help_success() -> void:
 	# Friend kept up. One by one, the group lowers their hands, and Friend comes back to the table.
 	help_round = false
+	_set_lullaby(false)
+	controller.crack_leader_mask()
 	# The group has softened: from now on, anyone who points does it with a guilty face.
 	votes.group_softened = true
 	rhythm.phase = &"chapter_end"

@@ -140,6 +140,33 @@ position = Vector2(0, 5)
 scale = Vector2(0.8333333, 0.8333333)
 texture = ExtResource("17_koldm")
 
+[node name="Crack1" type="Line2D" parent="Body/Mask" unique_id=1996000101]
+visible = false
+points = PackedVector2Array(30, -38, 22, -26, 26, -16, 14, -6, 18, 4)
+width = 2.2
+default_color = Color(0.22, 0.14, 0.24, 0.9)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Crack2" type="Line2D" parent="Body/Mask" unique_id=1996000102]
+visible = false
+points = PackedVector2Array(-44, -6, -32, -2, -26, 8, -14, 10, -10, 22)
+width = 2.2
+default_color = Color(0.22, 0.14, 0.24, 0.9)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Crack3" type="Line2D" parent="Body/Mask" unique_id=1996000103]
+visible = false
+points = PackedVector2Array(18, 4, 6, 10, -2, 6, -10, 22, -4, 36, -12, 46)
+width = 2.2
+default_color = Color(0.22, 0.14, 0.24, 0.9)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
 [node name="Face" parent="." index="3" unique_id=2004765950]
 texture = ExtResource("3_ygo0s")
 

@@ -73,6 +73,13 @@
 [ext_resource type="Texture2D" uid="uid://dc1qwabidxyfs" path="res://assets/faces/face_skeptical_talk.png" id="talk_skeptical_talk"]
 [ext_resource type="Texture2D" uid="uid://dv1gnipcaphit" path="res://assets/faces/face_nervous_talk.png" id="talk_nervous_talk"]
 [ext_resource type="Texture2D" uid="uid://dw4lpq8jpvn0e" path="res://assets/faces/face_crying_talk.png" id="talk_crying_talk"]
+[ext_resource type="AudioStream" uid="uid://d1pxsostlhjx1" path="res://assets/sounds/game/gesture_shaka.wav" id="snd_gesture_shaka"]
+[ext_resource type="AudioStream" uid="uid://bhsoiqinpgeur" path="res://assets/sounds/game/gesture_thumbs_up.wav" id="snd_gesture_thumbs_up"]
+[ext_resource type="AudioStream" uid="uid://b87phfoxc4qe7" path="res://assets/sounds/game/gesture_finger_heart.wav" id="snd_gesture_finger_heart"]
+[ext_resource type="AudioStream" uid="uid://cnqsdc5om63hg" path="res://assets/sounds/game/gesture_heart_hands.wav" id="snd_gesture_heart_hands"]
+[ext_resource type="AudioStream" uid="uid://cufhqj85sydek" path="res://assets/sounds/game/gesture_crossed.wav" id="snd_gesture_crossed"]
+[ext_resource type="AudioStream" uid="uid://bgew7ehb1q62p" path="res://assets/sounds/game/gesture_rock.wav" id="snd_gesture_rock"]
+[ext_resource type="AudioStream" uid="uid://bjb34j3tcy0ib" path="res://assets/sounds/game/gesture_hands_up.wav" id="snd_gesture_hands_up"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ptkwr"]
 radius = 42.0119
@@ -941,9 +948,9 @@ tracks/9/interp = 1
 tracks/9/loop_wrap = true
 tracks/9/keys = {
 "clips": [{
-"end_offset": 0.4254,
-"start_offset": 0.1858,
-"stream": ExtResource("12_amm4j")
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("snd_gesture_hands_up")
 }],
 "times": PackedFloat32Array(0.1)
 }
@@ -1363,9 +1370,9 @@ tracks/13/interp = 1
 tracks/13/loop_wrap = true
 tracks/13/keys = {
 "clips": [{
-"end_offset": 1.1109,
-"start_offset": 0.1033,
-"stream": ExtResource("25_0osg4")
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("snd_gesture_heart_hands")
 }],
 "times": PackedFloat32Array(0.16666667)
 }
@@ -1538,9 +1545,9 @@ tracks/12/interp = 1
 tracks/12/loop_wrap = true
 tracks/12/keys = {
 "clips": [{
-"end_offset": 1.1109,
-"start_offset": 0.1033,
-"stream": ExtResource("25_0osg4")
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("snd_gesture_finger_heart")
 }],
 "times": PackedFloat32Array(0.16666667)
 }
@@ -1864,9 +1871,9 @@ tracks/13/interp = 1
 tracks/13/loop_wrap = true
 tracks/13/keys = {
 "clips": [{
-"end_offset": 1.1109,
-"start_offset": 0.1033,
-"stream": ExtResource("25_0osg4")
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("snd_gesture_shaka")
 }],
 "times": PackedFloat32Array(0.16666667)
 }
@@ -2051,9 +2058,9 @@ tracks/13/interp = 1
 tracks/13/loop_wrap = true
 tracks/13/keys = {
 "clips": [{
-"end_offset": 1.1109,
-"start_offset": 0.1033,
-"stream": ExtResource("25_0osg4")
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("snd_gesture_crossed")
 }],
 "times": PackedFloat32Array(0.16666667)
 }
@@ -2214,9 +2221,9 @@ tracks/12/interp = 1
 tracks/12/loop_wrap = true
 tracks/12/keys = {
 "clips": [{
-"end_offset": 1.1109,
-"start_offset": 0.1033,
-"stream": ExtResource("25_0osg4")
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("snd_gesture_thumbs_up")
 }],
 "times": PackedFloat32Array(0.16666667)
 }
@@ -2393,15 +2400,11 @@ tracks/7/interp = 1
 tracks/7/loop_wrap = true
 tracks/7/keys = {
 "clips": [{
-"end_offset": 0.429,
-"start_offset": 0.1711,
-"stream": ExtResource("12_amm4j")
-}, {
-"end_offset": 0.4325056,
-"start_offset": 0.24121183,
-"stream": ExtResource("12_amm4j")
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("snd_gesture_rock")
 }],
-"times": PackedFloat32Array(0, 0.46666667)
+"times": PackedFloat32Array(0)
 }
 tracks/7/use_blend = true
 tracks/8/type = "value"

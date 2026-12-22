@@ -40,8 +40,10 @@ func show_gestures(actions: Array[StringName], pictures: Dictionary) -> void:
 		var info := GestureList.get_list().find(action)
 		var card := template.duplicate() as Control
 		card.get_node("Picture").texture = pictures.get(action)
+		# The card always shows the key, even when key letters are hidden on the bar.
 		card.get_node("KeyRow/Key").texture = info.key_icon
-		card.get_node("KeyRow/Action").text = info.label
+		card.get_node("KeyRow/Key").visible = not GlobalAudio.has_custom_key(info.action)
+		card.get_node("KeyRow/Action").text = info.label if not GlobalAudio.has_custom_key(info.action) else "%s  %s" % [GlobalAudio.key_name(info.action), info.label]
 		row.add_child(card)
 		card.show()
 		_to_try[action] = card

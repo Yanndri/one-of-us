@@ -33,6 +33,8 @@ func _note_sizes() -> void:
 
 func _bounce(perfect: bool) -> void:
 	_stop()
+	if GlobalAudio.reduce_motion:
+		return
 	var share := 1.0 if perfect else good_share
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for thing in _scales:

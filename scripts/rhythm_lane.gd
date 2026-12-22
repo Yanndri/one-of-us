@@ -11,9 +11,16 @@ extends Control
 @export var perfect_color: Color = Color("ffe066")
 @export var good_color: Color = Color("7dea9b")
 @export var mistake_color: Color = Color("ff7a70")
+# Used instead when Colour-blind is on in Settings: blue for Good and orange for mistakes are easy to tell apart.
+@export var colour_blind_good_color: Color = Color("5aa9ff")
+@export var colour_blind_mistake_color: Color = Color("ff9a1f")
 @export_range(0.1, 2.0, 0.05) var word_time: float = 0.6
 # How far a word floats up, in pixels.
 @export_range(0.0, 60.0, 1.0) var word_rise: float = 16.0
+@export_group("Combo")
+# The combo count shows once this many hits are in a row.
+@export_range(2, 10, 1) var combo_min: int = 3
+@export var combo_format: String = "x%d"
 @export_group("Blocks")
 # The block behind a gesture, after the player's press.
 @export var correct_block_color: Color = Color(0.3, 0.85, 0.45)
@@ -31,6 +38,7 @@ extends Control
 @onready var leader_step_template: Control = $LeaderStepTemplate
 @onready var player_step_template: Control = $PlayerStepTemplate
 @onready var word_template: RichTextLabel = $WordTemplate
+@onready var combo_label: RichTextLabel = $Combo
 
 var leader_progress: float = 0.0
 var player_progress: float = 0.0
@@ -62,6 +70,7 @@ func reset_round() -> void:
 	# Reuse captured gesture images, but remove the previous attempt's marks.
 	_clear(step_plots)
 	_clear(player_plots)
+	combo_label.hide()
 	leader_progress = 0.0
 	player_progress = 0.0
 	leader_marker.show()
@@ -108,8 +117,7 @@ func plot_step(index: int, progress: float, action: StringName, block_width: flo
 	step.show()
 	step.get_node("Emote").texture = pose_textures.get(action)
 	var info := GestureList.get_list().find(action)
-	step.get_node("KeyRow/Key").texture = info.key_icon
-	step.get_node("KeyRow/Action").text = info.label
+	show_key(step.get_node("KeyRow"), info)
 	# The block is as wide as the timing window, centered on the beat.
 	var block := step.get_node("Block") as Control
 	block.size.x = block_width
@@ -124,18 +132,21 @@ func show_result(index: int, result: String) -> void:
 	if step == null:
 		return
 	var correct := result == "perfect" or result == "good"
-	step.get_node("Block").color = correct_block_color if correct else mistake_block_color
+	var cb := GlobalAudio.colour_blind
+	step.get_node("Block").color = (colour_blind_good_color if cb else correct_block_color) if correct else (colour_blind_mistake_color if cb else mistake_block_color)
+	var good := colour_blind_good_color if cb else good_color
+	var mistake := colour_blind_mistake_color if cb else mistake_color
 	# The player's own picture takes the Leader's place on a hit.
 	step.get_node("Emote").modulate.a = 0.0 if correct else mistake_picture_alpha
 	match result:
 		"perfect":
 			_show_word(step.position.x, perfect_text, perfect_color)
 		"good":
-			_show_word(step.position.x, good_text, good_color)
+			_show_word(step.position.x, good_text, good)
 		"wrong":
-			_show_word(step.position.x, wrong_text, mistake_color)
+			_show_word(step.position.x, wrong_text, mistake)
 		"missed":
-			_show_word(step.position.x, missed_text, mistake_color)
+			_show_word(step.position.x, missed_text, mistake)
 
 
 func plot_player_step(progress: float, action: StringName) -> void:
@@ -147,6 +158,18 @@ func plot_player_step(progress: float, action: StringName) -> void:
 	step.get_node("Emote").texture = player_pose_textures.get(action)
 	_layout_marks()
 	_pop(step.get_node("Emote"))
+
+
+# Fills a key row: the key's picture and the gesture's word. A key the player chose shows as a letter,
+# and Settings can hide the key letters altogether.
+static func show_key(row: Control, info: GestureInfo) -> void:
+	var key := row.get_node("Key") as TextureRect
+	var label := row.get_node("Action") as RichTextLabel
+	key.texture = info.key_icon
+	key.visible = GlobalAudio.show_key_letters and not GlobalAudio.has_custom_key(info.action)
+	label.text = info.label
+	if GlobalAudio.show_key_letters and GlobalAudio.has_custom_key(info.action):
+		label.text = "%s  %s" % [GlobalAudio.key_name(info.action), info.label]
 
 
 func _pop(thing: Control) -> void:
@@ -169,6 +192,16 @@ func _show_word(x: float, text: String, color: Color) -> void:
 	tween.tween_property(word, "position:y", word.position.y - word_rise, word_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(word, "modulate:a", 0.0, word_time * 0.4).set_delay(word_time * 0.6)
 	tween.chain().tween_callback(word.queue_free)
+
+
+func show_combo(count: int) -> void:
+	# Hits in a row, near the end of the bar. It pops a little bigger with each hit.
+	if count < combo_min:
+		combo_label.hide()
+		return
+	combo_label.text = combo_format % count
+	combo_label.show()
+	_pop(combo_label)
 
 
 func travel_width() -> float:

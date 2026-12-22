@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/face_toggle.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/Kenney_Shapes/PNG/Default/blue_body_circle.png" id="2_body"]
+[ext_resource type="Texture2D" path="res://assets/faces/face_sighing.png" id="3_face"]
+[ext_resource type="Shader" path="res://shaders/player_recolor.gdshader" id="4_recolor"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
+bg_color = Color(0.372549, 0.266667, 0.156863, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_knob"]
+shader = ExtResource("4_recolor")
+shader_parameter/target_color = Color(0.451, 0.561, 0.914, 1)
+shader_parameter/base_color = Color(0.451, 0.561, 0.914, 1)
+shader_parameter/active = true
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
+
+[node name="FaceToggle" type="Button"]
+custom_minimum_size = Vector2(66, 30)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_none")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_none")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_none")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_none")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
+toggle_mode = true
+script = ExtResource("1_script")
+
+[node name="Track" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_track")
+
+[node name="Knob" type="Control" parent="."]
+layout_mode = 0
+offset_right = 30.0
+offset_bottom = 30.0
+mouse_filter = 2
+
+[node name="Body" type="TextureRect" parent="Knob"]
+material = SubResource("ShaderMaterial_knob")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_body")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Face" type="TextureRect" parent="Knob"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.7
+offset_top = 9.0
+offset_right = -3.7
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_face")
+expand_mode = 1
+stretch_mode = 5

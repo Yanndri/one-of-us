@@ -108,6 +108,8 @@ func _play_leader_learns() -> void:
 	await say(&"C4LeaderFollowMyLead")
 	await votes.lower_hands_one_by_one()
 	await votes.welcome_back_excluded()
+	# Free at last: the group loosens up and smiles for real.
+	controller.free_the_group()
 	# The final round: the one who slipped follows the Leader, and everyone plays together.
 	final_round = true
 	round_index = 2
@@ -122,6 +124,27 @@ func _retry_final_round() -> void:
 	rhythm.restart()
 
 
+# The group photo: everyone at the table, with anyone in `gone` torn off and lying apart.
+# The line is said over the photo.
+func _take_group_photo(gone: Array, line: StringName) -> void:
+	var photo := controller.get_node_or_null("../Control/GroupPhoto")
+	if photo == null:
+		return
+	var group: Array = []
+	for character in votes.seats:
+		if character.visible and not gone.has(character) and not votes.excluded.has(character):
+			group.append(character)
+	# The Leader stands in the middle of the photo.
+	var leader := leader_animation.get_parent()
+	if group.has(leader):
+		group.erase(leader)
+		group.insert(group.size() / 2, leader)
+	photo.take(group, gone)
+	await say(line)
+	await get_tree().create_timer(1.0).timeout
+	await photo.put_away()
+
+
 func _play_ending_together() -> void:
 	# Ending A: everyone made it through together.
 	final_round = false
@@ -131,6 +154,8 @@ func _play_ending_together() -> void:
 		if not votes.excluded.has(character):
 			character.get_node("FaceSprites").set_default_face_expression(ending_together_face)
 	await say(&"C4EndingTogether")
+	await _take_group_photo([], &"C4PhotoTogether")
+	controller.record_ending("together")
 	controller.show_reflection(&"ReflectionTogether")
 
 
@@ -187,6 +212,8 @@ func _play_ending_one_of_us() -> void:
 	player.face_sprites.set_default_face_expression(player.gave_in_face)
 	player.point_at(votes.odd_one_out.global_position)
 	await get_tree().create_timer(1.5).timeout
+	await _take_group_photo(votes.excluded.duplicate(), &"C4PhotoOneOfUs")
+	controller.record_ending("one_of_us")
 	controller.show_reflection(&"ReflectionOneOfUs")
 
 
@@ -194,11 +221,16 @@ func _take_off_leader_mask() -> void:
 	# Lift the mask up and fade it out, revealing the Leader's real face underneath.
 	if leader_mask == null or not leader_mask.visible:
 		return
+	# The last crack splits it, then it falls off and drops away.
+	while controller.mask_cracks < 3:
+		controller.crack_leader_mask()
+		await get_tree().create_timer(0.35).timeout
 	leader_animation.get_parent().get_node("FaceSprites").set_default_face_expression(leader_unmasked_face)
-	var lift := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	lift.tween_property(leader_mask, "position", leader_mask.position + Vector2(0, -24), mask_off_duration)
-	lift.tween_property(leader_mask, "modulate:a", 0.0, mask_off_duration)
-	await lift.finished
+	var fall := create_tween().set_parallel()
+	fall.tween_property(leader_mask, "position", leader_mask.position + Vector2(10, 70), mask_off_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_property(leader_mask, "rotation_degrees", 35.0, mask_off_duration)
+	fall.tween_property(leader_mask, "modulate:a", 0.0, mask_off_duration).set_delay(mask_off_duration * 0.4)
+	await fall.finished
 	leader_mask.hide()
 
 
@@ -241,4 +273,6 @@ func _play_ending_alone() -> void:
 	votes.slide_player_seat(votes.pointing_npc_animations.size() + 2)
 	create_tween().tween_property(player, "modulate", votes.excluded_color, votes.excluded_fade_duration)
 	await say(&"C4NotOneOfUs")
+	await _take_group_photo([player], &"C4PhotoAlone")
+	controller.record_ending("alone")
 	controller.show_reflection(&"ReflectionAlone")

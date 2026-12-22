@@ -62,6 +62,10 @@ var song_index: int = 0
 # Which chapter is playing, 1 to 4.
 var chapter: int = 1:
 	set(value):
+		if is_node_ready() and value > chapter:
+			_check_chapter_unlocks()
+		if is_node_ready():
+			rhythm.chapter_stats = {"beats": 0, "perfects": 0, "misses": 0}
 		chapter = value
 		# Each new chapter (and each retry of one) offers the song switch once.
 		if is_node_ready() and chapter > 1:
@@ -95,6 +99,7 @@ func _ready() -> void:
 	menu.look_changed.connect(func(_colour: Color, _shape: StringName) -> void: _look_changed = true)
 	# Start menu: only the table and the player are visible until START is clicked.
 	_show_gameplay(false)
+	var menu_chair := _remember_last_ending()
 	# Let the player try their gestures while sitting at the menu.
 	player.free_gesturing_enabled = true
 	# Music starts on the menu so the volume sliders can be heard. On web, browsers keep it
@@ -109,6 +114,8 @@ func _ready() -> void:
 	player.reset_gesture_feedback()
 	# The menu hides itself and handles Friend's wave (main_menu.gd).
 	await menu.start_pressed
+	if menu_chair != null:
+		menu_chair.queue_free()
 	music_button.hide()
 	if _look_changed:
 		await lane.refresh_player_icons()
@@ -181,6 +188,7 @@ func current_chapter() -> Node:
 func _on_round_finished(failed: bool) -> void:
 	# Mistake faces last for the whole round, and end here.
 	votes.end_mistake_faces()
+	votes.fade_excluded()
 	if failed:
 		player.show_round_failed()
 		current_chapter().on_round_failed()
@@ -197,6 +205,19 @@ func _pop_in(character: Node2D) -> void:
 	character.visible = true
 	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(character, "scale", full_scale, intro_pop_duration)
+
+
+# The menu remembers how the last game ended: Friend still sits with you if you stayed together,
+# and whoever was voted out left an empty chair. Returns that chair, to clear it when the game starts.
+func _remember_last_ending() -> Node2D:
+	if GlobalAudio.last_ending == "together" and votes.friend != null:
+		votes.friend.visible = true
+	if GlobalAudio.last_excluded == "":
+		return null
+	var gone := get_parent().get_node_or_null(NodePath(GlobalAudio.last_excluded)) as Node2D
+	if gone == null or not votes.seats.has(gone):
+		return null
+	return votes.show_empty_chair(votes.seats[gone])
 
 
 func _show_gameplay(visible_now: bool) -> void:
@@ -287,6 +308,7 @@ func _restart_chapter() -> void:
 	votes.odd_votes = 0
 	votes.odd_voters.clear()
 	votes.singled_out = false
+	group_free = false
 	for each_chapter in chapters:
 		each_chapter.reset()
 	for character in votes.seats:
@@ -301,6 +323,87 @@ func _restart_chapter() -> void:
 	votes.clear_selections()
 	current_chapter().load_round(0)
 	rhythm.restart()
+
+
+# False while the group is under the Leader's control: stiff, in perfect sync, no joy.
+# True once the mask falls off: they loosen up, laugh, and scream with joy at a Perfect round.
+var group_free: bool = false
+# The faces the group picks from once they are free.
+@export var free_faces: Array[StringName] = [&"joyful", &"cheery", &"grin", &"content"]
+
+
+func free_the_group() -> void:
+	group_free = true
+	for animation in votes.npc_animations + votes.friend_animations:
+		animation.get_parent().get_node("FaceSprites").set_default_face_expression(free_faces.pick_random())
+
+
+# How many cracks the Leader's mask has: one more each time the player stands up for someone.
+var mask_cracks: int = 0
+
+
+# A new crack in the Leader's mask (Mask/Crack1, Crack2, Crack3 in leader.tscn), with a small shake.
+func crack_leader_mask() -> void:
+	var mask := leader_animation.get_parent().get_node_or_null("Body/Mask") as Node2D
+	if mask == null or not mask.visible:
+		return
+	mask_cracks += 1
+	var crack := mask.get_node_or_null("Crack%d" % mask_cracks) as CanvasItem
+	if crack == null:
+		return
+	crack.show()
+	var sound := GlobalAudio.playSound(GlobalAudio.CORRECT_BEAT, false, -6.0)
+	if sound != null:
+		sound.pitch_scale = 0.55
+	var home := mask.position
+	var shake := mask.create_tween()
+	for i in 4:
+		shake.tween_property(mask, "position", home + Vector2(2.0 if i % 2 == 0 else -2.0, 0.0), 0.04)
+	shake.tween_property(mask, "position", home, 0.04)
+
+
+# Unlocks an accessory and says so at the top of the screen, the first time only.
+func unlock(accessory: StringName) -> void:
+	if GlobalAudio.unlock_accessory(String(accessory)):
+		var toast := get_node_or_null("../Control/UnlockToast") as RichTextLabel
+		if toast == null:
+			return
+		toast.text = "New to wear: %s" % Accessory.title(accessory)
+		toast.modulate.a = 0.0
+		toast.show()
+		var tween := toast.create_tween()
+		tween.tween_property(toast, "modulate:a", 1.0, 0.4)
+		tween.tween_interval(2.5)
+		tween.tween_property(toast, "modulate:a", 0.0, 0.6)
+
+
+# At the end of each chapter: the accessories for playing it well.
+func _check_chapter_unlocks() -> void:
+	var stats: Dictionary = rhythm.chapter_stats
+	if stats.beats <= 0:
+		return
+	if stats.misses == 0:
+		unlock(&"sunglasses")
+		if stats.perfects >= stats.beats:
+			unlock(&"headphones")
+
+
+# Saves which ending was found (and who was voted out), and hands out the accessories for it.
+func record_ending(ending: String) -> void:
+	_check_chapter_unlocks()
+	var gone := ""
+	for character in votes.excluded:
+		gone = character.name
+	GlobalAudio.find_ending(ending, gone)
+	match ending:
+		"together":
+			unlock(&"party_hat")
+		"one_of_us":
+			unlock(&"mask")
+		"alone":
+			unlock(&"raincloud")
+	if GlobalAudio.endings_found.size() >= 3:
+		unlock(&"crown")
 
 
 func show_reflection(line_name: StringName) -> void:

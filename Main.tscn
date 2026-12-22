@@ -46,6 +46,14 @@
 [ext_resource type="Script" path="res://scripts/new_gestures.gd" id="new_gestures_script"]
 [ext_resource type="Script" path="res://scripts/point_hint.gd" id="point_hint_script"]
 [ext_resource type="Script" path="res://scripts/hit_bounce.gd" id="hit_bounce_script"]
+[ext_resource type="Script" path="res://scripts/stage_effects.gd" id="stage_effects_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/face_toggle.tscn" id="face_toggle"]
+[ext_resource type="Texture2D" path="res://assets/Kenney_Shapes/PNG/Default/blue_body_circle.png" id="gallery_body"]
+[ext_resource type="Texture2D" path="res://assets/faces/face_content.png" id="gallery_face"]
+[ext_resource type="Texture2D" path="res://assets/props/empty_chair.png" id="empty_chair"]
+[ext_resource type="Texture2D" path="res://assets/props/torn_edge.png" id="torn_edge"]
+[ext_resource type="Script" path="res://scripts/group_photo.gd" id="group_photo_script"]
+[ext_resource type="Shader" path="res://shaders/stage_light.gdshader" id="stage_light_shader"]
 [ext_resource type="Resource" uid="uid://bqct88p8lp18" path="res://levels/ch1_round_4.tres" id="ch1_round_4"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_colour_frame"]
@@ -100,11 +108,68 @@ border_color = Color(0.90692437, 0.65850776, 0.89135426, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_background"]
 shader = ExtResource("drifting_dots")
-shader_parameter/base_color = Color(0.24705882, 0.24705882, 0.25882354, 1)
+shader_parameter/base_color = Color(0.3, 0.3, 0.315, 1)
 shader_parameter/dot_color = Color(1, 1, 1, 0.05)
 shader_parameter/grid = 18.0
 shader_parameter/dot_size = 0.12
 shader_parameter/drift = Vector2(0.015, 0.01)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stage_light"]
+shader = ExtResource("stage_light_shader")
+shader_parameter/vignette = 0.0
+shader_parameter/vignette_color = Color(0.05, 0.0, 0.08, 1)
+shader_parameter/spot_center = Vector2(0.5, 0.5)
+shader_parameter/spot_radius = 0.2
+shader_parameter/spot_softness = 0.25
+shader_parameter/spot_strength = 0.0
+
+[sub_resource type="Gradient" id="Gradient_sparkles"]
+colors = PackedColorArray(1, 0.95, 0.5, 1, 1, 1, 1, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_gallery_card"]
+bg_color = Color(0, 0, 0, 0.18)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_photo_frame"]
+bg_color = Color(0.98, 0.97, 0.94, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_photo_picture"]
+bg_color = Color(0.93, 0.66, 0.38, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_torn_frame"]
+bg_color = Color(0.98, 0.97, 0.94, 1)
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_toast"]
+bg_color = Color(0.12, 0.09, 0.18, 0.8)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
 
 [node name="Node2D" type="Node2D" unique_id=540957774]
 
@@ -116,6 +181,9 @@ script = ExtResource("rhythm_script")
 
 [node name="HitBounce" type="Node" parent="RoundController" unique_id=1907715130]
 script = ExtResource("hit_bounce_script")
+
+[node name="StageEffects" type="Node" parent="RoundController" unique_id=1907715140]
+script = ExtResource("stage_effects_script")
 
 [node name="Votes" type="Node" parent="RoundController" unique_id=423946139]
 script = ExtResource("votes_script")
@@ -167,6 +235,13 @@ rotation = 0.0201395
 position = Vector2(684, 139.00002)
 rotation = 0.4106164
 
+[node name="EmptyChair" type="Sprite2D" parent="." unique_id=1996000001]
+visible = false
+z_index = -11
+texture_filter = 2
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("empty_chair")
+
 [node name="Control" type="Control" parent="." unique_id=1168270116]
 layout_mode = 3
 anchors_preset = 15
@@ -208,7 +283,7 @@ script = ExtResource("main_menu_script")
 
 [node name="MainMenu" type="VBoxContainer" parent="Control/RoundTable/Menu" unique_id=399643732]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="START" parent="Control/RoundTable/Menu/MainMenu" unique_id=1597583792 instance=ExtResource("7_hhcpw")]
@@ -221,9 +296,14 @@ layout_mode = 2
 
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/MainMenu/YOU" index="0" unique_id=1113262917]
 theme_override_colors/default_color = Color(0.4509804, 0.56078434, 0.9137255, 1)
-theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
-theme_override_constants/outline_size = 8
 text = "YOU"
+
+[node name="GALLERY" parent="Control/RoundTable/Menu/MainMenu" unique_id=1995000000 instance=ExtResource("7_hhcpw")]
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/MainMenu/GALLERY" index="0" unique_id=1113262917]
+text = "ENDINGS"
 
 [node name="SETTINGS" parent="Control/RoundTable/Menu/MainMenu" unique_id=1016984655 instance=ExtResource("7_hhcpw")]
 z_index = 10
@@ -253,7 +333,7 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Colour" type="HBoxContainer" parent="Control/RoundTable/Menu/YouPanel" unique_id=883454310]
@@ -334,6 +414,58 @@ layout_mode = 2
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Shape/ShapeNext" index="0" unique_id=1113262917]
 text = ">"
 
+[node name="Wear" type="HBoxContainer" parent="Control/RoundTable/Menu/YouPanel" unique_id=1990013571]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+
+[node name="WearLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Wear" unique_id=1990013572]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Wear"
+fit_content = true
+scroll_active = false
+
+[node name="WearPrev" parent="Control/RoundTable/Menu/YouPanel/Wear" unique_id=1990013573 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+z_index = 10
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Wear/WearPrev" index="0" unique_id=1113262917]
+text = "<"
+
+[node name="WearName" type="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Wear" unique_id=1990013574]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "None"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="WearNext" parent="Control/RoundTable/Menu/YouPanel/Wear" unique_id=1990013575 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+z_index = 10
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel/Wear/WearNext" index="0" unique_id=1113262917]
+text = ">"
+
+[node name="WearHint" type="RichTextLabel" parent="Control/RoundTable/Menu/YouPanel" unique_id=1990013576]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_colors/default_color = Color(1, 1, 1, 0.6)
+theme_override_font_sizes/normal_font_size = 13
+text = ""
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
 [node name="BACK" parent="Control/RoundTable/Menu/YouPanel" unique_id=1115972051 instance=ExtResource("7_hhcpw")]
 z_index = 10
 layout_mode = 2
@@ -346,14 +478,50 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+theme_override_constants/separation = 2
 alignment = 1
 
-[node name="Master" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=1703033666]
+[node name="Tabs" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=1967841280]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 6
+
+[node name="SoundButton" parent="Control/RoundTable/Menu/SettingsPanel/Tabs" unique_id=1987484765 instance=ExtResource("7_hhcpw")]
+custom_minimum_size = Vector2(84, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/Tabs/SoundButton" index="0" unique_id=1113262917]
+text = "SOUND"
+
+[node name="PlayButton" parent="Control/RoundTable/Menu/SettingsPanel/Tabs" unique_id=1952966160 instance=ExtResource("7_hhcpw")]
+custom_minimum_size = Vector2(84, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/Tabs/PlayButton" index="0" unique_id=1113262917]
+text = "PLAY"
+
+[node name="ScreenButton" parent="Control/RoundTable/Menu/SettingsPanel/Tabs" unique_id=1964556986 instance=ExtResource("7_hhcpw")]
+custom_minimum_size = Vector2(84, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/Tabs/ScreenButton" index="0" unique_id=1113262917]
+text = "SCREEN"
+
+[node name="SoundTab" type="VBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=1951842987]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 2
+
+[node name="Master" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab" unique_id=1930886865]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="MasterLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/Master" unique_id=1204792613]
-custom_minimum_size = Vector2(120, 0)
+[node name="MasterLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/Master" unique_id=1978470395]
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -361,22 +529,23 @@ text = "Master"
 fit_content = true
 scroll_active = false
 
-[node name="MasterSlider" type="HSlider" parent="Control/RoundTable/Menu/SettingsPanel/Master" unique_id=1830516704]
+[node name="MasterSlider" type="HSlider" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/Master" unique_id=2027838834]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+min_value = 0
 max_value = 1.2
 step = 0.05
 value = 1.0
 
-[node name="Music" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=1999893633]
+[node name="Music" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab" unique_id=2049758725]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="MusicLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/Music" unique_id=1579983785]
-custom_minimum_size = Vector2(120, 0)
+[node name="MusicLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/Music" unique_id=2064103470]
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -384,46 +553,96 @@ text = "Music"
 fit_content = true
 scroll_active = false
 
-[node name="MusicSlider" type="HSlider" parent="Control/RoundTable/Menu/SettingsPanel/Music" unique_id=2013596770]
+[node name="MusicSlider" type="HSlider" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/Music" unique_id=1963836776]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+min_value = 0
 max_value = 1.2
 step = 0.05
 value = 1.0
 
-[node name="SFX" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=1112725894]
+[node name="SFX" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab" unique_id=1939049699]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="SFXLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/SFX" unique_id=533126620]
-custom_minimum_size = Vector2(120, 0)
+[node name="SFXLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/SFX" unique_id=2049220809]
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-bbcode_enabled = true
 text = "SFX"
 fit_content = true
 scroll_active = false
 
-[node name="SFXSlider" type="HSlider" parent="Control/RoundTable/Menu/SettingsPanel/SFX" unique_id=1770670254]
+[node name="SFXSlider" type="HSlider" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/SFX" unique_id=2069288976]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+min_value = 0
 max_value = 1.2
 step = 0.05
 value = 1.0
 
-[node name="Easy" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=1554116651]
+[node name="Offset" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab" unique_id=2077468202]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="EasyLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/Easy" unique_id=192886839]
-custom_minimum_size = Vector2(120, 0)
+[node name="OffsetLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/Offset" unique_id=2034384099]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Audio offset"
+fit_content = true
+scroll_active = false
+
+[node name="OffsetSlider" type="HSlider" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/Offset" unique_id=1900651265]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 24)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+min_value = -0.25
+max_value = 0.25
+step = 0.01
+value = 0.0
+
+[node name="OffsetValue" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/Offset" unique_id=1975145947]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "0 ms"
+fit_content = true
+scroll_active = false
+
+[node name="TapTest" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab" unique_id=1907610478 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/SoundTab/TapTest" index="0" unique_id=1113262917]
+text = "TAP TEST"
+
+[node name="PlayTab" type="VBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=2033452704]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 2
+
+[node name="Easy" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab" unique_id=1946353393]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="EasyLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/Easy" unique_id=1951333107]
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -431,14 +650,128 @@ text = "Easy mode"
 fit_content = true
 scroll_active = false
 
-[node name="EasyToggle" type="CheckButton" parent="Control/RoundTable/Menu/SettingsPanel/Easy" unique_id=1785584291]
+[node name="EasyToggle" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/Easy" unique_id=2036181304 instance=ExtResource("face_toggle")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 24)
+layout_mode = 2
+
+[node name="TextSpeed" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab" unique_id=2004301459]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="TextSpeedLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/TextSpeed" unique_id=1949089872]
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-mouse_default_cursor_shape = 2
-flat = true
+text = "Text speed"
+fit_content = true
+scroll_active = false
+
+[node name="TextSpeedButton" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/TextSpeed" unique_id=1988983418 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/TextSpeed/TextSpeedButton" index="0" unique_id=1113262917]
+text = "NORMAL"
+
+[node name="KeyLetters" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab" unique_id=1986297240]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="KeyLettersLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/KeyLetters" unique_id=1931489702]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Key letters"
+fit_content = true
+scroll_active = false
+
+[node name="KeyLettersToggle" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/KeyLetters" unique_id=1923402835 instance=ExtResource("face_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Keys" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab" unique_id=2047904614]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="KeysLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/Keys" unique_id=1969888254]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Keys"
+fit_content = true
+scroll_active = false
+
+[node name="ChangeKeys" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/Keys" unique_id=2043336015 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/PlayTab/Keys/ChangeKeys" index="0" unique_id=1113262917]
+text = "CHANGE"
+
+[node name="ScreenTab" type="VBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=2026074533]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 2
+
+[node name="Fullscreen" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab" unique_id=1955022900]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="FullscreenLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab/Fullscreen" unique_id=1960558595]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Fullscreen"
+fit_content = true
+scroll_active = false
+
+[node name="FullscreenToggle" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab/Fullscreen" unique_id=1951455839 instance=ExtResource("face_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LessMotion" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab" unique_id=1919295990]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="LessMotionLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab/LessMotion" unique_id=1921729573]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Less flashing"
+fit_content = true
+scroll_active = false
+
+[node name="LessMotionToggle" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab/LessMotion" unique_id=1953722515 instance=ExtResource("face_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ColourBlind" type="HBoxContainer" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab" unique_id=2087161369]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="ColourBlindLabel" type="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab/ColourBlind" unique_id=2050351821]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Colour-blind"
+fit_content = true
+scroll_active = false
+
+[node name="ColourBlindToggle" parent="Control/RoundTable/Menu/SettingsPanel/ScreenTab/ColourBlind" unique_id=2017478355 instance=ExtResource("face_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="BACK" parent="Control/RoundTable/Menu/SettingsPanel" unique_id=1205679689 instance=ExtResource("7_hhcpw")]
 z_index = 10
@@ -447,6 +780,384 @@ layout_mode = 2
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/SettingsPanel/BACK" index="0" unique_id=1113262917]
 text = "BACK
 "
+
+[node name="KeysPanel" type="VBoxContainer" parent="Control/RoundTable/Menu" unique_id=2059805189]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="KeysHint" type="RichTextLabel" parent="Control/RoundTable/Menu/KeysPanel" unique_id=2089048612]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 14
+text = "Click a gesture, then press its new key."
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="KeysGrid" type="GridContainer" parent="Control/RoundTable/Menu/KeysPanel" unique_id=2044618246]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 3
+columns = 3
+
+[node name="KeysButtons" type="HBoxContainer" parent="Control/RoundTable/Menu/KeysPanel" unique_id=1920481307]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+
+[node name="KeysReset" parent="Control/RoundTable/Menu/KeysPanel/KeysButtons" unique_id=1926801818 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/KeysPanel/KeysButtons/KeysReset" index="0" unique_id=1113262917]
+text = "RESET"
+
+[node name="KeysBack" parent="Control/RoundTable/Menu/KeysPanel/KeysButtons" unique_id=2089889958 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 26)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/KeysPanel/KeysButtons/KeysBack" index="0" unique_id=1113262917]
+text = "BACK"
+
+[node name="OffsetPanel" type="VBoxContainer" parent="Control/RoundTable/Menu" unique_id=2098561334]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+alignment = 1
+
+[node name="OffsetHint" type="RichTextLabel" parent="Control/RoundTable/Menu/OffsetPanel" unique_id=1956918238]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 90)
+layout_mode = 2
+text = "Press SPACE on every tick."
+scroll_active = false
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OffsetBack" parent="Control/RoundTable/Menu/OffsetPanel" unique_id=2099483407 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 28)
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/OffsetPanel/OffsetBack" index="0" unique_id=1113262917]
+text = "BACK"
+
+[node name="GalleryPanel" type="VBoxContainer" parent="Control/RoundTable/Menu" unique_id=1995000001]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Found" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel" unique_id=1995000002]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+text = "Endings found: 0 / 3"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="Cards" type="HBoxContainer" parent="Control/RoundTable/Menu/GalleryPanel" unique_id=1995000003]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+
+[node name="TogetherCard" type="PanelContainer" parent="Control/RoundTable/Menu/GalleryPanel/Cards" unique_id=1995000004]
+custom_minimum_size = Vector2(104, 140)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_gallery_card")
+
+[node name="Box" type="VBoxContainer" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard" unique_id=1995000005]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="Control" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box" unique_id=1995000006]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Body" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box/Picture" unique_id=1995000007]
+layout_mode = 0
+offset_left = 26
+offset_top = 2
+offset_right = 78
+offset_bottom = 54
+mouse_filter = 2
+texture = ExtResource("gallery_body")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Face" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box/Picture" unique_id=1995000008]
+layout_mode = 0
+offset_left = 30
+offset_top = 13
+offset_right = 74
+offset_bottom = 51
+mouse_filter = 2
+texture = ExtResource("gallery_face")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoneBody" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box/Picture" unique_id=1995000009]
+layout_mode = 0
+offset_left = 66
+offset_top = 20
+offset_right = 100
+offset_bottom = 54
+mouse_filter = 2
+texture = ExtResource("gallery_body")
+expand_mode = 1
+stretch_mode = 5
+modulate = Color(0.6, 0.6, 0.6, 0.7)
+
+[node name="GoneFace" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box/Picture/GoneBody" unique_id=1995000010]
+layout_mode = 0
+offset_left = 3
+offset_top = 8
+offset_right = 31
+offset_bottom = 32
+mouse_filter = 2
+texture = ExtResource("gallery_face")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Unknown" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box/Picture" unique_id=1995000011]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"TitleText"
+theme_override_font_sizes/normal_font_size = 34
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Title" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box" unique_id=1995000012]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 15
+text = "???"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="Note" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/TogetherCard/Box" unique_id=1995000013]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_colors/default_color = Color(1, 1, 1, 0.7)
+theme_override_font_sizes/normal_font_size = 12
+text = "Not found yet"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="OneOfUsCard" type="PanelContainer" parent="Control/RoundTable/Menu/GalleryPanel/Cards" unique_id=1995000014]
+custom_minimum_size = Vector2(104, 140)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_gallery_card")
+
+[node name="Box" type="VBoxContainer" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard" unique_id=1995000015]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="Control" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box" unique_id=1995000016]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Body" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box/Picture" unique_id=1995000017]
+layout_mode = 0
+offset_left = 26
+offset_top = 2
+offset_right = 78
+offset_bottom = 54
+mouse_filter = 2
+texture = ExtResource("gallery_body")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Face" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box/Picture" unique_id=1995000018]
+layout_mode = 0
+offset_left = 30
+offset_top = 13
+offset_right = 74
+offset_bottom = 51
+mouse_filter = 2
+texture = ExtResource("gallery_face")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoneBody" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box/Picture" unique_id=1995000019]
+layout_mode = 0
+offset_left = 66
+offset_top = 20
+offset_right = 100
+offset_bottom = 54
+mouse_filter = 2
+texture = ExtResource("gallery_body")
+expand_mode = 1
+stretch_mode = 5
+modulate = Color(0.6, 0.6, 0.6, 0.7)
+
+[node name="GoneFace" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box/Picture/GoneBody" unique_id=1995000020]
+layout_mode = 0
+offset_left = 3
+offset_top = 8
+offset_right = 31
+offset_bottom = 32
+mouse_filter = 2
+texture = ExtResource("gallery_face")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Unknown" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box/Picture" unique_id=1995000021]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"TitleText"
+theme_override_font_sizes/normal_font_size = 34
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Title" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box" unique_id=1995000022]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 15
+text = "???"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="Note" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/OneOfUsCard/Box" unique_id=1995000023]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_colors/default_color = Color(1, 1, 1, 0.7)
+theme_override_font_sizes/normal_font_size = 12
+text = "Not found yet"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="AloneCard" type="PanelContainer" parent="Control/RoundTable/Menu/GalleryPanel/Cards" unique_id=1995000024]
+custom_minimum_size = Vector2(104, 140)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_gallery_card")
+
+[node name="Box" type="VBoxContainer" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard" unique_id=1995000025]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Picture" type="Control" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box" unique_id=1995000026]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Body" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box/Picture" unique_id=1995000027]
+layout_mode = 0
+offset_left = 26
+offset_top = 2
+offset_right = 78
+offset_bottom = 54
+mouse_filter = 2
+texture = ExtResource("gallery_body")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Face" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box/Picture" unique_id=1995000028]
+layout_mode = 0
+offset_left = 30
+offset_top = 13
+offset_right = 74
+offset_bottom = 51
+mouse_filter = 2
+texture = ExtResource("gallery_face")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoneBody" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box/Picture" unique_id=1995000029]
+layout_mode = 0
+offset_left = 66
+offset_top = 20
+offset_right = 100
+offset_bottom = 54
+mouse_filter = 2
+texture = ExtResource("gallery_body")
+expand_mode = 1
+stretch_mode = 5
+modulate = Color(0.6, 0.6, 0.6, 0.7)
+
+[node name="GoneFace" type="TextureRect" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box/Picture/GoneBody" unique_id=1995000030]
+layout_mode = 0
+offset_left = 3
+offset_top = 8
+offset_right = 31
+offset_bottom = 32
+mouse_filter = 2
+texture = ExtResource("gallery_face")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Unknown" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box/Picture" unique_id=1995000031]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"TitleText"
+theme_override_font_sizes/normal_font_size = 34
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Title" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box" unique_id=1995000032]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 15
+text = "???"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="Note" type="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/Cards/AloneCard/Box" unique_id=1995000033]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_colors/default_color = Color(1, 1, 1, 0.7)
+theme_override_font_sizes/normal_font_size = 12
+text = "Not found yet"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="BACK" parent="Control/RoundTable/Menu/GalleryPanel" unique_id=1995000034 instance=ExtResource("7_hhcpw")]
+z_index = 10
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Control/RoundTable/Menu/GalleryPanel/BACK" index="0" unique_id=1113262917]
+text = "BACK"
 
 [node name="CreditsPanel" type="VBoxContainer" parent="Control/RoundTable/Menu" unique_id=721025038]
 visible = false
@@ -473,6 +1184,188 @@ layout_mode = 2
 [node name="RichTextLabel" parent="Control/RoundTable/Menu/CreditsPanel/BACK" index="0" unique_id=1113262917]
 text = "BACK
 "
+
+[node name="GroupPhoto" type="Control" parent="Control" unique_id=1996000010]
+visible = false
+z_index = 30
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("group_photo_script")
+
+[node name="Dim" type="ColorRect" parent="Control/GroupPhoto" unique_id=1996000011]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.06, 0.12, 0.3)
+
+[node name="Frame" type="Panel" parent="Control/GroupPhoto" unique_id=1996000012]
+layout_mode = 0
+offset_left = 290.0
+offset_top = 120.0
+offset_right = 610.0
+offset_bottom = 370.0
+rotation = -0.04
+pivot_offset = Vector2(160, 125)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_photo_frame")
+
+[node name="Picture" type="Panel" parent="Control/GroupPhoto/Frame" unique_id=1996000013]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 306.0
+offset_bottom = 196.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_photo_picture")
+
+[node name="Bunting" type="RichTextLabel" parent="Control/GroupPhoto/Frame/Picture" unique_id=1996000014]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 4.0
+offset_right = 292.0
+offset_bottom = 30.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(1, 1, 1, 0.85)
+bbcode_enabled = true
+scroll_active = false
+text = "[color=#ff6f6f]▼[/color] [color=#ffd25a]▼[/color] [color=#6fc3ff]▼[/color] [color=#8fe07a]▼[/color] [color=#ff6f6f]▼[/color] [color=#ffd25a]▼[/color] [color=#6fc3ff]▼[/color] [color=#8fe07a]▼[/color] [color=#ff6f6f]▼[/color]"
+horizontal_alignment = 1
+
+[node name="PhotoPeople" type="HBoxContainer" parent="Control/GroupPhoto/Frame/Picture" unique_id=1996000015]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 40.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = -4
+alignment = 1
+
+[node name="Caption" type="RichTextLabel" parent="Control/GroupPhoto/Frame" unique_id=1996000016]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 202.0
+offset_right = 306.0
+offset_bottom = 240.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.35, 0.25, 0.2, 1)
+theme_override_font_sizes/normal_font_size = 22
+text = "Sabay-sabay!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TornPiece" type="Panel" parent="Control/GroupPhoto" unique_id=1996000017]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 640.0
+offset_top = 230.0
+offset_right = 712.0
+offset_bottom = 360.0
+rotation = 0.22
+pivot_offset = Vector2(36, 65)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_torn_frame")
+
+[node name="Edge" type="TextureRect" parent="Control/GroupPhoto/TornPiece" unique_id=1996000018]
+layout_mode = 0
+offset_left = -10.0
+offset_top = 0.0
+offset_right = 4.0
+offset_bottom = 130.0
+mouse_filter = 2
+texture = ExtResource("torn_edge")
+expand_mode = 1
+flip_h = true
+
+[node name="TornPicture" type="Panel" parent="Control/GroupPhoto/TornPiece" unique_id=1996000019]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 14.0
+offset_right = 62.0
+offset_bottom = 104.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_photo_picture")
+
+[node name="TornPeople" type="HBoxContainer" parent="Control/GroupPhoto/TornPiece/TornPicture" unique_id=1996000020]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 26.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="UnlockToast" type="RichTextLabel" parent="Control" unique_id=1996000002]
+visible = false
+z_index = 20
+layout_mode = 0
+offset_left = 330.0
+offset_top = 48.0
+offset_right = 630.0
+offset_bottom = 82.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(1, 0.86, 0.4, 1)
+theme_override_font_sizes/normal_font_size = 18
+theme_override_styles/normal = SubResource("StyleBox_toast")
+bbcode_enabled = true
+text = "New to wear: Party Hat"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="StageLight" type="ColorRect" parent="Control" unique_id=1907715141]
+z_index = 1
+material = SubResource("ShaderMaterial_stage_light")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -160.0
+offset_right = 200.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/_edit_lock_ = true
+
+[node name="Sparkles" type="CPUParticles2D" parent="Control" unique_id=1907715142]
+z_index = -9
+position = Vector2(453, 255)
+emitting = false
+amount = 60
+lifetime = 1.4
+one_shot = true
+explosiveness = 0.9
+emission_shape = 3
+emission_rect_extents = Vector2(210, 110)
+direction = Vector2(0, -1)
+spread = 60.0
+gravity = Vector2(0, 90)
+initial_velocity_min = 60.0
+initial_velocity_max = 150.0
+angular_velocity_min = -180.0
+angular_velocity_max = 180.0
+scale_amount_min = 2.0
+scale_amount_max = 4.0
+color_ramp = SubResource("Gradient_sparkles")
 
 [node name="RhythmLane" type="Control" parent="Control" unique_id=559066242]
 z_index = 5
@@ -599,8 +1492,6 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.12, 0.16, 0.28, 1)
-theme_override_constants/outline_size = 6
 theme_override_font_sizes/normal_font_size = 18
 text = "Clap"
 fit_content = true
@@ -634,13 +1525,30 @@ offset_top = -24.0
 offset_right = 397.0
 offset_bottom = 8.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.12, 0.16, 0.28, 1)
-theme_override_constants/outline_size = 8
 theme_override_font_sizes/normal_font_size = 26
 text = "Perfect!"
 scroll_active = false
 autowrap_mode = 0
 horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Combo" type="RichTextLabel" parent="Control/RhythmLane" unique_id=1907715143]
+visible = false
+z_index = 4
+layout_mode = 0
+offset_left = 740.0
+offset_top = -44.0
+offset_right = 852.0
+offset_bottom = -2.0
+pivot_offset = Vector2(84, 21)
+mouse_filter = 2
+theme_type_variation = &"TitleText"
+theme_override_colors/default_color = Color(1, 0.86, 0.35, 1)
+theme_override_font_sizes/normal_font_size = 30
+text = "x3"
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="EmoteCapture" parent="Control/RhythmLane" unique_id=1766287619 instance=ExtResource("8_capture")]
@@ -860,8 +1768,6 @@ layout_mode = 0
 offset_right = 300.0
 offset_bottom = 50.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.2, 0.12, 0.08, 1)
-theme_override_constants/outline_size = 10
 theme_override_font_sizes/normal_font_size = 34
 text = "Your turn!"
 scroll_active = false
@@ -875,8 +1781,6 @@ offset_top = 50.0
 offset_right = 300.0
 offset_bottom = 150.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.2, 0.12, 0.08, 1)
-theme_override_constants/outline_size = 10
 theme_override_font_sizes/normal_font_size = 76
 text = "3"
 scroll_active = false
@@ -900,8 +1804,6 @@ offset_top = -2.0
 offset_right = 400.0
 offset_bottom = 36.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.2, 0.12, 0.08, 1)
-theme_override_constants/outline_size = 10
 theme_override_font_sizes/normal_font_size = 28
 text = "New move! Try it:"
 scroll_active = false
@@ -951,8 +1853,6 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.2, 0.12, 0.08, 1)
-theme_override_constants/outline_size = 6
 theme_override_font_sizes/normal_font_size = 20
 text = "Clap"
 fit_content = true

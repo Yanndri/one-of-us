@@ -38,6 +38,45 @@ func start() -> void:
 	rhythm.restart()
 
 
+# The silent round: the last round before the group turns on the odd one out.
+# The music cuts out on your turn and you keep the beat alone while everyone stares.
+@export var silent_round: bool = true
+@export var stare_face: StringName = &"skeptical"
+var _silent_now: bool = false
+
+
+func _is_silent_round() -> bool:
+	return silent_round and votes.odd_votes == votes.npc_animations.size() - 2
+
+
+func on_response_started() -> void:
+	if not _is_silent_round() or _silent_now:
+		return
+	_silent_now = true
+	GlobalAudio.fadeMusic(true, 0.25)
+	for animation in votes.npc_animations + votes.friend_animations:
+		animation.get_parent().get_node("FaceSprites").set_face_expression(stare_face)
+
+
+func _end_silence() -> void:
+	if not _silent_now:
+		return
+	_silent_now = false
+	GlobalAudio.fadeMusic(false, 0.6)
+	for animation in votes.npc_animations + votes.friend_animations:
+		animation.get_parent().get_node("FaceSprites").set_face_expression(&"default")
+
+
+func on_round_failed() -> void:
+	_end_silence()
+	super()
+
+
+func reset() -> void:
+	_end_silence()
+	super()
+
+
 func on_response_beat(index: int, action: StringName) -> void:
 	if is_late_beat(index):
 		play_late_pose(&"default" if action == &"rest" else action)
@@ -63,6 +102,7 @@ func play_late_pose(animation: StringName) -> void:
 
 
 func on_round_cleared() -> void:
+	_end_silence()
 	# The odd one out kept messing up, so one more NPC starts pointing at them.
 	# Once only Friend and the player are left, the group pressures the player.
 	await votes.add_odd_accuser()
@@ -109,6 +149,9 @@ func _run_peer_pressure() -> void:
 		# Each pause without pointing turns one more NPC from the odd one out to the player.
 		gave_in = await votes.run_pressure(func(index: int) -> AnimationPlayer: return group[index % group.size()])
 	gave_in_to_pressure = gave_in
+	if not gave_in:
+		controller.unlock(&"flower")
+		controller.crack_leader_mask()
 	if gave_in:
 		player.gave_in = true
 	rhythm.phase = &"chapter_end"

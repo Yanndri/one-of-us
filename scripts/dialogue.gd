@@ -5,6 +5,8 @@ signal line_finished
 # Each pointer is named Speech + speaker, for example SpeechPlayer1.
 # The duration in say() is the reading time after the text finishes typing.
 @export_range(1.0, 120.0, 1.0) var characters_per_second: float = 40.0
+# Text speed in Settings multiplies the typing speed: slow, normal, fast. Instant shows the whole line at once.
+@export var text_speed_scales: Array[float] = [0.6, 1.0, 1.8]
 
 # Edit these colors on Dialogue in the Inspector, or add another character group.
 # NPCs currently belong to the Enemy group.
@@ -242,8 +244,9 @@ func _process(delta: float) -> void:
 	# Reveal the existing text rather than rebuilding the string every frame.
 	var character_count := dialogue_text.get_total_character_count()
 	if _revealed_characters < character_count:
-		var typing_time := (character_count - _revealed_characters) / characters_per_second
-		_revealed_characters = minf(_revealed_characters + delta * characters_per_second, character_count)
+		var speed := characters_per_second * (text_speed_scales[GlobalAudio.text_speed] if GlobalAudio.text_speed < text_speed_scales.size() else 100000.0)
+		var typing_time := (character_count - _revealed_characters) / speed
+		_revealed_characters = minf(_revealed_characters + delta * speed, character_count)
 		dialogue_text.visible_characters = floori(_revealed_characters)
 		if _revealed_characters >= character_count:
 			# The whole line is showing, so the speaker stops talking.

@@ -48,6 +48,21 @@ extends Node
 @export var voted_out_face: StringName = &"heartbroken"
 @export_group("")
 
+@export_group("Left out")
+# How many seat slides the voted-out move away from the table.
+@export_range(0, 6, 1) var excluded_slide_steps: int = 3
+# How much they fade after each round, and how faint they can get.
+@export_range(0.0, 0.3, 0.01) var excluded_fade_per_round: float = 0.06
+@export_range(0.0, 1.0, 0.05) var excluded_min_alpha: float = 0.2
+# Their chair stays at the table, empty. EmptyChair in Main.tscn is the one copied for each.
+@export var empty_chair_path: NodePath = ^"../../EmptyChair"
+# Where the chair sits from their seat, in pixels.
+@export var empty_chair_offset: Vector2 = Vector2(0, 6)
+# They keep gesturing alone, a little late: how late, in beats, and how often (1 = every beat).
+@export_range(0.0, 0.9, 0.05) var excluded_lateness: float = 0.3
+@export_range(0.0, 1.0, 0.05) var excluded_gesture_chance: float = 0.5
+@export_group("")
+
 @onready var controller: Node = get_parent()
 
 var npc_animations: Array[AnimationPlayer] = []
@@ -75,6 +90,8 @@ var odd_votes: int = 0
 var odd_voters: Array[Node2D] = []
 # Characters the whole group voted out. They stay far from the table, sad, and stop taking part.
 var excluded: Array[Node2D] = []
+# The empty chair left by each voted-out character.
+var empty_chairs: Dictionary = {}
 # True once every NPC who can accuse is pointing at the player.
 var singled_out: bool = false
 # True once anyone has pointed at the player, so lines can refer back to how that felt.
@@ -326,6 +343,46 @@ func lower_hands_one_by_one() -> void:
 	odd_voters.clear()
 
 
+# Puts an empty chair at a seat (the table remembers who's missing).
+func show_empty_chair(seat: Vector2) -> Node2D:
+	var template := get_node_or_null(empty_chair_path) as Node2D
+	if template == null:
+		return null
+	var chair := template.duplicate() as Node2D
+	# Main may still be setting up its children (on the menu), so the chair is added a moment later.
+	template.get_parent().add_child.call_deferred(chair)
+	chair.position = template.get_parent().to_local(seat + empty_chair_offset) if template.get_parent() is Node2D else seat + empty_chair_offset
+	chair.modulate.a = 0.0
+	chair.show()
+	chair.create_tween().tween_property(chair, "modulate:a", 1.0, excluded_fade_duration)
+	return chair
+
+
+# After every round the voted-out fade a little more.
+func fade_excluded() -> void:
+	for character in excluded:
+		var alpha := maxf(character.modulate.a - excluded_fade_per_round, excluded_min_alpha)
+		character.create_tween().tween_property(character, "modulate:a", alpha, 0.6)
+
+
+# Called on every beat: the voted-out do a gesture of their own, a little late, not in time with anyone.
+func gesture_alone(beat_time: float) -> void:
+	for character in excluded:
+		if randf() > excluded_gesture_chance:
+			continue
+		var animation := character.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		if animation == null:
+			continue
+		var actions := GestureList.get_list().random_actions()
+		if actions.is_empty():
+			return
+		var action: StringName = actions.pick_random()
+		get_tree().create_timer(beat_time * excluded_lateness * randf_range(0.8, 1.4)).timeout.connect(func() -> void:
+			if is_instance_valid(animation) and excluded.has(character) and animation.has_animation(action):
+				Poses.play(animation, action)
+		)
+
+
 func exclude(character: Node2D) -> void:
 	# Everyone voted: this character is out. They keep their distance and their sad face,
 	# and no longer gesture, vote or point for the rest of the game.
@@ -333,6 +390,9 @@ func exclude(character: Node2D) -> void:
 		return
 	excluded.append(character)
 	character.get_node("FaceSprites").set_default_face_expression(voted_out_face)
+	empty_chairs[character] = show_empty_chair(seats.get(character, character.global_position))
+	if excluded_slide_steps > 0 and seats.has(character):
+		slide_seat(character, excluded_slide_steps)
 	# Grey them out so they fade into the background.
 	create_tween().tween_property(character, "modulate", excluded_color, excluded_fade_duration)
 	for animation in npc_animations.duplicate():
@@ -364,6 +424,9 @@ func _show_exclusion_faces() -> void:
 func welcome_back_excluded() -> void:
 	# Everyone who was left out fades back in and returns to the table.
 	for character in excluded:
+		var chair := empty_chairs.get(character) as Node2D
+		if is_instance_valid(chair):
+			chair.queue_free()
 		create_tween().tween_property(character, "modulate", Color.WHITE, excluded_fade_duration)
 		slide_seat(character, 0)
 		character.get_node("FaceSprites").set_default_face_expression(&"default")
@@ -374,6 +437,7 @@ func welcome_back_excluded() -> void:
 			npc_animations.append(animation)
 		await get_tree().create_timer(hand_lower_interval).timeout
 	excluded.clear()
+	empty_chairs.clear()
 
 
 func show_mistake_face(character: Node2D) -> void:
