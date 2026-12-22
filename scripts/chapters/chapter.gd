@@ -46,6 +46,16 @@ func on_round_cleared() -> void:
 	pass
 
 
+# Who shows you a new move on the "New move!" card.
+func move_teacher() -> AnimationPlayer:
+	return controller.leader_animation
+
+
+# True while the group is being mean to someone else: you look worried after a cleared round, not happy.
+func someone_is_bullied() -> bool:
+	return false
+
+
 func on_round_failed() -> void:
 	# The usual mistake: one more NPC points at the player, then they try again.
 	votes.react_to_mistake()

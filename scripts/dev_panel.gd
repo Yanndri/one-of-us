@@ -12,7 +12,7 @@ extends PanelContainer
 @export var toggle_key: Key = KEY_QUOTELEFT
 # Game speed while jumping to a chapter or an ending.
 @export_range(2.0, 16.0, 1.0) var fast_forward_speed: float = 8.0
-# How long the panel waits in a vote before pointing (in game seconds), so the group gets to react.
+# How long the panel waits before it chooses for you (in game seconds), so the group gets to react.
 @export_range(0.0, 10.0, 0.5) var pressure_click_delay: float = 2.0
 # Size of each face in the face picker.
 @export var face_thumb_size: Vector2 = Vector2(28, 22)
@@ -25,7 +25,6 @@ var _start_wait: float = 0.0
 var _in_response: bool = false
 var _fail_this_response: bool = false
 var _failed_beat: bool = false
-var _responses_in_chapter: Dictionary = {}
 var _pressure_time: float = 0.0
 var _face_character: Node2D = null
 
@@ -35,9 +34,9 @@ var _face_character: Node2D = null
 @onready var votes: Node = round_controller.get_node("Votes")
 @onready var player: Node = main.get_node("Player")
 @onready var dialogue: Node = main.get_node("Control/Dialogue")
-@onready var reflection: Control = main.get_node("Control/ReflectionScreen")
-@onready var start_button: Button = main.get_node("Control/RoundTable/Menu/MainMenu/START")
-@onready var lane: Control = main.get_node("Control/RhythmLane")
+@onready var reflection: Control = main.get_node("Screen/ReflectionScreen")
+@onready var menu: Control = main.get_node("Screen/Menu")
+@onready var lane: Control = main.get_node("Screen/RhythmLane")
 @onready var speed_slider: HSlider = %SpeedSlider
 @onready var speed_value: Label = %SpeedValue
 @onready var character_picker: OptionButton = %CharacterPicker
@@ -63,12 +62,12 @@ func _ready() -> void:
 	%Together.pressed.connect(_jump.bind("together"))
 	%OneOfUs.pressed.connect(_jump.bind("one_of_us"))
 	%Alone.pressed.connect(_jump.bind("alone"))
+	%Bystander.pressed.connect(_jump.bind("bystander"))
 	%GameOver.pressed.connect(_jump.bind("game_over"))
 	%ResetFace.pressed.connect(func() -> void: _show_face(&"default"))
 	speed_slider.value_changed.connect(_on_speed_changed)
 	rhythm.round_finished.connect(_on_round_finished)
-	for character in [player, main.get_node("Friend"), main.get_node("Leader"), main.get_node("NPC1"),
-			main.get_node("NPC2"), main.get_node("NPC3"), main.get_node("NPC4")]:
+	for character in [player, main.get_node("Friend"), main.get_node("Leader")] + main.get_node("Group").get_children():
 		character_picker.add_item(character.name)
 		character_picker.set_item_metadata(character_picker.item_count - 1, character)
 	character_picker.item_selected.connect(_pick_character)
@@ -143,7 +142,7 @@ func _process(delta: float) -> void:
 		if dialogue.visible:
 			dialogue._advance()
 	_auto_play()
-	_auto_point(delta)
+	_auto_choose(delta)
 	if _plan.begins_with("ch") and round_controller.chapter >= int(_plan.substr(2)):
 		_finish()
 	elif jumping and reflection.visible:
@@ -151,7 +150,7 @@ func _process(delta: float) -> void:
 
 
 func _press_start(delta: float) -> void:
-	# Keep pressing START until the game has begun: the menu ignores it while it's still loading.
+	# Keep starting the story until the game has begun: the menu ignores it while it's still loading.
 	if _started:
 		return
 	# The music button hides once the game has really begun.
@@ -161,16 +160,14 @@ func _press_start(delta: float) -> void:
 	_start_wait += delta
 	if _start_wait > 0.5:
 		_start_wait = 0.0
-		start_button.pressed.emit()
+		menu.start_story()
 
 
 # Plays the player's turn: the right gesture on every beat, or one wrong one when this round should fail.
 func _auto_play() -> void:
 	var responding: bool = rhythm.phase == &"response" and player.rhythm_input_enabled
 	if responding and not _in_response:
-		var chapter: int = round_controller.chapter
-		_responses_in_chapter[chapter] = _responses_in_chapter.get(chapter, 0) + 1
-		_fail_this_response = _should_fail(chapter, _responses_in_chapter[chapter])
+		_fail_this_response = _plan in ["fail", "game_over"]
 		_failed_beat = false
 	_in_response = responding
 	if not responding:
@@ -190,28 +187,34 @@ func _auto_play() -> void:
 		break
 
 
-func _should_fail(chapter: int, response: int) -> bool:
-	match _plan:
-		"fail", "game_over":
-			return true
-		"one_of_us", "alone":
-			# Failing in Chapter 3 makes the group turn on Friend.
-			return chapter == 3 and response >= 3
-	return false
-
-
-# In a vote, point at whoever this path needs. Chapter jumps and Together never point.
-func _auto_point(delta: float) -> void:
-	if rhythm.phase != &"pressure":
+# When the group pressures you, do what this path needs.
+func _auto_choose(delta: float) -> void:
+	var choice: Node = round_controller.choice
+	if choice.target == null or choice.made != &"":
 		_pressure_time = 0.0
 		return
 	_pressure_time += delta
-	if _pressure_time < pressure_click_delay or votes.odd_one_out == null:
+	if _pressure_time < pressure_click_delay:
 		return
-	var chapter: int = round_controller.chapter
-	var point := (_plan == "one_of_us" and chapter >= 3) or (_plan == "alone" and chapter == 3)
-	if point and not votes.odd_one_out.get_node("Selection").selected:
-		player._point_at_clicked_character(votes.odd_one_out.get_global_transform_with_canvas().origin)
+	match _choice_for(round_controller.chapter):
+		&"point":
+			player._point_at_clicked_character(choice.target.get_global_transform_with_canvas().origin)
+		&"stand":
+			if player.perform_rhythm_action(choice.stand_action):
+				player.gestured.emit(choice.stand_action)
+		# Staying quiet is doing nothing.
+
+
+# Chapter jumps and Together always stand up. Alone needs Friend gone, so it points once, in Chapter 3.
+func _choice_for(chapter: int) -> StringName:
+	match _plan:
+		"one_of_us":
+			return &"point"
+		"alone":
+			return &"point" if chapter == 3 else &"stand"
+		"bystander":
+			return &"quiet"
+	return &"stand"
 
 
 func _pick_character(index: int) -> void:
@@ -248,5 +251,5 @@ func _update_status() -> void:
 	var doing := ""
 	if _plan != "":
 		doing = "\nWorking on: " + _plan.replace("_", " ") + " ..."
-	status.text = "Chapter %d, round %s, %s\nYou: %s, given in: %s%s" % [
-		round_controller.chapter, round_text, rhythm.phase, face, "yes" if player.gave_in else "no", doing]
+	status.text = "Chapter %d, round %s, %s\nYou: %s, given in: %s, times quiet: %d%s" % [
+		round_controller.chapter, round_text, rhythm.phase, face, "yes" if player.gave_in else "no", player.times_quiet, doing]

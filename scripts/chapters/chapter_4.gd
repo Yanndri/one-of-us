@@ -2,10 +2,12 @@ extends "res://scripts/chapters/chapter.gd"
 
 # Chapter 4 "One of Us": someone else slips, and the endings play out.
 # Friend with you: the Leader learns and everyone plays together. Friend gone: point (become
-# one of them) or hold out (be left alone).
+# one of them), stand up for them (be left alone) or stay quiet (keep your seat and watch).
 
 # Seconds the Leader takes to glide into Friend's seat in the ending where Friend is gone.
 @export_range(0.1, 5.0, 0.1) var leader_glide_duration: float = 1.5
+# How much further that pushes Friend away, in pixels.
+@export_range(0.0, 200.0, 5.0) var friend_pushed_further: float = 60.0
 # The Leader's mask (Leader/Body/Mask). It comes off in the "together" ending
 # and floats onto the player in the "one of us" ending.
 @export_range(0.1, 3.0, 0.1) var mask_off_duration: float = 1.0
@@ -18,6 +20,11 @@ extends "res://scripts/chapters/chapter.gd"
 @export var one_of_us_face: StringName = &"ashamed"
 # Your face in the alone ending, when everyone turns on you.
 @export var ending_alone_face: StringName = &"defeated"
+# The face of whoever you stood up for in the alone ending.
+@export var stood_up_for_face: StringName = &"guilty"
+# Your face in the bystander ending, once everyone has their hands down, and how long that silence lasts.
+@export var ending_bystander_face: StringName = &"lonely"
+@export_range(0.0, 5.0, 0.1) var bystander_pause: float = 1.5
 
 @onready var leader_mask: Sprite2D = get_node_or_null("../../Leader/Body/Mask")
 
@@ -45,7 +52,7 @@ func start() -> void:
 	final_round = false
 	votes.odd_one_out = null
 	load_round(0)
-	controller.inner_color.set_chapter(controller.chapter)
+	controller.background.set_chapter(controller.chapter)
 	await controller.chapter_label.announce("Chapter [b]4 : [/b][i]One of Us")
 	await say(&"ChapterFourIntro")
 	controller.save_checkpoint()
@@ -64,6 +71,10 @@ func on_round_failed() -> void:
 		_retry_final_round()
 	else:
 		super()
+
+
+func someone_is_bullied() -> bool:
+	return round_index == 1
 
 
 func _friend_is_with_you() -> bool:
@@ -107,6 +118,7 @@ func _play_leader_learns() -> void:
 	await say(&"C4LeaderRealizes")
 	await say(&"C4LeaderFollowMyLead")
 	await votes.lower_hands_one_by_one()
+	await _leader_takes_a_seat()
 	await votes.welcome_back_excluded()
 	# Free at last: the group loosens up and smiles for real.
 	controller.free_the_group()
@@ -118,6 +130,17 @@ func _play_leader_learns() -> void:
 	rhythm.restart()
 
 
+# He always stood behind his empty seat, apart from everyone. Now he sits down, the same size as the rest.
+func _leader_takes_a_seat() -> void:
+	var leader := leader_animation.get_parent() as Node2D
+	var group: Node2D = controller.get_node("../Group")
+	votes.seats[leader] = group.leader_seat
+	var sit := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sit.tween_property(leader, "global_position", group.leader_seat, leader_glide_duration)
+	sit.tween_property(leader, "scale", player.scale, leader_glide_duration)
+	await sit.finished
+
+
 func _retry_final_round() -> void:
 	player.free_gesturing_enabled = false
 	await say(&"C4Again")
@@ -125,9 +148,9 @@ func _retry_final_round() -> void:
 
 
 # The group photo: everyone at the table, with anyone in `gone` torn off and lying apart.
-# The line is said over the photo.
+# The line comes first, because the photo covers the speech bubble.
 func _take_group_photo(gone: Array, line: StringName) -> void:
-	var photo := controller.get_node_or_null("../Control/GroupPhoto")
+	var photo := controller.get_node_or_null("../Screen/GroupPhoto")
 	if photo == null:
 		return
 	var group: Array = []
@@ -139,9 +162,8 @@ func _take_group_photo(gone: Array, line: StringName) -> void:
 	if group.has(leader):
 		group.erase(leader)
 		group.insert(group.size() / 2, leader)
-	photo.take(group, gone)
 	await say(line)
-	await get_tree().create_timer(1.0).timeout
+	await photo.take(group, gone)
 	await photo.put_away()
 
 
@@ -165,8 +187,7 @@ func _run_final_pressure() -> void:
 	player.free_gesturing_enabled = true
 	votes.clear_selections()
 	votes.update_vote_icons()
-	await say(&"C4YouKnow")
-	var gave_in: bool = await votes.run_pressure(func(_index: int) -> AnimationPlayer:
+	var made: StringName = await votes.run_pressure(&"C4YouKnow", func(_index: int) -> AnimationPlayer:
 		for animation in votes.npc_animations:
 			if animation.get_parent() != votes.odd_one_out and not votes.pointing_npc_animations.has(animation):
 				return animation
@@ -175,11 +196,14 @@ func _run_final_pressure() -> void:
 	dialogue.stop_talking()
 	player.free_gesturing_enabled = false
 	rhythm.phase = &"chapter_end"
-	if gave_in:
-		player.gave_in = true
-		await _play_ending_one_of_us()
-	else:
-		await _play_ending_alone()
+	match made:
+		&"point":
+			player.gave_in = true
+			await _play_ending_one_of_us()
+		&"stand":
+			await _play_ending_alone()
+		_:
+			await _play_ending_bystander()
 
 
 func _play_ending_one_of_us() -> void:
@@ -195,14 +219,20 @@ func _play_ending_one_of_us() -> void:
 	votes.slide_player_seat(0)
 	votes.exclude(votes.odd_one_out)
 	votes.point_npc_at(leader_animation, votes.odd_one_out)
+	await controller.choice.remember(votes.odd_one_out)
 	var leader := leader_animation.get_parent() as Node2D
 	if votes.friend != null:
+		# Friend was only pushed a little way from this seat, so the Leader pushes them even further out.
+		votes.friend.z_index = -8
+		var further: Vector2 = votes.friend.global_position + (votes.friend.global_position - votes.seats[votes.friend]).normalized() * friend_pushed_further
+		create_tween().tween_property(votes.friend, "global_position", further, leader_glide_duration)
 		var glide := create_tween()
 		glide.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		glide.tween_property(leader, "global_position", votes.seats[votes.friend], leader_glide_duration)
 		await glide.finished
 		# The Leader moved, so aim the pointing hand at Friend again from the new seat.
 		votes.point_npc_at(leader_animation, votes.odd_one_out)
+	controller.stage_effects.story_mood = 0.4
 	player.show_story_face(one_of_us_face)
 	await say(&"C4OneOfUsNow")
 	# The Leader's mask floats over to the player while they turn purple.
@@ -259,7 +289,10 @@ func _turn_player_into_one_of_them() -> void:
 
 
 func _play_ending_alone() -> void:
-	# Ending B2: the player held out with nobody beside them, and the group turns on them.
+	# Ending B2: the player stood up for them with nobody beside them, and the group turns on the player.
+	votes.odd_one_out.get_node("FaceSprites").set_default_face_expression(stood_up_for_face)
+	player.stand_up(controller.choice.stand_action)
+	await controller.choice.remember(votes.odd_one_out)
 	for animation in votes.npc_animations:
 		if animation.get_parent() == votes.odd_one_out or votes.pointing_npc_animations.has(animation):
 			continue
@@ -268,11 +301,34 @@ func _play_ending_alone() -> void:
 		votes.point_npc_at_player(animation)
 		await get_tree().create_timer(votes.hand_lower_interval).timeout
 	votes.point_npc_at(leader_animation, player)
+	player.lower_hands()
 	player.set_pointing_pressure(votes.pointing_npc_animations.size(), votes.npc_animations.size())
+	controller.stage_effects.story_mood = 0.0
 	player.show_story_face(ending_alone_face)
 	votes.slide_player_seat(votes.pointing_npc_animations.size() + 2)
-	create_tween().tween_property(player, "modulate", votes.excluded_color, votes.excluded_fade_duration)
+	player.face_sprites.fade_to_grey(votes.excluded_grey, votes.excluded_fade_duration)
 	await say(&"C4NotOneOfUs")
 	await _take_group_photo([player], &"C4PhotoAlone")
 	controller.record_ending("alone")
 	controller.show_reflection(&"ReflectionAlone")
+
+
+func _play_ending_bystander() -> void:
+	# Ending B3: the player never said a word. Nobody points at them. They keep their seat, and everyone
+	# who was pushed out stays outside, grey and alone.
+	player.times_quiet += 1
+	var left_alone: Node2D = votes.odd_one_out
+	await votes.turn_back_to_odd_one_out()
+	player.show_story_face(player.stayed_quiet_face)
+	await say(&"C4QuietLeader")
+	votes.exclude(left_alone)
+	votes.point_npc_at(leader_animation, left_alone)
+	await controller.choice.remember(left_alone)
+	await votes.lower_hands_one_by_one()
+	Poses.play(leader_animation, &"default")
+	controller.stage_effects.story_mood = 0.25
+	player.show_story_face(ending_bystander_face)
+	await get_tree().create_timer(bystander_pause).timeout
+	await _take_group_photo(votes.excluded.duplicate(), &"C4PhotoBystander")
+	controller.record_ending("bystander")
+	controller.show_reflection(&"ReflectionBystander")

@@ -10,7 +10,6 @@ const SELECTION_GROUP: StringName = &"character_selection"
 
 var selected: bool = false
 var _sprites: Array[Sprite2D] = []
-var _original_materials: Array[Material] = []
 var _outline_material: ShaderMaterial
 
 
@@ -25,7 +24,6 @@ func _ready() -> void:
 		var sprite := get_parent().get_node_or_null(path) as Sprite2D
 		if sprite != null:
 			_sprites.append(sprite)
-			_original_materials.append(sprite.material)
 
 
 func _input(event: InputEvent) -> void:
@@ -49,10 +47,26 @@ func _input(event: InputEvent) -> void:
 
 
 func set_selected(value: bool) -> void:
+	# Only give the materials back once, so a colour that changed in the meantime stays.
+	if selected or value:
+		if value:
+			_copy_colour()
+		for sprite in _sprites:
+			sprite.material = _outline_material if value else get_node("../FaceSprites").current_material()
 	selected = value
-	for index in _sprites.size():
-		_sprites[index].material = _outline_material if selected else _original_materials[index]
 	set_process(selected)
+
+
+# Whoever is selected keeps the colour they have.
+func _copy_colour() -> void:
+	var colour := get_node("../FaceSprites").recolor_material as ShaderMaterial
+	_outline_material.set_shader_parameter(&"active", colour != null and colour.get_shader_parameter(&"active") != false)
+	_outline_material.set_shader_parameter(&"grey", get_node("../FaceSprites").grey)
+	if colour == null:
+		return
+	for setting: StringName in [&"base_color", &"target_color"]:
+		if colour.get_shader_parameter(setting) != null:
+			_outline_material.set_shader_parameter(setting, colour.get_shader_parameter(setting))
 
 
 func _process(_delta: float) -> void:

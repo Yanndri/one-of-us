@@ -2,7 +2,7 @@ extends PanelContainer
 
 signal line_finished
 
-# Each pointer is named Speech + speaker, for example SpeechPlayer1.
+# The bubble's tail turns to whoever is speaking, wherever they are.
 # The duration in say() is the reading time after the text finishes typing.
 @export_range(1.0, 120.0, 1.0) var characters_per_second: float = 40.0
 # Text speed in Settings multiplies the typing speed: slow, normal, fast. Instant shows the whole line at once.
@@ -18,19 +18,23 @@ signal line_finished
 }
 @export var default_text_color: Color = Color("738fe9")
 
-# Connect each speech pointer's speaker name to the actual character node.
-# Paths are relative to this Dialogue node; these are editable for future speakers.
+# Who each speaker name is. Paths are relative to this Dialogue node. NPC1, NPC2... are the people in
+# Group, in the order of its Npcs list, so they are not listed here.
 @export var speaker_nodes: Dictionary[StringName, NodePath] = {
 	&"Friend1": NodePath("../../Friend"),
 	&"Leader": NodePath("../../Leader"),
 	&"Player1": NodePath("../../Player"),
-	&"NPC1": NodePath("../../NPC1"),
-	&"NPC2": NodePath("../../NPC2"),
-	&"NPC3": NodePath("../../NPC3"),
-	&"NPC4": NodePath("../../NPC4"),
 }
+@export var group_path: NodePath = ^"../../Group"
+@export_group("Tail")
+# Half as much room as a person takes up: the tail ends there. And the shortest and longest it can be.
+@export var person_radius: float = 58.0
+@export var tail_shortest: float = 22.0
+@export var tail_longest: float = 90.0
+@export_group("")
 
-@onready var speakers: Node2D = $Speakers
+@onready var bubble: Polygon2D = $SpeechBodyDesign
+@onready var tail: Polygon2D = $Tail
 @onready var dialogue_text: RichTextLabel = $MarginContainer/DialogueText
 @onready var messages = %Messages
 
@@ -42,6 +46,10 @@ var _dialogue_face: StringName = &""
 var _face_time_remaining: float = -1.0
 # The talking babble, playing only while the line is typing out.
 var _babble: AudioStreamPlayer
+# Who the tail points at.
+var _tail_target: Node2D
+# A note stays until close_note(), instead of closing by itself.
+var _is_note: bool = false
 # The FaceSprites of whoever is talking, so their mouth is open while the line types out.
 var _talking_face: Node
 # Space/Enter or a click on the box: the first press finishes typing, the next skips the line.
@@ -87,20 +95,64 @@ func say(speaker: StringName, text: String, duration: float = 3.0) -> void:
 	stop_talking()
 	if text.is_empty() or duration <= 0.0:
 		return
-	var pointer := speakers.get_node_or_null("Speech" + str(speaker)) as CanvasItem
-	if pointer == null:
-		push_warning("No dialogue pointer for speaker: " + str(speaker))
+	var character := _speaker_character(speaker)
+	if character == null:
+		push_warning("Nobody is called: " + str(speaker))
 		return
-	dialogue_text.text = text
-	dialogue_text.add_theme_color_override("default_color", _speaker_color(speaker))
+	_open_bubble(character, text, _speaker_color(speaker))
 	dialogue_text.visible_characters = 0
 	_line_id += 1
-	pointer.show()
 	_time_remaining = duration
-	show()
 	set_process(true)
-	_start_babble()
-	_start_mouth(_speaker_character(speaker))
+	_start_babble(_voice(character))
+	_start_mouth(character)
+
+
+# Shows something about a character next to them, all at once, until close_note() (the endings on the menu).
+func show_note(character: Node2D, text: String, color: Color) -> void:
+	stop_talking()
+	_open_bubble(character, text, color)
+	dialogue_text.visible_characters = -1
+	_is_note = true
+
+
+func close_note() -> void:
+	if _is_note:
+		stop_talking()
+
+
+func _open_bubble(character: Node2D, text: String, color: Color) -> void:
+	dialogue_text.text = text
+	dialogue_text.add_theme_color_override("default_color", color)
+	_tail_target = character
+	_aim_tail()
+	show()
+
+
+# The tail starts at the edge of the bubble and points at whoever is speaking.
+func _aim_tail() -> void:
+	if not is_instance_valid(_tail_target):
+		return
+	var middle := bubble.position
+	var target := get_global_transform().affine_inverse() * _tail_target.global_position
+	var way := (target - middle).normalized()
+	var edge := middle
+	for index in bubble.polygon.size():
+		var hit = Geometry2D.segment_intersects_segment(middle, middle + way * 1000.0,
+				middle + bubble.polygon[index], middle + bubble.polygon[(index + 1) % bubble.polygon.size()])
+		if hit != null:
+			edge = hit
+	var length := clampf(edge.distance_to(target) - person_radius * _tail_target.global_scale.y, tail_shortest, tail_longest)
+	# The tail is drawn 100 pixels long, so it only has to be stretched and turned. (Giving it new points
+	# every frame made web browsers complain.) It starts a bit inside the bubble, so there is no gap.
+	tail.position = edge - way * 16.0
+	tail.rotation = way.angle() + PI / 2.0
+	tail.scale.y = (length + 16.0) / 100.0
+
+
+# How high this character talks (set per NPC in the Npcs list on Group).
+func _voice(character: Node) -> float:
+	return (character.get_meta(&"info") as NpcInfo).voice if character.has_meta(&"info") else 1.0
 
 
 func wait_until_finished() -> void:
@@ -121,11 +173,18 @@ func _speaker_color(speaker: StringName) -> Color:
 func _speaker_character(speaker: StringName) -> Node:
 	if speaker_nodes.has(speaker):
 		return get_node_or_null(speaker_nodes[speaker])
+	if String(speaker).begins_with("NPC"):
+		# A line written for NPC4 still has a speaker when there are fewer NPCs.
+		var people := get_node(group_path).get_children()
+		if not people.is_empty():
+			return people[posmod(String(speaker).to_int() - 1, people.size())]
 	return null
 
 
 func get_speaker_for_character(character: Node) -> StringName:
-	# Resolve the actual pointing NPC to its configured dialogue pointer.
+	# The speaker name of this character.
+	if character != null and character.get_parent() == get_node(group_path):
+		return character.name
 	for speaker in speaker_nodes:
 		if _speaker_character(speaker) == character:
 			return speaker
@@ -155,11 +214,12 @@ func _restore_message_face() -> void:
 	_face_time_remaining = -1.0
 
 
-func _start_babble() -> void:
+func _start_babble(voice: float = 1.0) -> void:
 	_stop_babble()
 	_babble = GlobalAudio.playSound(GlobalAudio.TALKING, true, -10.0)
 	# Loop it so longer lines keep babbling until the last letter appears.
 	if _babble != null:
+		_babble.pitch_scale = voice
 		var stream: AudioStream = _babble.stream
 		if stream is AudioStreamMP3:
 			(stream as AudioStreamMP3).loop = true
@@ -192,10 +252,7 @@ func stop_talking() -> void:
 	var was_talking := visible
 	_stop_babble()
 	_restore_message_face()
-	# Hide every pointer before switching speakers or ending a line.
-	for pointer in speakers.get_children():
-		if pointer is CanvasItem:
-			pointer.hide()
+	_is_note = false
 	dialogue_text.text = ""
 	dialogue_text.visible_characters = 0
 	_revealed_characters = 0.0
@@ -213,13 +270,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	# Only clicks on the box itself advance; clicks anywhere else are still for pointing.
+	# (The camera moves the box, so the click is turned into a spot on it.)
 	var click := event as InputEventMouseButton
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT 			and visible and get_global_rect().has_point(click.position) and _advance():
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT 			and visible and Rect2(Vector2.ZERO, size).has_point(get_global_transform_with_canvas().affine_inverse() * click.position) and _advance():
 		get_viewport().set_input_as_handled()
 
 
 func _advance() -> bool:
-	if not skip_enabled:
+	if not skip_enabled or _is_note:
 		return false
 	if visible and _revealed_characters < dialogue_text.get_total_character_count():
 		# Finish typing the line at once.
@@ -236,6 +294,8 @@ func _advance() -> bool:
 
 
 func _process(delta: float) -> void:
+	# The speaker may be moving.
+	_aim_tail()
 	# Face duration uses real frame time, independent of typewriter/reading time.
 	if _face_time_remaining > 0.0:
 		_face_time_remaining -= delta

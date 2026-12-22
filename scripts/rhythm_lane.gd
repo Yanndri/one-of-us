@@ -25,6 +25,8 @@ extends Control
 # The block behind a gesture, after the player's press.
 @export var correct_block_color: Color = Color(0.3, 0.85, 0.45)
 @export var mistake_block_color: Color = Color(1.0, 0.35, 0.3)
+# Beats close together: their words move apart until there is this much space between them, in pixels.
+@export_range(0.0, 40.0, 1.0) var word_gap: float = 8.0
 # The Leader's picture of a gesture the player got wrong is faded to this.
 @export_range(0.0, 1.0, 0.05) var mistake_picture_alpha: float = 0.4
 
@@ -101,6 +103,11 @@ func prepare_icons() -> void:
 	player_pose_textures = await $EmoteCapture.capture_poses(get_node("../../Player"))
 
 
+# The same pictures of somebody else, for when Friend is the one who shows a new move.
+func pictures_of(character: Node2D) -> Dictionary:
+	return await $EmoteCapture.capture_poses(character)
+
+
 func refresh_player_icons() -> void:
 	# The player changed colour or shape on the start menu, so their lane icons are redrawn.
 	player_pose_textures = await $EmoteCapture.capture_poses(get_node("../../Player"))
@@ -123,7 +130,21 @@ func plot_step(index: int, progress: float, action: StringName, block_width: flo
 	block.size.x = block_width
 	block.position.x = -block_width * 0.5
 	_layout_marks()
+	_move_words_apart(step_plots.get_node_or_null("Step%d" % (index - 1)), step)
 	_pop(step.get_node("Emote"))
+
+
+# On half beats the words would run into each other, so both move over a little.
+func _move_words_apart(left: Control, right: Control) -> void:
+	if left == null:
+		return
+	var left_row := left.get_node("KeyRow") as Control
+	var right_row := right.get_node("KeyRow") as Control
+	var needed := (left_row.get_combined_minimum_size().x + right_row.get_combined_minimum_size().x) * 0.5 + word_gap
+	var missing := needed - (right.position.x - left.position.x)
+	if missing > 0.0:
+		left_row.position.x -= missing * 0.5
+		right_row.position.x += missing * 0.5
 
 
 # result is perfect, good, wrong or missed.
@@ -149,7 +170,7 @@ func show_result(index: int, result: String) -> void:
 			_show_word(step.position.x, missed_text, mistake)
 
 
-func plot_player_step(progress: float, action: StringName) -> void:
+func plot_player_step(progress: float, action: StringName) -> Control:
 	# Copy the editable player design at the actual input timing.
 	var step := player_step_template.duplicate() as Control
 	step.set_meta("progress", clampf(progress, 0.0, 1.0))
@@ -158,18 +179,28 @@ func plot_player_step(progress: float, action: StringName) -> void:
 	step.get_node("Emote").texture = player_pose_textures.get(action)
 	_layout_marks()
 	_pop(step.get_node("Emote"))
+	return step
 
 
 # Fills a key row: the key's picture and the gesture's word. A key the player chose shows as a letter,
-# and Settings can hide the key letters altogether.
-static func show_key(row: Control, info: GestureInfo) -> void:
-	var key := row.get_node("Key") as TextureRect
+# and Settings can hide the key letters altogether (the "New move!" card passes always, so it still shows them).
+# A move with two keys shows both, with a plus between them.
+static func show_key(row: Control, info: GestureInfo, always: bool = false) -> void:
+	var letters := GlobalAudio.show_key_letters or always
+	var keys: Array[StringName] = [info.action]
+	if info.is_two_keys():
+		keys.assign(info.two_keys)
+	var custom := keys.any(func(action: StringName) -> bool: return GlobalAudio.has_custom_key(action))
+	var pictures: Array[TextureRect] = [row.get_node("Key"), row.get_node("Key2")]
+	for i in pictures.size():
+		pictures[i].visible = letters and not custom and i < keys.size()
+		if i < keys.size():
+			pictures[i].texture = GestureList.get_list().find(keys[i]).key_icon
+	row.get_node("Plus").visible = pictures[1].visible
 	var label := row.get_node("Action") as RichTextLabel
-	key.texture = info.key_icon
-	key.visible = GlobalAudio.show_key_letters and not GlobalAudio.has_custom_key(info.action)
 	label.text = info.label
-	if GlobalAudio.show_key_letters and GlobalAudio.has_custom_key(info.action):
-		label.text = "%s  %s" % [GlobalAudio.key_name(info.action), info.label]
+	if letters and custom:
+		label.text = "%s  %s" % ["+".join(keys.map(func(action: StringName) -> String: return GlobalAudio.key_name(action))), info.label]
 
 
 func _pop(thing: Control) -> void:

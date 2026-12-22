@@ -2,9 +2,10 @@ extends "res://scripts/chapters/chapter.gd"
 
 # Chapter 2 "The Odd One Out": one NPC can't keep up. Each cleared round adds a vote against
 # them, and once everyone else has voted, the group pressures the player to point too.
+# The player can point at them, stand up for them or stay quiet, and each one plays out differently.
 
 # The NPC who can't keep up (relative to this node), and which beats (0-based) they come in late on.
-@export var odd_one_out_path: NodePath = ^"../../NPC3"
+@export var odd_one_out_path: NodePath = ^"../../Group/NPC3"
 # Pick a random member of the Enemy group to be the odd one out each time Chapter 2 starts (ignores the path above).
 @export var choose_from_enemy_group: bool = true
 @export var odd_one_out_late_on_every_beat: bool = true
@@ -12,11 +13,24 @@ extends "res://scripts/chapters/chapter.gd"
 @export var odd_one_out_late_beats: Array[int] = [1, 3]
 # How late they are, in beats.
 @export_range(0.1, 0.9, 0.05) var odd_one_out_lateness: float = 0.5
-# Seconds the "point at this guy" tutorial waits for a first click before the pressure starts anyway.
-@export_range(1.0, 60.0, 1.0) var point_tutorial_time: float = 20.0
+# The odd one out's face when the player stood up for them, and when the player stayed quiet.
+@export var thankful_face: StringName = &"content"
+@export var let_down_face: StringName = &"teary"
+# Friend's face after both of you stayed quiet.
+@export var friend_quiet_face: StringName = &"guilty"
 
-# Chapter 3 can read this: true if the player pointed at the odd one out.
-var gave_in_to_pressure: bool = false
+
+# Which round this is, from 0. However many NPCs there are, everyone has voted after the last one.
+var round_index: int = 0
+
+
+# As many rounds as there are levels, or fewer when only a few NPCs can vote.
+func round_count() -> int:
+	return clampi(votes.odd_vote_pool(), 1, maxi(levels.size(), 1))
+
+
+func someone_is_bullied() -> bool:
+	return true
 
 
 func start() -> void:
@@ -30,8 +44,9 @@ func start() -> void:
 	votes.odd_one_out = null
 	await votes.lower_hands_one_by_one()
 	votes.odd_one_out = chapter_two_odd_one_out
+	round_index = 0
 	controller.chapter = 2
-	controller.inner_color.set_chapter(controller.chapter)
+	controller.background.set_chapter(controller.chapter)
 	await controller.chapter_label.announce("Chapter [b]2 : [/b][i]The Odd One Out")
 	await say(&"ChapterTwoIntro")
 	controller.save_checkpoint()
@@ -46,7 +61,7 @@ var _silent_now: bool = false
 
 
 func _is_silent_round() -> bool:
-	return silent_round and votes.odd_votes == votes.npc_animations.size() - 2
+	return silent_round and round_index == round_count() - 1
 
 
 func on_response_started() -> void:
@@ -74,6 +89,7 @@ func on_round_failed() -> void:
 
 func reset() -> void:
 	_end_silence()
+	round_index = 0
 	super()
 
 
@@ -103,14 +119,15 @@ func play_late_pose(animation: StringName) -> void:
 
 func on_round_cleared() -> void:
 	_end_silence()
-	# The odd one out kept messing up, so one more NPC starts pointing at them.
+	# The odd one out kept messing up, so more NPCs start pointing at them.
 	# Once only Friend and the player are left, the group pressures the player.
-	await votes.add_odd_accuser()
-	if votes.odd_votes >= votes.npc_animations.size() - 1:
+	round_index += 1
+	var votes_by_now := ceili(float(votes.odd_vote_pool()) * round_index / round_count())
+	await votes.add_odd_accuser(true, votes_by_now - votes.odd_votes)
+	if round_index >= round_count():
 		_run_peer_pressure()
 		return
-	# The next round: one per vote so far.
-	load_round(votes.odd_votes)
+	load_round(round_index)
 	rhythm.restart()
 
 
@@ -133,40 +150,40 @@ func _run_peer_pressure() -> void:
 	votes.reaim_accusers()
 	votes.slide_seat(odd_one_out, votes.odd_accuser_animations.size())
 	await say(&"OddAccusation", dialogue.get_speaker_for_character(group[0].get_parent()))
-	# An NPC teaches pointing. The countdown only starts once the player has pointed at someone.
+	# Your happy face from the round is gone: this isn't a moment to smile.
+	player.reset_gesture_feedback()
+	# An NPC teaches pointing, then Friend adds that you can also stand up for them or stay quiet.
+	# Each choice joins the list on the screen as it is explained, and works from then on.
+	# The ring only starts closing after the Leader's line.
 	var teacher: StringName = dialogue.get_speaker_for_character(group[1 % group.size()].get_parent())
 	# Don't clear selections here: a player who points early, during the accusation line,
 	# should still get a reaction instead of having their click silently erased.
-	dialogue.play_line(&"PointTutorial", -1.0, teacher)
-	var first_target: Node = await votes.wait_for_any_click(point_tutorial_time)
-	var gave_in := first_target == odd_one_out
-	if not gave_in:
-		# Keep the player's point and outline visible, so the click clearly registered.
-		# If the time ran out with no click, skip straight to the pressure.
-		if first_target != null:
-			await say(&"PointThemOut")
-		await dialogue.play_line(&"Pakikisama")
-		# Each pause without pointing turns one more NPC from the odd one out to the player.
-		gave_in = await votes.run_pressure(func(index: int) -> AnimationPlayer: return group[index % group.size()])
-	gave_in_to_pressure = gave_in
-	if not gave_in:
-		controller.unlock(&"flower")
-		controller.crack_leader_mask()
-	if gave_in:
-		player.gave_in = true
+	controller.choice.open(odd_one_out, [&"point"] as Array[StringName])
+	var pointed_before: Node = votes.player_target()
+	await controller.choice.say(&"PointTutorial", teacher, true)
+	if votes.player_target() != null and votes.player_target() != pointed_before:
+		# They pointed at someone else (pointing at the odd one out is already the choice).
+		await controller.choice.say(&"PointThemOut")
+	controller.choice.open(odd_one_out)
+	await controller.choice.say(&"StandTutorial")
+	var made: StringName = await votes.run_pressure(&"Pakikisama", func(index: int) -> AnimationPlayer: return group[index % group.size()])
 	rhythm.phase = &"chapter_end"
 	player.free_gesturing_enabled = false
 	dialogue.stop_talking()
-	if gave_in:
-		await _play_gave_in_ending(group)
-	else:
-		await _play_held_out_ending(group)
+	match made:
+		&"point":
+			await _play_gave_in_ending(group)
+		&"stand":
+			await _play_held_out_ending(group)
+		_:
+			await _play_quiet_ending()
 	controller.chapters[2].start()
 
 
 func _play_gave_in_ending(group: Array[AnimationPlayer]) -> void:
 	# The group got what it wanted: everyone points at the odd one out, who slides further out.
 	# Friend follows the player's lead and points too. Neither of them feels good about it.
+	player.gave_in = true
 	votes.pointing_npc_animations.clear()
 	votes.odd_accuser_animations = group + votes.friend_animations
 	player.set_pointing_pressure(0, votes.npc_animations.size())
@@ -180,8 +197,8 @@ func _play_gave_in_ending(group: Array[AnimationPlayer]) -> void:
 	votes.odd_votes = votes.odd_voters.size()
 	votes.reaim_accusers()
 	votes.slide_player_seat(0)
-	votes.slide_seat(votes.odd_one_out, votes.odd_accuser_animations.size() + 1)
 	votes.exclude(votes.odd_one_out)
+	await controller.choice.remember(votes.odd_one_out)
 	await say(&"GaveInLeader")
 	# Only remind the player of being pointed at if it actually happened to them.
 	await say(&"GaveInFriend" if votes.player_was_pointed_at else &"GaveInFriendNeverPointedAt")
@@ -193,9 +210,14 @@ func _play_held_out_ending(group: Array[AnimationPlayer]) -> void:
 	for animation in votes.friend_animations:
 		votes.odd_accuser_animations.erase(animation)
 		Poses.play(animation, &"default")
+	player.stand_up(controller.choice.stand_action)
+	controller.crack_leader_mask()
 	# You stood up for them, so the odd one out is on your side now.
+	votes.odd_one_out.get_node("FaceSprites").set_default_face_expression(thankful_face)
 	votes.odd_one_out.get_node("FaceSprites").become_ally()
+	await controller.choice.remember(votes.odd_one_out)
 	await say(&"HeldOutPlayer")
+	player.lower_hands()
 	await say(&"HeldOutFriend")
 	votes.pointing_npc_animations.clear()
 	votes.odd_accuser_animations.clear()
@@ -208,3 +230,22 @@ func _play_held_out_ending(group: Array[AnimationPlayer]) -> void:
 	player.set_pointing_pressure(votes.pointing_npc_animations.size(), votes.npc_animations.size())
 	votes.slide_player_seat(votes.pointing_npc_animations.size())
 	await say(&"HeldOutHook")
+	controller.unlock(&"flower")
+
+
+func _play_quiet_ending() -> void:
+	# Nobody said anything, so the group does it without you. What hurts the odd one out isn't the ones
+	# who pointed, but that you only watched. Friend copied you, and stayed quiet too.
+	player.times_quiet += 1
+	await votes.turn_back_to_odd_one_out()
+	player.show_story_face(player.stayed_quiet_face)
+	for animation in votes.friend_animations:
+		animation.get_parent().get_node("FaceSprites").set_default_face_expression(friend_quiet_face)
+	await say(&"QuietLeader")
+	var left_alone: Node2D = votes.odd_one_out
+	left_alone.get_node("FaceSprites").set_default_face_expression(let_down_face)
+	await say(&"QuietOdd", dialogue.get_speaker_for_character(left_alone))
+	votes.exclude(left_alone)
+	left_alone.get_node("FaceSprites").set_default_face_expression(let_down_face)
+	await controller.choice.remember(left_alone)
+	await say(&"QuietFriend")

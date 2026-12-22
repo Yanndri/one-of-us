@@ -226,6 +226,13 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "Alone"
 
+[node name="Bystander" type="Button" parent="VBox/Ending" unique_id=1764200998]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Bystander"
+
 [node name="GameOver" type="Button" parent="VBox/Ending" unique_id=1764200020]
 unique_name_in_owner = true
 layout_mode = 2

@@ -10,21 +10,21 @@ gesture = "clap"
 beat = 1.0
 
 [sub_resource type="Resource" id="Gesture2"]
-resource_name = "Beat 2 - thumbs_up"
+resource_name = "Beat 2 - finger_heart"
 script = ExtResource("2_gesture")
-gesture = "thumbs_up"
+gesture = "finger_heart"
 beat = 2.0
 
 [sub_resource type="Resource" id="Gesture3"]
-resource_name = "Beat 3 - clap"
+resource_name = "Beat 3 - rock"
 script = ExtResource("2_gesture")
-gesture = "clap"
+gesture = "rock"
 beat = 3.0
 
 [sub_resource type="Resource" id="Gesture4"]
-resource_name = "Beat 5 - thumbs_up"
+resource_name = "Beat 5 - hands_up"
 script = ExtResource("2_gesture")
-gesture = "thumbs_up"
+gesture = "hands_up"
 beat = 5.0
 
 [resource]

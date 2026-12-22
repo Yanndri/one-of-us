@@ -2,7 +2,7 @@ extends Node
 
 # Everything that moves with the music around the table:
 # everyone sways on the beat, the background dots and the bar pulse, a spotlight follows whoever's turn it is,
-# dark edges close in while the group points at you, and sparkles burst on an all-Perfect round.
+# the background gets greyer while the group points at you and brightens again when they stop, and sparkles burst on an all-Perfect round.
 # "Reduce flashing and motion" in Settings turns off the sway, pulses and sparkles.
 
 @export_group("Sway")
@@ -21,20 +21,29 @@ extends Node
 
 @export_group("Spotlight")
 # How dark it gets outside the spotlight (0 turns the spotlight off).
-@export_range(0.0, 1.0, 0.05) var spotlight_strength: float = 0.18
+@export_range(0.0, 1.0, 0.05) var spotlight_strength: float = 0.1
 # How far above a character's middle the light sits, in pixels.
 @export var spotlight_lift: float = 10.0
 @export_range(0.5, 10.0, 0.1) var spotlight_speed: float = 4.0
 
 @export_group("Vignette")
 # How dark the edges get when every accuser points at you.
-@export_range(0.0, 1.0, 0.05) var vignette_strength: float = 0.5
+@export_range(0.0, 1.0, 0.05) var vignette_strength: float = 0.2
 @export_range(0.5, 10.0, 0.1) var vignette_speed: float = 1.5
+
+@export_group("Mood")
+# How good your mood still is (1 = good, 0 = the worst) while the group is mean to someone else,
+# and while they wait for you to point.
+@export_range(0.0, 1.0, 0.05) var someone_else_mood: float = 0.75
+@export_range(0.0, 1.0, 0.05) var pressure_mood: float = 0.55
+
+# The endings set this: how good your mood can be at most.
+var story_mood: float = 1.0
 
 @onready var controller: Node = get_parent()
 @onready var rhythm: Node = $"../Rhythm"
-@onready var background: ColorRect = $"../../Control/Background"
-@onready var stage_light: ColorRect = $"../../Control/StageLight"
+@onready var background: ColorRect = $"../../Backdrop/Background"
+@onready var stage_light: ColorRect = $"../../Screen/StageLight"
 @onready var sparkles: CPUParticles2D = $"../../Control/Sparkles"
 
 var _last_beat: int = -1
@@ -48,7 +57,7 @@ var _loose_offsets: Dictionary = {}
 
 func _ready() -> void:
 	rhythm.perfect_round.connect(_burst_sparkles)
-	rhythm.combo_changed.connect($"../../Control/RhythmLane".show_combo)
+	rhythm.combo_changed.connect($"../../Screen/RhythmLane".show_combo)
 	stage_light.show()
 
 
@@ -56,6 +65,7 @@ func _process(delta: float) -> void:
 	_follow_beat()
 	_update_spotlight(delta)
 	_update_vignette(delta)
+	_update_mood()
 	_grey_bar_when_alone(delta)
 
 
@@ -91,11 +101,27 @@ func _on_beat() -> void:
 
 
 func _characters() -> Array:
-	var list: Array = []
-	for character in controller.get_parent().get_children():
-		if character is Node2D and character.get_node_or_null("AnimationPlayer") != null and character.visible:
-			list.append(character)
-	return list
+	return controller.votes.seats.keys().filter(func(character: Node2D) -> bool: return character.visible)
+
+
+# The background shows how you feel.
+func _update_mood() -> void:
+	var votes = controller.votes
+	var mood := story_mood
+	if votes.voter_count() > 0:
+		mood = minf(mood, 1.0 - float(votes.pointing_npc_animations.size()) / votes.voter_count())
+	if votes.singled_out:
+		mood = 0.0
+	if controller.choice.target != null:
+		mood = minf(mood, pressure_mood)
+	elif not votes.odd_accuser_animations.is_empty():
+		mood = minf(mood, someone_else_mood)
+	background.mood_goal = mood
+
+
+# Someone stops pointing at you, stands up for you, or you and Friend made it: brightness spreads out from you.
+func relief() -> void:
+	background.relief(_screen_uv(controller.player))
 
 
 func _sway_everyone() -> void:
@@ -173,7 +199,10 @@ func _update_spotlight(delta: float) -> void:
 	if material == null:
 		return
 	var target: Node2D = null
-	if rhythm.phase == &"leader" and rhythm.elapsed >= 0.0:
+	if not controller.lane.visible:
+		# No round is going on (the menu, a talk): the light stays off.
+		pass
+	elif rhythm.phase == &"leader" and rhythm.elapsed >= 0.0:
 		target = controller.leader_animation.get_parent()
 	elif rhythm.phase == &"response" or rhythm.phase == &"preparation":
 		target = controller.player

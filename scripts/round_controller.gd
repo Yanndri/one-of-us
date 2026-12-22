@@ -5,28 +5,32 @@ extends Node
 # - Rhythm plays and scores each round, on the beat of the song.
 # - HitBounce makes the table bounce when the player lands a gesture.
 # - Votes keeps track of who points at whom, seats, vote icons and exclusion.
+# - Choice is what you do when the group pressures you: point, stand up for them or stay quiet.
 # - Chapter1 to Chapter4 each tell their part of the story and hold their own levels.
 
 @onready var rhythm = $Rhythm
 @onready var votes = $Votes
+@onready var choice = $Choice
 @onready var chapters: Array[Node] = [$Chapter1, $Chapter2, $Chapter3, $Chapter4]
 
 @onready var leader_animation: AnimationPlayer = $"../Leader/AnimationPlayer"
 @onready var player = $"../Player"
-@onready var lane = $"../Control/RhythmLane"
+@onready var lane = $"../Screen/RhythmLane"
 # "Watch!" and the count-in on the table, and the "New move!" card.
 @onready var round_words = $"../Control/RoundWords"
 @onready var new_gestures = $"../Control/NewGestures"
 @onready var dialogue = $"../Control/Dialogue"
 @onready var table = $"../Control/RoundTable"
-@onready var chapter_label = $"../Control/ChapterLabel"
-@onready var menu: Control = $"../Control/RoundTable/Menu"
-# Per-chapter screen tint; set the colors on InnerColor in the Inspector.
-@onready var inner_color = $"../Control/InnerColor"
-@onready var reflection_screen = $"../Control/ReflectionScreen"
+@onready var chapter_label = $"../Screen/ChapterLabel"
+@onready var menu: Control = $"../Screen/Menu"
+# The coloured dots behind everything, with a colour for each chapter. Set them on Background in the Inspector.
+@onready var background = $"../Backdrop/Background"
+@onready var stage_effects = $StageEffects
+@onready var camera = $"../Camera"
+@onready var reflection_screen = $"../Screen/ReflectionScreen"
 # The song switch in the top right. It shows on the start menu and when Chapters 2 to 4 begin,
 # and hides when the player's turn starts.
-@onready var music_button: Button = $"../Control/MusicButton"
+@onready var music_button: Button = $"../Screen/MusicButton"
 
 # Intro: how long each character's pop-in takes, and the gap between characters popping in.
 @export_range(0.05, 1.0, 0.05) var intro_pop_duration: float = 0.35
@@ -99,7 +103,7 @@ func _ready() -> void:
 	menu.look_changed.connect(func(_colour: Color, _shape: StringName) -> void: _look_changed = true)
 	# Start menu: only the table and the player are visible until START is clicked.
 	_show_gameplay(false)
-	var menu_chair := _remember_last_ending()
+	_remember_last_ending()
 	# Let the player try their gestures while sitting at the menu.
 	player.free_gesturing_enabled = true
 	# Music starts on the menu so the volume sliders can be heard. On web, browsers keep it
@@ -113,9 +117,9 @@ func _ready() -> void:
 	player.set_pointing_pressure(votes.pointing_npc_animations.size(), votes.npc_animations.size())
 	player.reset_gesture_feedback()
 	# The menu hides itself and handles Friend's wave (main_menu.gd).
-	await menu.start_pressed
-	if menu_chair != null:
-		menu_chair.queue_free()
+	if not menu.started:
+		await menu.start_pressed
+	camera.view = &"game"
 	music_button.hide()
 	if _look_changed:
 		await lane.refresh_player_icons()
@@ -193,7 +197,7 @@ func _on_round_finished(failed: bool) -> void:
 		player.show_round_failed()
 		current_chapter().on_round_failed()
 	else:
-		player.show_round_cleared()
+		player.show_round_cleared(current_chapter().someone_is_bullied())
 		votes.forgive_one_accuser()
 		current_chapter().on_round_cleared()
 
@@ -207,17 +211,10 @@ func _pop_in(character: Node2D) -> void:
 	tween.tween_property(character, "scale", full_scale, intro_pop_duration)
 
 
-# The menu remembers how the last game ended: Friend still sits with you if you stayed together,
-# and whoever was voted out left an empty chair. Returns that chair, to clear it when the game starts.
-func _remember_last_ending() -> Node2D:
+# The menu remembers how the last game ended: Friend still sits with you if you stayed together.
+func _remember_last_ending() -> void:
 	if GlobalAudio.last_ending == "together" and votes.friend != null:
 		votes.friend.visible = true
-	if GlobalAudio.last_excluded == "":
-		return null
-	var gone := get_parent().get_node_or_null(NodePath(GlobalAudio.last_excluded)) as Node2D
-	if gone == null or not votes.seats.has(gone):
-		return null
-	return votes.show_empty_chair(votes.seats[gone])
 
 
 func _show_gameplay(visible_now: bool) -> void:
@@ -250,6 +247,7 @@ func play_failure_dialogue() -> void:
 	# Friend defends the newcomer on the first failure only, not every retry.
 	if not _friend_defense_played:
 		_friend_defense_played = true
+		stage_effects.relief()
 		await dialogue.play_line(&"FriendDefense")
 		await dialogue.wait_until_finished()
 	await dialogue.play_line(&"TryAgain")
@@ -271,7 +269,9 @@ func save_checkpoint() -> void:
 	var positions := {}
 	var colors := {}
 	var faces := {}
+	var greys := {}
 	for character in votes.seats:
+		greys[character] = character.get_node("FaceSprites").grey
 		positions[character] = character.global_position
 		colors[character] = character.modulate
 		faces[character] = votes.resting_face(character.get_node("FaceSprites"))
@@ -286,7 +286,9 @@ func save_checkpoint() -> void:
 		"positions": positions,
 		"colors": colors,
 		"faces": faces,
+		"greys": greys,
 		"player_gave_in": player.gave_in,
+		"player_times_quiet": player.times_quiet,
 	}
 
 
@@ -302,6 +304,8 @@ func _restart_chapter() -> void:
 	votes.excluded.assign(_checkpoint.excluded)
 	votes.player_was_pointed_at = _checkpoint.player_was_pointed_at
 	player.gave_in = _checkpoint.player_gave_in
+	player.times_quiet = _checkpoint.player_times_quiet
+	choice.reset()
 	votes.pointing_npc_animations.clear()
 	votes.odd_accuser_animations.clear()
 	votes.pointing_npc_animation = null
@@ -314,6 +318,7 @@ func _restart_chapter() -> void:
 	for character in votes.seats:
 		character.global_position = _checkpoint.positions[character]
 		character.modulate = _checkpoint.colors[character]
+		character.get_node("FaceSprites").fade_to_grey(_checkpoint.greys[character], 0.01)
 		character.get_node("FaceSprites").set_default_face_expression(_checkpoint.faces[character])
 		var animation := character.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		if animation != null and character != player:
@@ -365,7 +370,7 @@ func crack_leader_mask() -> void:
 # Unlocks an accessory and says so at the top of the screen, the first time only.
 func unlock(accessory: StringName) -> void:
 	if GlobalAudio.unlock_accessory(String(accessory)):
-		var toast := get_node_or_null("../Control/UnlockToast") as RichTextLabel
+		var toast := get_node_or_null("../Screen/UnlockToast") as RichTextLabel
 		if toast == null:
 			return
 		toast.text = "New to wear: %s" % Accessory.title(accessory)
@@ -402,12 +407,13 @@ func record_ending(ending: String) -> void:
 			unlock(&"mask")
 		"alone":
 			unlock(&"raincloud")
-	if GlobalAudio.endings_found.size() >= 3:
+	# The crown is for finding all of them.
+	if GlobalAudio.endings_found.size() >= 4:
 		unlock(&"crown")
 
 
 func show_reflection(line_name: StringName) -> void:
-	# The ReflectionScreen node lives in Main.tscn under Control, hidden until now.
+	# The ReflectionScreen node lives in Main.tscn under Screen, hidden until now.
 	chapter_label.text = ""
 	music_button.hide()
 	reflection_screen.show_reflection(String(dialogue.messages.get_message(line_name).get("text", "")))

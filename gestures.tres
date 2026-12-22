@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://cct0ni4t8oj0" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_a.svg" id="key_a"]
 [ext_resource type="Texture2D" uid="uid://dfccy13mt6gjd" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_s.svg" id="key_s"]
 [ext_resource type="Texture2D" uid="uid://c3tnqxjs224gl" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_d.svg" id="key_d"]
-[ext_resource type="Texture2D" uid="uid://b5q6iwqotnb2l" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_f.svg" id="key_f"]
+[ext_resource type="Texture2D" uid="uid://das1eervkoleo" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_w.svg" id="key_w"]
 [ext_resource type="Texture2D" uid="uid://e2v8j1lo3ia7" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_g.svg" id="key_g"]
 [ext_resource type="Texture2D" uid="uid://br8ts03o0lfta" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_h.svg" id="key_h"]
 [ext_resource type="Texture2D" uid="uid://bwvfr1elpw5el" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_j.svg" id="key_j"]
@@ -17,7 +17,7 @@
 resource_name = "hands_up - Raise"
 script = ExtResource("2_info")
 action = &"hands_up"
-key_icon = ExtResource("key_a")
+key_icon = ExtResource("key_w")
 label = "Raise"
 picture_time = 0.25
 
@@ -25,15 +25,16 @@ picture_time = 0.25
 resource_name = "peace"
 script = ExtResource("2_info")
 action = &"peace"
-key_icon = ExtResource("key_s")
+key_icon = ExtResource("key_h")
 label = "Peace"
 picture_time = 0.34
+in_random_rounds = false
 
 [sub_resource type="Resource" id="Gesture_clap"]
 resource_name = "clap"
 script = ExtResource("2_info")
 action = &"clap"
-key_icon = ExtResource("key_d")
+key_icon = ExtResource("key_s")
 label = "Clap"
 picture_time = 0.2
 
@@ -41,7 +42,7 @@ picture_time = 0.2
 resource_name = "rock"
 script = ExtResource("2_info")
 action = &"rock"
-key_icon = ExtResource("key_f")
+key_icon = ExtResource("key_d")
 label = "Rock"
 picture_time = 0.3
 
@@ -52,12 +53,13 @@ action = &"thumbs_up"
 key_icon = ExtResource("key_g")
 label = "Thumbs up"
 picture_time = 0.34
+in_random_rounds = false
 
 [sub_resource type="Resource" id="Gesture_finger_heart"]
 resource_name = "finger_heart - Heart"
 script = ExtResource("2_info")
 action = &"finger_heart"
-key_icon = ExtResource("key_h")
+key_icon = ExtResource("key_a")
 label = "Heart"
 picture_time = 0.34
 
@@ -68,6 +70,7 @@ action = &"heart_hands"
 key_icon = ExtResource("key_j")
 label = "Big heart"
 picture_time = 0.34
+in_random_rounds = false
 
 [sub_resource type="Resource" id="Gesture_ok"]
 resource_name = "ok - OK"
@@ -76,6 +79,7 @@ action = &"ok"
 key_icon = ExtResource("key_k")
 label = "OK"
 picture_time = 0.34
+in_random_rounds = false
 
 [sub_resource type="Resource" id="Gesture_shaka"]
 resource_name = "shaka - Shaka"
@@ -84,6 +88,7 @@ action = &"shaka"
 key_icon = ExtResource("key_l")
 label = "Shaka"
 picture_time = 0.34
+in_random_rounds = false
 
 [sub_resource type="Resource" id="Gesture_crossed"]
 resource_name = "crossed - Crossed"
@@ -92,7 +97,53 @@ action = &"crossed"
 key_icon = ExtResource("key_semicolon")
 label = "Crossed"
 picture_time = 0.34
+in_random_rounds = false
+
+[sub_resource type="Resource" id="Gesture_double_shaka"]
+resource_name = "double_shaka - Shaka"
+script = ExtResource("2_info")
+action = &"double_shaka"
+label = "Shaka"
+two_keys = Array[StringName]([&"finger_heart", &"rock"])
+picture_time = 0.3
+in_random_rounds = false
+
+[sub_resource type="Resource" id="Gesture_reach_left"]
+resource_name = "reach_left - Up left"
+script = ExtResource("2_info")
+action = &"reach_left"
+label = "Up left"
+two_keys = Array[StringName]([&"finger_heart", &"hands_up"])
+picture_time = 0.3
+in_random_rounds = false
+
+[sub_resource type="Resource" id="Gesture_reach_right"]
+resource_name = "reach_right - Up right"
+script = ExtResource("2_info")
+action = &"reach_right"
+label = "Up right"
+two_keys = Array[StringName]([&"hands_up", &"rock"])
+picture_time = 0.3
+in_random_rounds = false
+
+[sub_resource type="Resource" id="Gesture_fists_left"]
+resource_name = "fists_left - Down left"
+script = ExtResource("2_info")
+action = &"fists_left"
+label = "Down left"
+two_keys = Array[StringName]([&"finger_heart", &"clap"])
+picture_time = 0.3
+in_random_rounds = false
+
+[sub_resource type="Resource" id="Gesture_fists_right"]
+resource_name = "fists_right - Down right"
+script = ExtResource("2_info")
+action = &"fists_right"
+label = "Down right"
+two_keys = Array[StringName]([&"clap", &"rock"])
+picture_time = 0.3
+in_random_rounds = false
 
 [resource]
 script = ExtResource("1_list")
-gestures = Array[ExtResource("2_info")]([SubResource("Gesture_hands_up"), SubResource("Gesture_peace"), SubResource("Gesture_clap"), SubResource("Gesture_rock"), SubResource("Gesture_thumbs_up"), SubResource("Gesture_finger_heart"), SubResource("Gesture_heart_hands"), SubResource("Gesture_ok"), SubResource("Gesture_shaka"), SubResource("Gesture_crossed")])
+gestures = Array[ExtResource("2_info")]([SubResource("Gesture_finger_heart"), SubResource("Gesture_hands_up"), SubResource("Gesture_clap"), SubResource("Gesture_rock"), SubResource("Gesture_double_shaka"), SubResource("Gesture_reach_left"), SubResource("Gesture_reach_right"), SubResource("Gesture_fists_left"), SubResource("Gesture_fists_right"), SubResource("Gesture_thumbs_up"), SubResource("Gesture_peace"), SubResource("Gesture_heart_hands"), SubResource("Gesture_ok"), SubResource("Gesture_shaka"), SubResource("Gesture_crossed")])

@@ -4,9 +4,9 @@
 [ext_resource type="Script" uid="uid://bd1euljevj8kn" path="res://scripts/rhythm_gesture.gd" id="2_gesture"]
 
 [sub_resource type="Resource" id="Gesture1"]
-resource_name = "Beat 1 - peace"
+resource_name = "Beat 1 - finger_heart"
 script = ExtResource("2_gesture")
-gesture = "peace"
+gesture = "finger_heart"
 beat = 1.0
 
 [sub_resource type="Resource" id="Gesture2"]
@@ -22,9 +22,9 @@ gesture = "hands_up"
 beat = 3.0
 
 [sub_resource type="Resource" id="Gesture4"]
-resource_name = "Beat 5 - peace"
+resource_name = "Beat 5 - finger_heart"
 script = ExtResource("2_gesture")
-gesture = "peace"
+gesture = "finger_heart"
 beat = 5.0
 
 [resource]

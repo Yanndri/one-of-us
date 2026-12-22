@@ -1,7 +1,8 @@
 extends Control
 
-# The start menu on the table. The player does a pose once each time a button is hovered.
-# RoundController waits for start_pressed, then hides the menu and starts the game.
+# The start menu on the table. The player does a pose once each time a button is hovered, and points at
+# the one that is clicked. START opens the list of game modes, and STORY starts the game
+# (RoundController waits for start_pressed).
 
 signal start_pressed
 # The YOU panel changed the player's colour or shape (the shape is a name like "circle").
@@ -48,12 +49,17 @@ signal look_changed(colour: Color, shape: StringName)
 @export var arrow_hover_pose: StringName = &"ok"
 @export var easy_hover_pose: StringName = &"shaka"
 @export var gallery_hover_pose: StringName = &"finger_heart"
+@export var story_hover_pose: StringName = &"rock"
+# How long the player keeps pointing at the button that was clicked.
+@export_range(0.0, 3.0, 0.1) var point_time: float = 0.9
+@export_group("Title")
+@export_range(0.0, 3.0, 0.1) var title_fade_time: float = 0.6
 @export_group("")
 
 # The character who does the hover poses (the player, alone at the table on the menu).
-@export var waver_animation_path: NodePath = ^"../../../Player/AnimationPlayer"
+@export var waver_animation_path: NodePath = ^"../../Player/AnimationPlayer"
 # The character the YOU panel restyles.
-@export var player_path: NodePath = ^"../../../Player"
+@export var player_path: NodePath = ^"../../Player"
 
 @onready var main_menu: Control = $MainMenu
 @onready var settings_panel: Control = $SettingsPanel
@@ -61,7 +67,16 @@ signal look_changed(colour: Color, shape: StringName)
 @onready var settings_button: Button = $MainMenu/SETTINGS
 @onready var settings_back_button: Button = $SettingsPanel/BACK
 @onready var keys_panel: Control = $KeysPanel
-@onready var gallery_panel: Control = $GalleryPanel
+@onready var modes_panel: Control = $ModesPanel
+@onready var story_button: Button = $ModesPanel/STORY
+# The endings page: its words and BACK button are on the screen, the people stand around the table.
+@onready var gallery: Control = $"../Gallery"
+@onready var gallery_back_button: Button = $"../Gallery/BACK"
+@onready var ending_people: Node2D = $"../../EndingPeople"
+@onready var dialogue: Node = $"../../Control/Dialogue"
+@onready var camera: Camera2D = $"../../Camera"
+@onready var title: CanvasItem = $"../GameTitle"
+@onready var friend: Node2D = $"../../Friend"
 @onready var gallery_button: Button = $MainMenu/GALLERY
 @onready var offset_panel: Control = $OffsetPanel
 @onready var credits_panel: Control = $CreditsPanel
@@ -77,6 +92,12 @@ var _posing_for: Control = null
 # Goes up with every new hover pose, so an older one that finishes doesn't reset the newer one.
 var _pose_count: int = 0
 var shape_index: int = 0
+# True once the story has started.
+var started: bool = false
+# The player points at a clicked button until this moment (in seconds), and only poses again after it.
+var _pointing_until: float = 0.0
+# Friend may be sitting with you on the menu, and makes room while the endings are shown.
+var _friend_was_here: bool = false
 
 
 func _ready() -> void:
@@ -87,23 +108,28 @@ func _ready() -> void:
 	you_panel.hide()
 	keys_panel.hide()
 	offset_panel.hide()
-	gallery_panel.hide()
+	modes_panel.hide()
+	gallery.hide()
+	ending_people.hide()
 	for pair in [[start_button, start_hover_pose], [you_button, you_hover_pose],
 			[settings_button, settings_hover_pose], [credits_button, credits_hover_pose],
 			[settings_back_button, back_hover_pose], [credits_back_button, back_hover_pose],
 			[you_back_button, back_hover_pose], [%ShapePrev, arrow_hover_pose],
 			[%ShapeNext, arrow_hover_pose], [%EasyToggle, easy_hover_pose],
-			[gallery_button, gallery_hover_pose], [$GalleryPanel/BACK, back_hover_pose],
+			[gallery_button, gallery_hover_pose], [gallery_back_button, back_hover_pose],
+			[story_button, story_hover_pose], [$ModesPanel/BACK, back_hover_pose],
 			[%WearPrev, arrow_hover_pose], [%WearNext, arrow_hover_pose]]:
 		var button: Control = pair[0]
 		var pose: StringName = pair[1]
 		button.mouse_entered.connect(_pose_once.bind(button, pose))
 		button.focus_entered.connect(_pose_once.bind(button, pose))
 		button.mouse_exited.connect(_end_hover.bind(button))
-	start_button.pressed.connect(func() -> void:
-		hide()
-		start_pressed.emit()
-	)
+	# Every button on the menu gets pointed at, sliders and switches too.
+	for button in find_children("*", "BaseButton", true, false) + [gallery_back_button]:
+		button.pressed.connect(_point_at.bind(button))
+	start_button.pressed.connect(_open_modes)
+	story_button.pressed.connect(start_story)
+	$ModesPanel/BACK.pressed.connect(_close_modes)
 	settings_button.pressed.connect(_open_settings)
 	settings_back_button.pressed.connect(_close_settings)
 	credits_button.pressed.connect(_open_credits)
@@ -115,7 +141,8 @@ func _ready() -> void:
 	%WearPrev.pressed.connect(_step_accessory.bind(-1))
 	%WearNext.pressed.connect(_step_accessory.bind(1))
 	gallery_button.pressed.connect(_open_gallery)
-	$GalleryPanel/BACK.pressed.connect(_close_gallery)
+	gallery_back_button.pressed.connect(_close_gallery)
+	get_node(player_path).pointed_at.connect(_on_pointed_at)
 	_show_accessory()
 	_paint_colour_slider()
 	# Start with the look saved last time. A shape not in the list falls back to the first one.
@@ -159,6 +186,7 @@ func _setup_settings() -> void:
 		_waiting_for_key = &""
 		_fill_keys()
 	)
+	%KeysRow.pressed.connect(_use_row_keys)
 	# Screen tab.
 	%FullscreenToggle.set_on(GlobalAudio.fullscreen)
 	%FullscreenToggle.toggled.connect(func(on: bool) -> void:
@@ -200,6 +228,22 @@ func _show_text_speed() -> void:
 var _waiting_for_key: StringName = &""
 
 
+# The four main moves on A S D F, next to each other, in one click. RESET goes back to W A S D.
+@export var row_keys: Dictionary[StringName, Key] = {&"finger_heart": KEY_A, &"clap": KEY_S, &"hands_up": KEY_D, &"rock": KEY_F}
+
+
+func _use_row_keys() -> void:
+	_waiting_for_key = &""
+	GlobalAudio.reset_key_bindings()
+	for action in row_keys:
+		GlobalAudio.set_key(action, row_keys[action])
+	# A move that used one of these keys gets the key that is free now.
+	for info in GestureList.get_list().gestures:
+		if info != null and not info.is_two_keys() and GlobalAudio.key_name(info.action) == "-":
+			GlobalAudio.set_key(info.action, KEY_W)
+	_fill_keys()
+
+
 func _open_keys() -> void:
 	settings_panel.hide()
 	keys_panel.show()
@@ -219,11 +263,12 @@ func _fill_keys() -> void:
 	for child in %KeysGrid.get_children():
 		child.queue_free()
 	for info in GestureList.get_list().gestures:
-		if info == null or info.action == &"point":
+		# Moves with two keys use the keys of their two gestures, so there is nothing to change for them.
+		if info == null or info.is_two_keys():
 			continue
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(112, 20)
-		button.add_theme_font_size_override(&"font_size", 13)
+		button.custom_minimum_size = Vector2(172, 30)
+		button.add_theme_font_size_override(&"font_size", 15)
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var key := GlobalAudio.key_name(info.action)
@@ -232,6 +277,7 @@ func _fill_keys() -> void:
 			_waiting_for_key = info.action
 			_fill_keys()
 		)
+		button.pressed.connect(_point_at.bind(button))
 		%KeysGrid.add_child(button)
 
 
@@ -399,68 +445,100 @@ func _wear(name: StringName) -> void:
 		player.get_node("Accessory").wear(name)
 
 
-# --- Endings gallery ---
+# --- Game modes ---
 
-# Each card: its ending, its title, what happened, and the face shown.
-@export_group("Endings gallery")
-@export var gallery_titles: Dictionary = {"together": "Together", "one_of_us": "One of Us", "alone": "Alone"}
-@export var gallery_notes: Dictionary = {"together": "Everyone stayed.", "one_of_us": "You put on the mask.", "alone": "You stood apart."}
-@export var gallery_faces: Dictionary = {"together": &"content", "one_of_us": &"smile", "alone": &"defeated"}
-@export_group("")
+func _open_modes() -> void:
+	main_menu.hide()
+	modes_panel.show()
+	$ModesPanel/BACK.unlock()
+	story_button.grab_focus()
 
+
+func _close_modes() -> void:
+	modes_panel.hide()
+	main_menu.show()
+	start_button.unlock()
+	start_button.grab_focus()
+
+
+# Starts the story (the dev panel calls this too).
+func start_story() -> void:
+	if started:
+		return
+	started = true
+	hide()
+	var fade := title.create_tween()
+	fade.tween_property(title, "modulate:a", 0.0, title_fade_time)
+	fade.tween_callback(title.hide)
+	start_pressed.emit()
+
+
+# --- Endings: people around the table ---
 
 func _open_gallery() -> void:
 	main_menu.hide()
-	gallery_panel.show()
-	$GalleryPanel/BACK.unlock()
-	_fill_gallery()
+	title.hide()
+	gallery.show()
+	gallery_back_button.unlock()
+	_friend_was_here = friend.visible
+	friend.hide()
+	for person in ending_people.get_children():
+		person.refresh()
+	ending_people.show()
+	camera.view = &"endings"
+	%Found.text = "Endings found: %d / %d\nPoint at someone!" % [GlobalAudio.endings_found.size(), ending_people.get_child_count()]
+	%Found.show()
 
 
 func _close_gallery() -> void:
-	gallery_panel.hide()
+	dialogue.close_note()
+	for person in ending_people.get_children():
+		person.get_node("Selection").set_selected(false)
+	ending_people.hide()
+	friend.visible = _friend_was_here
+	gallery.hide()
+	title.show()
+	camera.view = &"menu"
 	main_menu.show()
 	gallery_button.unlock()
 	gallery_button.grab_focus()
 
 
-func _fill_gallery() -> void:
-	%Found.text = "Endings found: %d / %d" % [GlobalAudio.endings_found.size(), gallery_titles.size()]
-	var cards := {"together": $GalleryPanel/Cards/TogetherCard, "one_of_us": $GalleryPanel/Cards/OneOfUsCard, "alone": $GalleryPanel/Cards/AloneCard}
-	var game := get_node_or_null(player_path).get_parent()
-	for ending in cards:
-		var box: Control = cards[ending].get_node("Box")
-		var found: bool = ending in GlobalAudio.endings_found
-		var picture: Control = box.get_node("Picture")
-		picture.get_node("Unknown").visible = not found
-		picture.get_node("Body").visible = found
-		picture.get_node("Face").visible = found
-		box.get_node("Title").text = gallery_titles[ending] if found else "???"
-		box.get_node("Note").text = gallery_notes[ending] if found else "Not found yet"
-		var gone_body: TextureRect = picture.get_node("GoneBody")
-		gone_body.hide()
-		if not found:
-			continue
-		# The player as they look now, with the ending's face (purple in the "one of us" ending).
-		var body: TextureRect = picture.get_node("Body")
-		body.texture = load("res://assets/Kenney_Shapes/PNG/Default/%s_body_%s.png" % ["purple" if ending == "one_of_us" else "blue", shapes[shape_index]])
-		body.material = null
-		if ending != "one_of_us":
-			var recolour := ShaderMaterial.new()
-			recolour.shader = load("res://shaders/player_recolor.gdshader")
-			recolour.set_shader_parameter("target_color", chosen_colour())
-			body.material = recolour
-		body.modulate = Color(0.75, 0.75, 0.8) if ending == "alone" else Color.WHITE
-		var face_path := "res://assets/faces/face_%s.png" % gallery_faces[ending]
-		if ResourceLoader.exists(face_path):
-			picture.get_node("Face").texture = load(face_path)
-		# Who you voted out on the way, small and grey beside you.
-		var gone_name: String = GlobalAudio.ending_excluded.get(ending, "")
-		var gone := game.get_node_or_null(NodePath(gone_name)) as Node2D if gone_name != "" else null
-		if gone != null:
-			gone_body.texture = (gone.get_node("Body") as Sprite2D).texture
-			gone_body.get_node("GoneFace").texture = load("res://assets/faces/face_heartbroken.png")
-			gone_body.show()
-			box.get_node("Note").text += "\n%s was voted out." % ("Friend" if gone_name == "Friend" else "Someone")
+# Pointing at one of the endings makes them tell you about it.
+func _on_pointed_at(target: Node2D) -> void:
+	if not gallery.visible:
+		return
+	dialogue.close_note()
+	%Found.visible = target == null
+	if target == null:
+		return
+	target.act()
+	dialogue.show_note(target, _ending_words(target), _ending_colour(target))
+
+
+func _ending_words(person: Node2D) -> String:
+	var messages: Node = dialogue.messages
+	if not person.is_found:
+		return "[font_size=30]???[/font_size]\n[font_size=16]%s[/font_size]" % messages.ending_unknown
+	var words: Dictionary = messages.endings[person.ending]
+	var note: String = words.note
+	var gone_name: String = GlobalAudio.ending_excluded.get(person.ending, "")
+	if gone_name != "":
+		note += " " + messages.ending_voted_out % _name_of(gone_name)
+	return "[font_size=22]%s[/font_size]\n[font_size=16]%s\n[color=#4a4f66]%s[/color][/font_size]" % [words.title, note, words.lesson]
+
+
+# "NPC3" is saved with the ending. Their name is in the Npcs list on Group.
+func _name_of(node_name: String) -> String:
+	if node_name == "Friend":
+		return "Friend"
+	var npc := get_node_or_null("../../Group/" + node_name)
+	return (npc.get_meta(&"info") as NpcInfo).npc_name if npc != null else "Someone"
+
+
+# Dark enough to read on the white bubble.
+func _ending_colour(person: Node2D) -> Color:
+	return person.colour.darkened(0.25) if person.is_found else Color(0.4, 0.42, 0.55)
 
 
 func _step_look(shape_step: int) -> void:
@@ -486,13 +564,26 @@ func _apply_look() -> void:
 		player.get_node("FaceSprites").set_look(chosen_colour(), shapes[shape_index])
 	# The little characters on the settings switches wear your look too.
 	get_tree().call_group(&"FaceToggle", &"set_look", chosen_colour(), shapes[shape_index])
+	# And so do the dots in the background.
+	get_tree().call_group(&"wears_your_shape", &"set_your_shape", shapes[shape_index])
 
 
 func _show_look() -> void:
 	# The YOU button on the main menu is written in your chosen colour.
 	var colour := chosen_colour()
 	you_button.label.add_theme_color_override(&"default_color", colour)
+	_match_title(colour)
 	%ShapeName.text = String(shapes[shape_index]).capitalize()
+
+
+# "One" in the title is you, so it wears your colour too, and so does "Your turn!".
+func _match_title(colour: Color) -> void:
+	title.text = title.text.replace(_title_colour, colour.to_html(false))
+	_title_colour = colour.to_html(false)
+	$"../../Control/RoundWords".your_turn_color = colour
+
+
+var _title_colour: String = "738fe9"
 
 
 # The slider goes from 0 to 1 over only the allowed hues, so the blocked ones are jumped over.
@@ -586,9 +677,27 @@ func _paint_colour_slider() -> void:
 	slider.add_theme_stylebox_override(&"grabber_area_highlight", StyleBoxEmpty.new())
 
 
+# The player points at the button that was clicked, wherever the camera has put it.
+func _point_at(button: Control) -> void:
+	var player := get_node_or_null(player_path)
+	if player == null or started:
+		return
+	_pointing_until = Time.get_ticks_msec() / 1000.0 + point_time
+	_pose_count += 1
+	var this_pose := _pose_count
+	var middle := button.get_global_transform_with_canvas() * (button.size * 0.5)
+	player.point_at(get_node(player_path).get_canvas_transform().affine_inverse() * middle)
+	await get_tree().create_timer(point_time).timeout
+	# Something newer may be going on: another click, a pose, or the story.
+	if this_pose == _pose_count and not started and not dialogue.visible:
+		player.perform_rhythm_action(&"rest")
+
+
 func _pose_once(button: Control, pose: StringName) -> void:
 	# Staying on the same button doesn't repeat its pose. Moving to another button switches straight to its pose.
 	if waver_animation == null or not visible or button == _posing_for:
+		return
+	if Time.get_ticks_msec() / 1000.0 < _pointing_until or dialogue.visible:
 		return
 	if not waver_animation.has_animation(pose):
 		push_warning("Main menu: no pose called '%s' for %s." % [pose, button.name])

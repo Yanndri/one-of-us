@@ -106,6 +106,13 @@ const LULLABY_HIT := preload("res://assets/sounds/game/gesture_heart_hands.wav")
 var chapter_stats: Dictionary = {"beats": 0, "perfects": 0, "misses": 0}
 var _perfects: int = 0
 var _last_tick: int = -1
+# The first key of a move with two keys, waiting for the second: which one, for which beat, and when.
+var _first_key: StringName = &""
+var _first_key_beat: int = -1
+var _first_key_time: float = 0.0
+# The last press on the bar and its time, so the second key can change its picture.
+var _last_press: Control
+var _last_press_time: float = -10.0
 
 
 func _ready() -> void:
@@ -274,9 +281,12 @@ func _process_response() -> void:
 	var player = controller.player
 	var lane = controller.lane
 	lane.show_player(elapsed / pass_duration)
+	if _first_key != &"" and elapsed > _first_key_time + player.two_keys_time:
+		# The second key never came.
+		_judge(_first_key_beat, _first_key, _first_key_time)
 	for index in pattern.size():
 		# Judge unanswered beats only after their entire input window has closed.
-		if results[index] != "pending" or elapsed <= gesture_positions[index] * pass_duration + _timing_window(index):
+		if results[index] != "pending" or (_first_key != &"" and index == _first_key_beat) or elapsed <= gesture_positions[index] * pass_duration + _timing_window(index):
 			continue
 		results[index] = "correct" if pattern[index] == &"rest" else "missed"
 		if results[index] == "missed":
@@ -294,7 +304,7 @@ func _process_response() -> void:
 	_settle_poses()
 
 	# Keep the final late-input window open even for a gesture at the very end of the bar.
-	if elapsed <= maxf(pass_duration, gesture_positions.back() * pass_duration + _timing_window(pattern.size() - 1)):
+	if _first_key != &"" or elapsed <= maxf(pass_duration, gesture_positions.back() * pass_duration + _timing_window(pattern.size() - 1)):
 		return
 	# Stop scoring, restore the normal face, then show the NPC reaction.
 	phase = &"finished"
@@ -385,16 +395,39 @@ func on_rhythm_action(action: StringName) -> void:
 	if phase != &"response":
 		return
 	var lane = controller.lane
+	var move := GestureList.get_list().find(action)
+	var two_keys := move != null and move.is_two_keys()
+	# Two keys together count from the moment of the first one.
+	var time := elapsed
+	if two_keys and elapsed - _last_press_time <= controller.player.two_keys_time + 0.05:
+		time = _last_press_time
+		if is_instance_valid(_last_press):
+			_last_press.queue_free()
 	# Show every press, even a wrong or offbeat one.
-	lane.plot_player_step(elapsed / pass_duration, action)
+	_last_press = lane.plot_player_step(time / pass_duration, action)
+	_last_press_time = time
 	var beat := 0
 	for index in range(1, pattern.size()):
-		if absf(elapsed - gesture_positions[index] * pass_duration) < absf(elapsed - gesture_positions[beat] * pass_duration):
+		if absf(time - gesture_positions[index] * pass_duration) < absf(time - gesture_positions[beat] * pass_duration):
 			beat = index
-	var offset := elapsed - gesture_positions[beat] * pass_duration
 	# Presses outside every timing window are ignored, and the first press inside one decides it.
-	if absf(offset) > _timing_window(beat) or results[beat] != "pending":
+	if absf(time - gesture_positions[beat] * pass_duration) > _timing_window(beat) or results[beat] != "pending":
 		return
+	var wanted := GestureList.get_list().find(pattern[beat])
+	if not two_keys and _first_key == &"" and wanted != null and action in wanted.two_keys:
+		# The first of two keys: wait a moment for the other one.
+		_first_key = action
+		_first_key_beat = beat
+		_first_key_time = time
+		return
+	_judge(beat, action, time)
+
+
+# Decides a beat: what was pressed for it, and when.
+func _judge(beat: int, action: StringName, time: float) -> void:
+	_first_key = &""
+	var lane = controller.lane
+	var offset := time - gesture_positions[beat] * pass_duration
 	if action == pattern[beat]:
 		results[beat] = "correct"
 		var perfect := absf(offset) <= perfect_window
@@ -459,6 +492,8 @@ func restart() -> void:
 	results.fill("pending")
 	combo = 0
 	_perfects = 0
+	_first_key = &""
+	_last_press_time = -10.0
 	combo_changed.emit(0)
 	controller.votes.pointing_npc_animation = null
 	controller.votes.reacted_this_attempt = false
@@ -507,7 +542,11 @@ func _teach_new_gestures() -> void:
 	phase = &"new_gesture"
 	var player = controller.player
 	player.free_gesturing_enabled = true
-	await controller.new_gestures.show_gestures(new_gestures, controller.lane.pose_textures)
+	var pictures: Dictionary = controller.lane.pose_textures
+	var teacher: AnimationPlayer = controller.current_chapter().move_teacher()
+	if teacher != controller.leader_animation:
+		pictures = await controller.lane.pictures_of(teacher.get_parent())
+	await controller.new_gestures.show_gestures(new_gestures, pictures)
 	player.free_gesturing_enabled = false
 	player.perform_rhythm_action(&"rest")
 	controller.votes.clear_selections()

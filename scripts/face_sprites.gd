@@ -281,7 +281,7 @@ var _talking: bool = false
 			_apply_face_texture()
 
 # For one-handed gestures: what the other (Right) hand does. "same" copies Hand Pose.
-@export_enum("same", "wave", "fist", "half_closed") var other_hand_pose: String = "same":
+@export_enum("same", "wave", "fist", "half_closed", "two_up", "peace", "rock", "finger_heart_before", "finger_heart", "shaka") var other_hand_pose: String = "same":
 	set(value):
 		other_hand_pose = value
 		if is_inside_tree():
@@ -294,6 +294,19 @@ var _talking: bool = false
 		gesture_face = value
 		if is_inside_tree():
 			_apply_face_texture()
+
+# How much a gesture stretches the body and face (1, 1 is not at all). Animations set it: Raise
+# stretches up, Clap squashes down. It multiplies their own size, so the Leader stays bigger.
+@export var body_stretch: Vector2 = Vector2.ONE:
+	set(value):
+		if value.x <= 0.0 or value.y <= 0.0:
+			return
+		if is_inside_tree():
+			for path in [^"../Body", ^"../Face"]:
+				var sprite := get_node_or_null(path) as Sprite2D
+				if sprite != null:
+					sprite.scale = sprite.scale / body_stretch * value
+		body_stretch = value
 
 # Coalesces Inspector edits into one refresh after all sibling nodes exist.
 var _refresh_queued: bool = false
@@ -496,6 +509,7 @@ func set_look(colour: Color, shape: StringName) -> void:
 	conform_body_sprite = load(SHAPES_FOLDER + "purple_body_%s.png" % shape)
 
 
+const RECOLOUR_SHADER := preload("res://shaders/player_recolor.gdshader")
 const COLOUR_CHANGE_SHADER := preload("res://shaders/colour_change.gdshader")
 # Each set of Kenney art: its average colour, and how far its light and shadow go from that.
 const ART_COLOURS := {
@@ -506,6 +520,34 @@ const ART_COLOURS := {
 # Only set while the colour is changing.
 var _change_material: ShaderMaterial
 var _changing_sides: bool = false
+# How grey the body and hands are: 0 is their own colour, 1 is no colour left (see fade_to_grey).
+var grey: float = 0.0:
+	set(value):
+		grey = value
+		if recolor_material == null and value > 0.0:
+			# Characters without their own colour get a material that only does the grey.
+			recolor_material = ShaderMaterial.new()
+			recolor_material.shader = RECOLOUR_SHADER
+			recolor_material.set_shader_parameter(&"active", false)
+			_set_material(recolor_material)
+		if recolor_material != null:
+			recolor_material.set_shader_parameter(&"grey", value)
+var _grey_tween: Tween
+
+
+# The voted-out lose all their colour, and get it back when they are welcomed back.
+func fade_to_grey(amount: float, duration: float) -> void:
+	if _grey_tween != null and _grey_tween.is_valid():
+		_grey_tween.kill()
+	# The outline around someone you point at makes room for the colour change.
+	_set_material(current_material())
+	_grey_tween = create_tween()
+	_grey_tween.tween_property(self, "grey", amount, duration)
+
+
+# What the body and hands should be drawn with right now (Selection puts it back after the outline).
+func current_material() -> Material:
+	return _change_material if _change_material != null else recolor_material
 
 
 func _set_material(new_material: Material) -> void:
@@ -527,7 +569,10 @@ func _fade_colour_from(old_hand_colour: String) -> void:
 	_change_material.set_shader_parameter(&"new_shading", ART_COLOURS[hand_colour][1])
 	if recolor_material != null:
 		# The player's old colour is the blue art turned into the colour they picked.
-		_change_material.set_shader_parameter(&"recolour", true)
+		_change_material.set_shader_parameter(&"recolour", recolor_material.get_shader_parameter(&"active") != false or old_hand_colour == "blue")
+		var base = recolor_material.get_shader_parameter(&"base_color")
+		if base != null:
+			_change_material.set_shader_parameter(&"base_color", base)
 		_change_material.set_shader_parameter(&"target_color", recolor_material.get_shader_parameter(&"target_color"))
 	_change_material.set_shader_parameter(&"progress", 0.0)
 	_changing_sides = true
@@ -569,6 +614,9 @@ func become_ally() -> void:
 	if ally_hand_colour != "same":
 		hand_colour = ally_hand_colour
 	_fade_colour_from(old_hand_colour)
+	# The Ally art already has its colour, so an NPC's own colour steps aside.
+	if recolor_material != null:
+		recolor_material.set_shader_parameter(&"active", false)
 
 
 func become_conformed() -> void:

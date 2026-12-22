@@ -4,37 +4,49 @@
 [ext_resource type="Script" uid="uid://bd1euljevj8kn" path="res://scripts/rhythm_gesture.gd" id="2_gesture"]
 
 [sub_resource type="Resource" id="Gesture1"]
-resource_name = "Beat 1 - hands_up"
+resource_name = "Beat 1 - clap"
 script = ExtResource("2_gesture")
-gesture = "hands_up"
+gesture = "clap"
 beat = 1.0
 
 [sub_resource type="Resource" id="Gesture2"]
-resource_name = "Beat 2 - shaka"
+resource_name = "Beat 1.5 - clap"
 script = ExtResource("2_gesture")
-gesture = "shaka"
-beat = 2.0
+gesture = "clap"
+beat = 1.5
 
 [sub_resource type="Resource" id="Gesture3"]
-resource_name = "Beat 3 - crossed"
+resource_name = "Beat 3 - hands_up"
 script = ExtResource("2_gesture")
-gesture = "crossed"
+gesture = "hands_up"
 beat = 3.0
 
 [sub_resource type="Resource" id="Gesture4"]
-resource_name = "Beat 5 - heart_hands"
+resource_name = "Beat 4 - finger_heart"
 script = ExtResource("2_gesture")
-gesture = "heart_hands"
-beat = 5.0
+gesture = "finger_heart"
+beat = 4.0
 
 [sub_resource type="Resource" id="Gesture5"]
-resource_name = "Beat 6 - hands_up"
+resource_name = "Beat 4.5 - rock"
 script = ExtResource("2_gesture")
-gesture = "hands_up"
+gesture = "rock"
+beat = 4.5
+
+[sub_resource type="Resource" id="Gesture6"]
+resource_name = "Beat 6 - clap"
+script = ExtResource("2_gesture")
+gesture = "clap"
 beat = 6.0
+
+[sub_resource type="Resource" id="Gesture7"]
+resource_name = "Beat 7 - double_shaka"
+script = ExtResource("2_gesture")
+gesture = "double_shaka"
+beat = 7.0
 
 [resource]
 resource_name = "Chapter 4 Final Round (Everyone's Version)"
 script = ExtResource("1_level")
-gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3"), SubResource("Gesture4"), SubResource("Gesture5")])
+gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3"), SubResource("Gesture4"), SubResource("Gesture5"), SubResource("Gesture6"), SubResource("Gesture7")])
 beats = 8

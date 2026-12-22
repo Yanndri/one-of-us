@@ -10,14 +10,13 @@ extends Node
 @export_range(0.1, 2.0, 0.05) var hand_lower_interval: float = 0.6
 # How long an NPC's pointing arm takes to swing onto a new target. 0 snaps instantly.
 @export_range(0.0, 1.0, 0.05) var npc_pointing_tween_duration: float = 0.3
-# Excluded characters fade to this tint (the alpha makes them see-through).
-@export var excluded_color: Color = Color(0.55, 0.55, 0.55, 0.55)
+# Excluded characters turn this grey (1 = no colour left at all).
+@export_range(0.0, 1.0, 0.05) var excluded_grey: float = 1.0
 @export_range(0.0, 3.0, 0.1) var excluded_fade_duration: float = 1.0
-# One line per NPC that starts pointing at the odd one out, in order. Edit them in messages.gd.
+# What an NPC says as the votes against the odd one out go up, in order. Edit them in messages.gd.
 @export var odd_join_lines: Array[StringName] = [&"OddJoin1", &"OddJoin2", &"OddJoin3"]
-# Seconds between each pressure line while the player refuses to point.
-@export_range(1.0, 20.0, 0.5) var pressure_interval: float = 6.0
-# One line per NPC that turns on the player, in order. Edit them in messages.gd.
+# One line per NPC that turns on the player while the ring closes, in order. Edit them in messages.gd.
+# (How long the ring takes is Ring Time on the Choice node.)
 @export var pressure_lines: Array[StringName] = [&"Pressure1", &"Pressure2", &"Pressure3"]
 @export_group("Group faces")
 # While the group waits for you to point, NPCs who haven't turned on you look like this.
@@ -49,15 +48,14 @@ extends Node
 @export_group("")
 
 @export_group("Left out")
-# How many seat slides the voted-out move away from the table.
-@export_range(0, 6, 1) var excluded_slide_steps: int = 3
+# How far the voted-out are pushed away from the table, in pixels.
+@export_range(0.0, 200.0, 5.0) var excluded_distance: float = 75.0
+# The highest and lowest they can end up. Anyone who would go past that is pushed further to the side instead.
+@export var excluded_top: float = 60.0
+@export var excluded_bottom: float = 455.0
 # How much they fade after each round, and how faint they can get.
 @export_range(0.0, 0.3, 0.01) var excluded_fade_per_round: float = 0.06
 @export_range(0.0, 1.0, 0.05) var excluded_min_alpha: float = 0.2
-# Their chair stays at the table, empty. EmptyChair in Main.tscn is the one copied for each.
-@export var empty_chair_path: NodePath = ^"../../EmptyChair"
-# Where the chair sits from their seat, in pixels.
-@export var empty_chair_offset: Vector2 = Vector2(0, 6)
 # They keep gesturing alone, a little late: how late, in beats, and how often (1 = every beat).
 @export_range(0.0, 0.9, 0.05) var excluded_lateness: float = 0.3
 @export_range(0.0, 1.0, 0.05) var excluded_gesture_chance: float = 0.5
@@ -86,12 +84,12 @@ var odd_accuser_animations: Array[AnimationPlayer] = []
 # Votes against the odd one out. Votes only go up: an NPC can turn to point at the
 # player for a while, but their vote against the odd one out still counts.
 var odd_votes: int = 0
+# How many of the Odd Join Lines have been said about this odd one out.
+var _odd_lines_said: int = 0
 # Who cast each of the odd one out's votes, in order, so each vote icon can use the voter's own hand.
 var odd_voters: Array[Node2D] = []
 # Characters the whole group voted out. They stay far from the table, sad, and stop taking part.
 var excluded: Array[Node2D] = []
-# The empty chair left by each voted-out character.
-var empty_chairs: Dictionary = {}
 # True once every NPC who can accuse is pointing at the player.
 var singled_out: bool = false
 # True once anyone has pointed at the player, so lines can refer back to how that felt.
@@ -101,6 +99,8 @@ var reacted_this_attempt: bool = false
 var seats: Dictionary = {}
 # One running pointing tween per NPC, so a new target cancels the old swing.
 var _pointing_tweens: Dictionary = {}
+# One running slide per seat, for the same reason.
+var _seat_tweens: Dictionary = {}
 # FaceSprites showing an accuser face: [resting face they had before, accuser face given].
 var _accuser_faces: Dictionary = {}
 
@@ -113,8 +113,8 @@ var dialogue: Node:
 
 
 func setup() -> void:
-	# Find followers in Main. Friend follows the moves but never accuses the player.
-	for character in controller.get_parent().get_children():
+	# Find followers in Main (Group makes the NPCs). Friend follows the moves but never accuses the player.
+	for character in controller.get_parent().get_children() + controller.get_node("../Group").get_children():
 		if character.is_in_group("Enemy") or character.is_in_group("Friend"):
 			var animation := character.get_node_or_null("AnimationPlayer") as AnimationPlayer
 			if animation != null:
@@ -172,6 +172,7 @@ func forgive_one_accuser() -> void:
 	# A clean round makes the latest accuser stop pointing, easing face and seat by one step.
 	if pointing_npc_animations.is_empty():
 		return
+	controller.stage_effects.relief()
 	var animation: AnimationPlayer = pointing_npc_animations.pop_back()
 	Poses.play(animation, &"default")
 	player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
@@ -187,12 +188,33 @@ func slide_seat(character: Node2D, steps: int) -> Tween:
 	update_vote_icons()
 	# Move a character `steps` slides away from the table; 0 returns them to their seat.
 	var seat: Vector2 = seats[character]
-	var away: Vector2 = (seat - controller.table.get_global_rect().get_center()).normalized()
+	return _slide_to(character, seat + _away_from_table(seat) * seat_slide_distance * steps)
+
+
+func _away_from_table(seat: Vector2) -> Vector2:
+	return (seat - controller.table.get_global_rect().get_center()).normalized()
+
+
+func _slide_to(character: Node2D, spot: Vector2) -> Tween:
+	# A new slide replaces one that is still going, so two of them never pull at the same seat.
+	if _seat_tweens.has(character) and _seat_tweens[character].is_valid():
+		_seat_tweens[character].kill()
 	var tween := create_tween()
-	tween.tween_property(character, "global_position", seat + away * seat_slide_distance * steps, seat_slide_duration)
+	tween.tween_property(character, "global_position", spot, seat_slide_duration)
 	# Keep accusers aimed at whoever they point at once everyone stops moving.
 	tween.tween_callback(reaim_accusers)
+	_seat_tweens[character] = tween
 	return tween
+
+
+# Where someone ends up when they are pushed out.
+func _pushed_out_spot(character: Node2D) -> Vector2:
+	var seat: Vector2 = seats[character]
+	var spot := seat + _away_from_table(seat) * excluded_distance
+	var y := clampf(spot.y, excluded_top, excluded_bottom)
+	if is_equal_approx(y, spot.y):
+		return spot
+	return Vector2(seat.x + excluded_distance * 1.15 * (-1.0 if spot.x < seat.x else 1.0), y)
 
 
 func update_vote_icons() -> void:
@@ -261,12 +283,18 @@ func point_npc_at(animation: AnimationPlayer, target: Node2D) -> void:
 	_pointing_tweens[npc] = tween
 
 
-func add_odd_accuser(with_line: bool = true) -> void:
-	# One more vote against the odd one out. Then as many NPCs point at them as there are votes,
+# How many votes to add at a time, so a bigger group doesn't need more rounds: everyone has voted after this many.
+func votes_per_step(steps: int) -> int:
+	return maxi(ceili(float(odd_vote_pool()) / maxi(steps, 1)), 1)
+
+
+func add_odd_accuser(with_line: bool = true, count: int = 1) -> void:
+	# One or more votes against the odd one out. Then as many NPCs point at them as there are votes,
 	# so NPCs who turned to the player come back (several can come back at once).
 	if odd_one_out == null:
 		return
-	odd_votes = mini(odd_votes + 1, odd_vote_pool())
+	var line_index := mini(_odd_lines_said, odd_join_lines.size() - 1) if odd_votes > 0 else 0
+	odd_votes = mini(odd_votes + count, odd_vote_pool())
 	var joiner: AnimationPlayer = null
 	while odd_accuser_animations.size() < odd_votes:
 		var next: AnimationPlayer = null
@@ -295,8 +323,8 @@ func add_odd_accuser(with_line: bool = true) -> void:
 	reaim_accusers()
 	slide_seat(odd_one_out, odd_votes)
 	odd_one_out.get_node("FaceSprites").set_default_face_expression(odd_face_one_vote if odd_votes < 2 else odd_face_more_votes)
-	var line_index := mini(odd_votes - 1, odd_join_lines.size() - 1)
 	if with_line and line_index >= 0 and joiner != null:
+		_odd_lines_said = line_index + 1
 		# A softened group or a good guy says it with a guilty face, not the line's usual smug one.
 		var softened: bool = group_softened or joiner.get_parent().get_node("FaceSprites").is_ally
 		var face: StringName = softened_accuser_faces[0] if softened and not softened_accuser_faces.is_empty() else &""
@@ -323,6 +351,8 @@ func lower_hands_one_by_one() -> void:
 	# A chapter's conclusion: everyone still pointing lowers their hand, one at a time,
 	# then the player and the odd one out slide back to their seats.
 	var pointing: Array[AnimationPlayer] = []
+	if not pointing_npc_animations.is_empty():
+		controller.stage_effects.relief()
 	pointing.append_array(pointing_npc_animations)
 	pointing.append_array(odd_accuser_animations)
 	pointing_npc_animations.clear()
@@ -341,21 +371,6 @@ func lower_hands_one_by_one() -> void:
 		slide_seat(odd_one_out, 0)
 	odd_votes = 0
 	odd_voters.clear()
-
-
-# Puts an empty chair at a seat (the table remembers who's missing).
-func show_empty_chair(seat: Vector2) -> Node2D:
-	var template := get_node_or_null(empty_chair_path) as Node2D
-	if template == null:
-		return null
-	var chair := template.duplicate() as Node2D
-	# Main may still be setting up its children (on the menu), so the chair is added a moment later.
-	template.get_parent().add_child.call_deferred(chair)
-	chair.position = template.get_parent().to_local(seat + empty_chair_offset) if template.get_parent() is Node2D else seat + empty_chair_offset
-	chair.modulate.a = 0.0
-	chair.show()
-	chair.create_tween().tween_property(chair, "modulate:a", 1.0, excluded_fade_duration)
-	return chair
 
 
 # After every round the voted-out fade a little more.
@@ -390,11 +405,11 @@ func exclude(character: Node2D) -> void:
 		return
 	excluded.append(character)
 	character.get_node("FaceSprites").set_default_face_expression(voted_out_face)
-	empty_chairs[character] = show_empty_chair(seats.get(character, character.global_position))
-	if excluded_slide_steps > 0 and seats.has(character):
-		slide_seat(character, excluded_slide_steps)
-	# Grey them out so they fade into the background.
-	create_tween().tween_property(character, "modulate", excluded_color, excluded_fade_duration)
+	if excluded_distance > 0.0 and seats.has(character):
+		update_vote_icons()
+		_slide_to(character, _pushed_out_spot(character))
+	# All their colour goes.
+	character.get_node("FaceSprites").fade_to_grey(excluded_grey, excluded_fade_duration)
 	for animation in npc_animations.duplicate():
 		if animation.get_parent() == character:
 			npc_animations.erase(animation)
@@ -424,10 +439,8 @@ func _show_exclusion_faces() -> void:
 func welcome_back_excluded() -> void:
 	# Everyone who was left out fades back in and returns to the table.
 	for character in excluded:
-		var chair := empty_chairs.get(character) as Node2D
-		if is_instance_valid(chair):
-			chair.queue_free()
 		create_tween().tween_property(character, "modulate", Color.WHITE, excluded_fade_duration)
+		character.get_node("FaceSprites").fade_to_grey(0.0, excluded_fade_duration)
 		slide_seat(character, 0)
 		character.get_node("FaceSprites").set_default_face_expression(&"default")
 		var animation := character.get_node("AnimationPlayer") as AnimationPlayer
@@ -437,7 +450,6 @@ func welcome_back_excluded() -> void:
 			npc_animations.append(animation)
 		await get_tree().create_timer(hand_lower_interval).timeout
 	excluded.clear()
-	empty_chairs.clear()
 
 
 func show_mistake_face(character: Node2D) -> void:
@@ -465,56 +477,67 @@ func end_mistake_faces() -> void:
 	_mistake_counts.clear()
 
 
-func run_pressure(pick_turner: Callable) -> bool:
-	# The group wants the player to point at the odd one out. Clicking them gives in (true).
-	# Each pause without pointing turns one more NPC, picked by pick_turner(index), to the player.
-	# Waiting it out to the end holds out (false).
+func run_pressure(opening_line: StringName, pick_turner: Callable) -> StringName:
+	# The group wants the player to point at the odd one out. After the opening line a ring closes in on
+	# the player (see the Choice node), and on the way one NPC after another, picked by
+	# pick_turner(index), turns to them. Returns what the player did: point, stand or quiet.
+	var choice: Node = controller.choice
 	# The round is over, so drop your cleared or failed face: your sad step shows while they push you.
 	player.reset_gesture_feedback()
 	for animation in npc_animations:
 		if animation.get_parent() != odd_one_out and not pointing_npc_animations.has(animation) and can_vote(animation):
 			animation.get_parent().get_node("FaceSprites").set_face_expression(waiting_face)
-	var gave_in := await _run_pressure_turns(pick_turner)
+	choice.open(odd_one_out)
+	await choice.say(opening_line)
+	# The ring closes in equal parts: one before each NPC turns, and one more after the last.
+	var part: float = choice.ring_time / (pressure_lines.size() + 1)
+	for index in pressure_lines.size():
+		if await choice.wait(part):
+			break
+		var turner: AnimationPlayer = pick_turner.call(index)
+		if turner == null:
+			continue
+		turn_on_player(turner)
+		turner.get_parent().get_node("FaceSprites").set_face_expression(turned_face)
+		dialogue.play_line(pressure_lines[index], -1.0, dialogue.get_speaker_for_character(turner.get_parent()))
+	await choice.wait(part)
+	var made: StringName = choice.close()
+	if made != &"point":
+		# If you were pointing at someone else, that is over.
+		clear_selections()
+		if made == &"quiet":
+			player.perform_rhythm_action(&"rest")
+		else:
+			# Standing up for someone means stepping forward, back to the table.
+			slide_player_seat(0)
 	# The wait is over either way: the group stops looking bored or doubtful.
 	for animation in npc_animations:
 		var faces = animation.get_parent().get_node("FaceSprites")
 		if StringName(faces.face_expression) in [waiting_face, turned_face]:
 			faces.set_face_expression(&"default")
-	return gave_in
+	return made
 
 
-func _run_pressure_turns(pick_turner: Callable) -> bool:
-	for index in pressure_lines.size():
-		if await wait_for_accusation(pressure_interval):
-			return true
-		var turner: AnimationPlayer = pick_turner.call(index)
-		if turner == null:
-			continue
-		odd_accuser_animations.erase(turner)
-		if not pointing_npc_animations.has(turner):
-			pointing_npc_animations.append(turner)
-		point_npc_at_player(turner)
-		turner.get_parent().get_node("FaceSprites").set_face_expression(turned_face)
+# This NPC points at the player now, instead of at the odd one out (their vote still counts).
+func turn_on_player(animation: AnimationPlayer) -> void:
+	odd_accuser_animations.erase(animation)
+	if not pointing_npc_animations.has(animation):
+		pointing_npc_animations.append(animation)
+	point_npc_at_player(animation)
+	player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
+	slide_player_seat(pointing_npc_animations.size())
+
+
+# Nobody spoke up: everyone who had turned to the player goes back to the odd one out, one by one.
+func turn_back_to_odd_one_out() -> void:
+	while not pointing_npc_animations.is_empty():
+		var animation: AnimationPlayer = pointing_npc_animations.pop_front()
+		if not odd_accuser_animations.has(animation):
+			odd_accuser_animations.append(animation)
+		point_npc_at(animation, odd_one_out)
 		player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
 		slide_player_seat(pointing_npc_animations.size())
-		dialogue.play_line(pressure_lines[index], -1.0, dialogue.get_speaker_for_character(turner.get_parent()))
-	return await wait_for_accusation(pressure_interval)
-
-
-func wait_for_accusation(seconds: float) -> bool:
-	return await wait_for_click(odd_one_out, seconds)
-
-
-func wait_for_any_click(seconds: float) -> Node:
-	# Returns whichever character the player points at, or null if the time runs out.
-	var time_left := seconds
-	while time_left > 0.0:
-		for selection in get_tree().get_nodes_in_group(&"character_selection"):
-			if selection.selected and selection.get_viewport() == get_viewport():
-				return selection.get_parent()
-		await get_tree().process_frame
-		time_left -= get_process_delta_time()
-	return null
+		await get_tree().create_timer(hand_lower_interval * 0.6).timeout
 
 
 func clear_selections() -> void:
@@ -530,19 +553,6 @@ func player_target() -> Node:
 		if selection.selected and selection.get_viewport() == get_viewport():
 			return selection.get_parent()
 	return null
-
-
-func wait_for_click(character: Node, seconds: float = -1.0) -> bool:
-	# True as soon as the player clicks this character (the existing selection outline).
-	# A negative time waits with no time limit.
-	var selection := character.get_node("Selection")
-	var time_left := seconds
-	while seconds < 0.0 or time_left > 0.0:
-		if selection.selected:
-			return true
-		await get_tree().process_frame
-		time_left -= get_process_delta_time()
-	return selection.selected
 
 
 # Every frame, give the accuser face to whoever has their pointing hand up, and take it away

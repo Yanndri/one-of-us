@@ -9,6 +9,8 @@ uniform vec4 target_color : source_color = vec4(0.451, 0.561, 0.914, 1.0);
 uniform vec4 base_color : source_color = vec4(0.451, 0.561, 0.914, 1.0);
 // Off shows the art as it is (used in the "one of us" ending, where the purple art takes over).
 uniform bool active = true;
+// 1 takes all the colour away (the voted-out).
+uniform float grey : hint_range(0.0, 1.0) = 0.0;
 
 varying vec4 tint;
 
@@ -42,5 +44,6 @@ void fragment() {
 		float val = clamp(pixel.z * target.z / max(base.z, 0.001), 0.0, 1.0);
 		rgb = hsv_to_rgb(vec3(hue, sat, val));
 	}
+	rgb = mix(rgb, vec3(dot(rgb, vec3(0.3, 0.59, 0.11)) * 0.72 + 0.16), grey);
 	COLOR = vec4(rgb, tex.a) * tint;
 }

@@ -167,16 +167,23 @@ var messages: Dictionary = {
 		"face": &"smug_3",
 		"face_time": 3.0,
 	},
-	# An NPC teaches pointing; the game waits until the player clicks anyone.
-	# Gameplay replaces the speaker with a pointing NPC. reading_time keeps the hint up.
+	# An NPC teaches pointing. Gameplay replaces the speaker with a pointing NPC.
+	# The line ends early when the player points at anyone.
 	&"PointTutorial": {
 		"text": "Hey, new kid! Point at this [color=#ff5555][shake rate=20 level=6]loser[/shake][/color] by [pulse freq=2.0 color=#ffffff40]left clicking[/pulse] on them.",
 		"speaker": &"NPC2",
-		"reading_time": 60.0,
+		"reading_time": 4.0,
 		"face": &"smug_2",
 		"face_time": 2.5,
 	},
-	# Before the countdown: the Leader names the pressure.
+	# Then Friend says what else you can do.
+	&"StandTutorial": {
+		"text": "...You could [u]stand up[/u] for them. Or just stay quiet.",
+		"speaker": &"Friend1",
+		"reading_time": 3.5,
+		"face": &"sad_level_1",
+	},
+	# The Leader names the pressure. After this line the ring starts to close.
 	&"Pakikisama": {
 		"text": "Come on. Point with [u]US[/u].",
 		"speaker": &"Leader",
@@ -192,7 +199,7 @@ var messages: Dictionary = {
 		"wait_time": 5.5,
 		"face": &"grumpy",
 	},
-	# Pressure lines play one by one while the player refuses to point.
+	# Pressure lines play one by one while the ring closes.
 	# Gameplay replaces the speaker with the NPC who turns on the player.
 	&"Pressure1": {
 		"text": "Ano na? Come on.",
@@ -239,7 +246,7 @@ var messages: Dictionary = {
 		"wait_time": 4.5,
 		"face": &"sighing",
 	},
-	# The player never pointed.
+	# The player stood up for them.
 	# The player speaks up first, then Friend follows their lead.
 	&"HeldOutPlayer": {
 		"text": "I'm [u]not[/u] pointing at them.",
@@ -261,6 +268,29 @@ var messages: Dictionary = {
 		"reading_time": 3.0,
 		"wait_time": 3.5,
 		"face": &"angry",
+	},
+
+	# The player stayed quiet, so the group pushes them out anyway.
+	&"QuietLeader": {
+		"text": "No answer? Fine. We'll do it [u]without you[/u].",
+		"speaker": &"Leader",
+		"reading_time": 2.5,
+		"wait_time": 3.0,
+		"face": &"smug",
+		"face_time": 2.5,
+	},
+	# Gameplay replaces the speaker with the odd one out.
+	&"QuietOdd": {
+		"text": "...You [u]saw[/u]. And you said nothing.",
+		"speaker": &"NPC3",
+		"reading_time": 3.5,
+		"wait_time": 4.0,
+	},
+	&"QuietFriend": {
+		"text": "...I didn't say anything either.",
+		"speaker": &"Friend1",
+		"reading_time": 3.0,
+		"wait_time": 3.5,
 	},
 
 	# --- Chapter 3: Follow My Lead ---
@@ -290,6 +320,13 @@ var messages: Dictionary = {
 		"reading_time": 2.5,
 		"wait_time": 2.5,
 	},
+	# Friend teaches the move with two keys (A + D).
+	&"C3OurMove": {
+		"text": "We have [u]our own move[/u], remember? Both hands at once!",
+		"speaker": &"Friend1",
+		"reading_time": 3.0,
+		"face": &"cheery",
+	},
 	# Help round: the group heckles while the player leads. Gameplay picks the speaker.
 	&"C3Heckle": {
 		"text": "[color=#ff5555][shake rate=20 level=6]Give up on them.[/shake][/color]",
@@ -304,16 +341,16 @@ var messages: Dictionary = {
 		"reading_time": 2.5,
 		"wait_time": 3.0,
 	},
-	# Help round failed and everyone has voted: the group wants the player to point at Friend.
+	# The group wants the player to point at Friend. After this line the ring starts to close.
 	&"C3PointAtFriend": {
 		"text": "Your friend can't keep up. [color=#ff5555][shake rate=20 level=6]Point at them.[/shake][/color]",
 		"speaker": &"Leader",
-		"reading_time": 10.0,
-		"wait_time": 10.0,
+		"reading_time": 3.0,
+		"wait_time": 3.5,
 		"face": &"smug",
-		"face_time": 8.0,
+		"face_time": 3.0,
 	},
-	# The player held out and everyone is pointing at them: they ask for one last try.
+	# The player stood up for Friend and everyone is pointing at them: they ask for one last try.
 	&"C3OneMoreChance": {
 		"text": "Give them [u]one more chance[/u].",
 		"speaker": &"Player1",
@@ -337,13 +374,34 @@ var messages: Dictionary = {
 		"face": &"smug_3",
 		"face_time": 3.5,
 	},
-	# The player held out: another help round.
+	# The player stood up for Friend again: another help round.
 	&"C3StillWithMe": {
 		"text": "...You're [u]still with me[/u]?",
 		"face": &"lonely",
 		"speaker": &"Friend1",
 		"reading_time": 2.5,
 		"wait_time": 3.0,
+	},
+	# The player stayed quiet. Friend says the first line if you also stayed quiet in Chapter 2.
+	&"C3FriendQuietAgain": {
+		"text": "...You're doing it [u]again[/u].",
+		"speaker": &"Friend1",
+		"reading_time": 3.0,
+		"wait_time": 3.5,
+	},
+	&"C3FriendQuiet": {
+		"text": "...Say something. [u]Please[/u].",
+		"speaker": &"Friend1",
+		"reading_time": 3.0,
+		"wait_time": 3.5,
+	},
+	&"C3QuietLeader": {
+		"text": "Nobody? Then it's decided.",
+		"speaker": &"Leader",
+		"reading_time": 2.5,
+		"wait_time": 3.0,
+		"face": &"smug_2",
+		"face_time": 2.5,
 	},
 	# The player pointed at Friend.
 	&"C3GaveInLeader": {
@@ -472,6 +530,15 @@ var messages: Dictionary = {
 		"face": &"grumpy",
 		"face_time": 3.0,
 	},
+	# The player stayed quiet.
+	&"C4QuietLeader": {
+		"text": "You won't point. But you won't [u]stop us[/u] either.",
+		"speaker": &"Leader",
+		"reading_time": 3.0,
+		"wait_time": 3.5,
+		"face": &"smug_2",
+		"face_time": 3.0,
+	},
 	&"C4PhotoOneOfUs": {
 		"text": "Smile. It's just [color=#a45aef]us[/color] now.",
 		"speaker": &"Leader",
@@ -486,6 +553,14 @@ var messages: Dictionary = {
 		"reading_time": 3.0,
 		"wait_time": 1.0,
 		"face": &"smug",
+		"face_time": 3.0,
+	},
+	&"C4PhotoBystander": {
+		"text": "Smile! [u]Everyone's[/u] here.",
+		"speaker": &"Leader",
+		"reading_time": 3.0,
+		"wait_time": 1.0,
+		"face": &"smug_3",
 		"face_time": 3.0,
 	},
 	# Reflection screen text, one per ending. Only "text" is used.
@@ -504,7 +579,40 @@ var messages: Dictionary = {
 		"speaker": &"Leader",
 		"reading_time": 1.0,
 	},
+	&"ReflectionBystander": {
+		"text": "Staying quiet kept you safe. It didn't keep them safe.",
+		"speaker": &"Leader",
+		"reading_time": 1.0,
+	},
 }
+
+
+# What the people on the endings page tell you: the ending's name, what happened, and what it teaches.
+var endings: Dictionary = {
+	"together": {
+		"title": "Together",
+		"note": "Everyone stayed at the table.",
+		"lesson": "When someone falls behind, go back for them. There is room for everyone.",
+	},
+	"one_of_us": {
+		"title": "One of Us",
+		"note": "You pointed, and put on the mask.",
+		"lesson": "Fitting in feels safe. It should never cost someone else their seat.",
+	},
+	"alone": {
+		"title": "Alone",
+		"note": "You stood up with nobody beside you.",
+		"lesson": "Being kind can be hard alone. Stand up early, while your friend is still there.",
+	},
+	"bystander": {
+		"title": "Bystander",
+		"note": "You kept your seat and said nothing.",
+		"lesson": "Staying quiet is a choice too. One kind word can change a table.",
+	},
+}
+var ending_unknown: String = "You have not found this ending yet."
+# Added when someone was voted out on the way. %s is their name.
+var ending_voted_out: String = "%s was voted out."
 
 
 func get_message(line_name: StringName) -> Dictionary:

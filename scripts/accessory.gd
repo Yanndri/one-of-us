@@ -46,6 +46,13 @@ const ORDER: Array[StringName] = [&"party_hat", &"flower", &"crown", &"mask", &"
 # The body's middle inside the character.
 @export var body_centre: Vector2 = Vector2(0.0, 3.0)
 
+@onready var body: Node2D = get_node_or_null("../Body")
+@onready var faces: Node = get_node_or_null("../FaceSprites")
+
+# Where it sits and how it tilts while the body is upright (the group photo uses these too).
+var rest_position: Vector2 = Vector2.ZERO
+var rest_tilt: float = 0.0
+
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -59,11 +66,24 @@ func wear(accessory: StringName) -> void:
 		return
 	texture = load(FOLDER + String(accessory) + ".png")
 	var place: Array = PLACES[accessory]
-	position = body_centre + place[0]
-	rotation_degrees = place[1]
+	rest_position = body_centre + place[0]
+	rest_tilt = place[1]
+	_follow_body()
 	# Behind the body (the halo's back half) or in front of the face.
 	z_index = -1 if place[2] else 2
 	show()
+
+
+func _process(_delta: float) -> void:
+	_follow_body()
+
+
+# Gestures move, lean and stretch the body, and whatever you wear goes along with it.
+func _follow_body() -> void:
+	var stretch: Vector2 = faces.body_stretch if faces != null else Vector2.ONE
+	var lean := body.rotation if body != null else 0.0
+	position = (body.position if body != null else Vector2.ZERO) + (rest_position * stretch).rotated(lean)
+	rotation = lean + deg_to_rad(rest_tilt)
 
 
 static func is_unlocked(accessory: StringName) -> bool:
