@@ -3,6 +3,8 @@ extends CharacterBody2D
 # Plays the player's gestures. RoundController decides whether they are correct.
 # Only scored inputs emit this signal; free gestures after the round do not.
 signal rhythm_action(action: StringName)
+# Every gesture done with a key, scored or not.
+signal gestured(action: StringName)
 # Emitted whenever the player points at someone with the mouse, or stops pointing (null).
 signal pointed_at(target: Node2D)
 
@@ -52,8 +54,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		for action in GestureList.get_list().actions():
 			if event.is_action_pressed(action):
 				var accepted := perform_rhythm_action(action)
-				if accepted and rhythm_input_enabled:
-					rhythm_action.emit(action)
+				if accepted:
+					gestured.emit(action)
+					if rhythm_input_enabled:
+						rhythm_action.emit(action)
 				get_viewport().set_input_as_handled()
 				return
 		if rhythm_input_enabled:
@@ -87,8 +91,9 @@ func _point_at_clicked_character(viewport_position: Vector2) -> void:
 
 func perform_rhythm_action(action: StringName) -> bool:
 	# A round/phase reset can always return the player to rest.
-	# Other inputs are ignored until the gesture's animation finishes.
-	if action != &"rest" and _gesture_locked:
+	# Other inputs are ignored until the gesture's animation finishes. In a round a new gesture
+	# interrupts the old one instead, so fast songs never swallow a key.
+	if action != &"rest" and _gesture_locked and not rhythm_input_enabled:
 		return false
 	_gesture_locked = action != &"rest"
 	if action != &"rest":

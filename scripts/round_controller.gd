@@ -2,7 +2,8 @@ extends Node
 
 # Runs the game from the start menu to the endings, and hands each round to the current chapter.
 # The work is split over its child nodes (select one to edit its settings in the Inspector):
-# - Rhythm plays and scores each round.
+# - Rhythm plays and scores each round, on the beat of the song.
+# - HitBounce makes the table bounce when the player lands a gesture.
 # - Votes keeps track of who points at whom, seats, vote icons and exclusion.
 # - Chapter1 to Chapter4 each tell their part of the story and hold their own levels.
 
@@ -13,6 +14,9 @@ extends Node
 @onready var leader_animation: AnimationPlayer = $"../Leader/AnimationPlayer"
 @onready var player = $"../Player"
 @onready var lane = $"../Control/RhythmLane"
+# "Watch!" and the count-in on the table, and the "New move!" card.
+@onready var round_words = $"../Control/RoundWords"
+@onready var new_gestures = $"../Control/NewGestures"
 @onready var dialogue = $"../Control/Dialogue"
 @onready var table = $"../Control/RoundTable"
 @onready var chapter_label = $"../Control/ChapterLabel"
@@ -41,6 +45,11 @@ extends Node
 ]
 # The name shown on the music button for each song (same order as songs).
 @export var song_names: Array[String] = ["Arcade", "Hip-hop", "K-pop", "Latin", "Masks", "Sad Soul", "Taiko"]
+# How fast each song is, in beats per minute, and how many seconds into it the first beat falls (same
+# order as songs). The rounds move on these beats. If a song feels early or late, change its first
+# beat by 0.02 at a time: bigger is later.
+@export var song_bpms: Array[float] = [107.0, 88.0, 85.0, 80.0, 110.0, 70.0, 72.5]
+@export var song_first_beats: Array[float] = [0.018, 0.021, 0.143, 0.012, 0.153, 0.013, 0.168]
 # The song each of Chapters 2 to 4 switches to when it begins, by name. Chapter 1 keeps the song picked on the menu.
 # The music button can still swap it, and that pick lasts until the next chapter.
 # Space kept free on each side of the music button's text, in pixels (both sides together).
@@ -84,9 +93,9 @@ func _ready() -> void:
 	player.rhythm_action.connect(rhythm.on_rhythm_action)
 	player.pointed_at.connect(func(_target: Node2D) -> void: votes.update_vote_icons())
 	menu.look_changed.connect(func(_colour: Color, _shape: StringName) -> void: _look_changed = true)
-	# Start menu: only the table, the controls and the player are visible until START is clicked.
+	# Start menu: only the table and the player are visible until START is clicked.
 	_show_gameplay(false)
-	# Let the player try the A/S/D/F gestures while sitting at the menu.
+	# Let the player try their gestures while sitting at the menu.
 	player.free_gesturing_enabled = true
 	# Music starts on the menu so the volume sliders can be heard. On web, browsers keep it
 	# silent until the first click, then Godot resumes it automatically.
@@ -107,7 +116,7 @@ func _ready() -> void:
 	player.perform_rhythm_action(&"rest")
 	# Intro: Friend arrives and talks with the player, then the Leader appears,
 	# and the rest of the group joins after the intro dialogue.
-	lane.visible = true
+	# The bar stays hidden until a round starts (rhythm.gd shows it).
 	chapter_label.visible = true
 	# Show Chapter 1's title card with the label's own text from the scene.
 	await chapter_label.announce(chapter_label.text)
@@ -122,14 +131,13 @@ func _ready() -> void:
 	await dialogue.play_line(&"LeaderIntro")
 	await dialogue.wait_until_finished()
 	# Friend guides the player while Leader demonstrates the sequence.
-	# The round clock stays stopped until Introduction's wait_time has passed.
 	await dialogue.play_line(&"Introduction")
 	await dialogue.wait_until_finished()
 	for animation in votes.npc_animations:
 		_pop_in(animation.get_parent())
 		await get_tree().create_timer(intro_pop_gap).timeout
 	save_checkpoint()
-	rhythm.set_process(true)
+	rhythm.restart()
 
 
 func _next_song() -> void:
@@ -137,6 +145,17 @@ func _next_song() -> void:
 	_play_song()
 	GlobalAudio.song_name = song_names[song_index]
 	GlobalAudio.saveVolumes()
+	# The new song has its own speed, so a round that's still being shown starts over on it.
+	if rhythm.is_processing() and rhythm.phase != &"response":
+		rhythm.restart()
+
+
+func song_bpm() -> float:
+	return song_bpms[song_index] if song_index < song_bpms.size() else 100.0
+
+
+func song_first_beat() -> float:
+	return song_first_beats[song_index] if song_index < song_first_beats.size() else 0.0
 
 
 func _play_song() -> void:
@@ -181,13 +200,14 @@ func _pop_in(character: Node2D) -> void:
 
 
 func _show_gameplay(visible_now: bool) -> void:
-	# Everything except the table, the keyboard controls and the player.
+	# Everything except the table and the player.
 	if not votes.friend_animations.is_empty():
 		votes.friend_animations[0].get_parent().visible = visible_now
 	leader_animation.get_parent().visible = visible_now
 	for animation in votes.npc_animations:
 		animation.get_parent().visible = visible_now
-	lane.visible = visible_now
+	if not visible_now:
+		lane.visible = false
 	chapter_label.visible = visible_now
 
 

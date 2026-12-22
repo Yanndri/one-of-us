@@ -4,27 +4,31 @@
 [ext_resource type="Script" uid="uid://bd1euljevj8kn" path="res://scripts/rhythm_gesture.gd" id="2_gesture"]
 
 [sub_resource type="Resource" id="Gesture1"]
-resource_name = "Gesture1 - peace"
+resource_name = "Beat 1 - finger_heart"
 script = ExtResource("2_gesture")
-gesture = "peace"
-tick_thickness = 30.0
-position_percent = 40.0
+gesture = "finger_heart"
+beat = 1.0
 
 [sub_resource type="Resource" id="Gesture2"]
-resource_name = "Gesture2 - clap"
+resource_name = "Beat 3 - thumbs_up"
 script = ExtResource("2_gesture")
-tick_thickness = 30.0
-position_percent = 60.0
+gesture = "thumbs_up"
+beat = 3.0
 
 [sub_resource type="Resource" id="Gesture3"]
-resource_name = "Gesture3 - rock"
+resource_name = "Beat 4 - clap"
 script = ExtResource("2_gesture")
-gesture = "hands_up"
-tick_thickness = 30.0
-position_percent = 80.0
+gesture = "clap"
+beat = 4.0
+
+[sub_resource type="Resource" id="Gesture4"]
+resource_name = "Beat 5 - finger_heart"
+script = ExtResource("2_gesture")
+gesture = "finger_heart"
+beat = 5.0
 
 [resource]
 resource_name = "Chapter 2 Round 2"
 script = ExtResource("1_level")
-gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3")])
-bpm = 30.0
+gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3"), SubResource("Gesture4")])
+beats = 6

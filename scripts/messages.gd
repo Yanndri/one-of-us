@@ -52,12 +52,6 @@ var messages: Dictionary = {
 		"reading_time": 4.0,
 		"wait_time": 4.0,
 	},
-	&"YourTurn": {
-		"text": "[wave amp=30 freq=5]Your turn![/wave]",
-		"speaker": &"Leader",
-		"reading_time": 1.2,
-		"wait_time": 2.0,
-	},
 	# Only one of these outcomes plays after the response.
 	&"Success": {
 		"text": "See? You've got this.",

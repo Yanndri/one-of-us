@@ -2,11 +2,22 @@
 
 [ext_resource type="Script" path="res://scripts/gesture_list.gd" id="1_list"]
 [ext_resource type="Script" path="res://scripts/gesture_info.gd" id="2_info"]
+[ext_resource type="Texture2D" uid="uid://cct0ni4t8oj0" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_a.svg" id="key_a"]
+[ext_resource type="Texture2D" uid="uid://dfccy13mt6gjd" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_s.svg" id="key_s"]
+[ext_resource type="Texture2D" uid="uid://c3tnqxjs224gl" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_d.svg" id="key_d"]
+[ext_resource type="Texture2D" uid="uid://b5q6iwqotnb2l" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_f.svg" id="key_f"]
+[ext_resource type="Texture2D" uid="uid://e2v8j1lo3ia7" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_g.svg" id="key_g"]
+[ext_resource type="Texture2D" uid="uid://br8ts03o0lfta" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_h.svg" id="key_h"]
+[ext_resource type="Texture2D" uid="uid://bwvfr1elpw5el" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_j.svg" id="key_j"]
+[ext_resource type="Texture2D" uid="uid://blr4cmjbwyrjx" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_k.svg" id="key_k"]
+[ext_resource type="Texture2D" uid="uid://c0yf50vfnwnjb" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_l.svg" id="key_l"]
+[ext_resource type="Texture2D" uid="uid://bnwuf4lemu3p4" path="res://assets/KenneyInputPrompts/Keyboard & Mouse/Vector/keyboard_semicolon.svg" id="key_semicolon"]
 
 [sub_resource type="Resource" id="Gesture_hands_up"]
 resource_name = "hands_up - Raise"
 script = ExtResource("2_info")
 action = &"hands_up"
+key_icon = ExtResource("key_a")
 label = "Raise"
 picture_time = 0.25
 
@@ -14,6 +25,7 @@ picture_time = 0.25
 resource_name = "peace"
 script = ExtResource("2_info")
 action = &"peace"
+key_icon = ExtResource("key_s")
 label = "Peace"
 picture_time = 0.34
 
@@ -21,6 +33,7 @@ picture_time = 0.34
 resource_name = "clap"
 script = ExtResource("2_info")
 action = &"clap"
+key_icon = ExtResource("key_d")
 label = "Clap"
 picture_time = 0.2
 
@@ -28,6 +41,7 @@ picture_time = 0.2
 resource_name = "rock"
 script = ExtResource("2_info")
 action = &"rock"
+key_icon = ExtResource("key_f")
 label = "Rock"
 picture_time = 0.3
 
@@ -35,6 +49,7 @@ picture_time = 0.3
 resource_name = "thumbs_up - Thumbs up"
 script = ExtResource("2_info")
 action = &"thumbs_up"
+key_icon = ExtResource("key_g")
 label = "Thumbs up"
 picture_time = 0.34
 
@@ -42,6 +57,7 @@ picture_time = 0.34
 resource_name = "finger_heart - Heart"
 script = ExtResource("2_info")
 action = &"finger_heart"
+key_icon = ExtResource("key_h")
 label = "Heart"
 picture_time = 0.34
 
@@ -49,6 +65,7 @@ picture_time = 0.34
 resource_name = "heart_hands - Big heart"
 script = ExtResource("2_info")
 action = &"heart_hands"
+key_icon = ExtResource("key_j")
 label = "Big heart"
 picture_time = 0.34
 
@@ -56,6 +73,7 @@ picture_time = 0.34
 resource_name = "ok - OK"
 script = ExtResource("2_info")
 action = &"ok"
+key_icon = ExtResource("key_k")
 label = "OK"
 picture_time = 0.34
 
@@ -63,6 +81,7 @@ picture_time = 0.34
 resource_name = "shaka - Shaka"
 script = ExtResource("2_info")
 action = &"shaka"
+key_icon = ExtResource("key_l")
 label = "Shaka"
 picture_time = 0.34
 
@@ -70,6 +89,7 @@ picture_time = 0.34
 resource_name = "crossed - Crossed"
 script = ExtResource("2_info")
 action = &"crossed"
+key_icon = ExtResource("key_semicolon")
 label = "Crossed"
 picture_time = 0.34
 

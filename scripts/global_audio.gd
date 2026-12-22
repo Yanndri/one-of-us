@@ -110,3 +110,20 @@ func playMusic(music: AudioStream, volume_db: float = -10.0) -> void:
 func playMistake() -> void:
 	# Pick one effect per mistake rather than playing both on top of each other.
 	playSound(MISTAKE_SOUNDS.pick_random())
+
+
+# How far into the song the speakers are, in seconds, or -1 when no music is playing.
+func musicPosition() -> float:
+	if _music_player == null or not _music_player.playing or _music_player.stream_paused:
+		return -1.0
+	return maxf(_music_player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency(), 0.0)
+
+
+# One beep of the countdown, so the count can follow the song's speed. last is the final, higher one.
+func playCountBeep(last: bool) -> void:
+	var beep := playSound(COUNTDOWN, false, -16.0)
+	# Where each beep starts inside the sound file, in seconds.
+	beep.play(2.66 if last else 0.04)
+	var fade := beep.create_tween()
+	fade.tween_property(beep, "volume_db", -60.0, 0.08).set_delay(0.3)
+	fade.tween_callback(beep.queue_free)

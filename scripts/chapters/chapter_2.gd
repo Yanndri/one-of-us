@@ -10,7 +10,8 @@ extends "res://scripts/chapters/chapter.gd"
 @export var odd_one_out_late_on_every_beat: bool = true
 # Only used when the option above is off.
 @export var odd_one_out_late_beats: Array[int] = [1, 3]
-@export_range(0.1, 1.0, 0.05) var odd_one_out_lateness: float = 0.5
+# How late they are, in beats.
+@export_range(0.1, 0.9, 0.05) var odd_one_out_lateness: float = 0.5
 # Seconds the "point at this guy" tutorial waits for a first click before the pressure starts anyway.
 @export_range(1.0, 60.0, 1.0) var point_tutorial_time: float = 20.0
 
@@ -56,7 +57,7 @@ func play_late_pose(animation: StringName) -> void:
 	Poses.play(odd_animation, &"default")
 	# They know they missed it: each mistake this round looks worse than the last.
 	votes.show_mistake_face(votes.odd_one_out)
-	await get_tree().create_timer(odd_one_out_lateness).timeout
+	await get_tree().create_timer(odd_one_out_lateness * rhythm.beat_seconds()).timeout
 	if rhythm.phase == &"response":
 		Poses.play(odd_animation, animation)
 

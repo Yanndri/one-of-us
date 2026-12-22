@@ -5,9 +5,8 @@ extends Resource
 # One editable entry in Level > Gestures.
 # The dropdown lists every gesture in gestures.tres, plus rest (a beat with no gesture).
 @export var gesture: String = "clap"
-@export_range(1.0, 60.0, 0.5) var tick_thickness: float = 4.0
-@export var randomize_position: bool = false
-@export_range(0.0, 100.0, 0.1, "suffix:%") var position_percent: float = 50.0
+# Which beat of the bar it falls on. 0 is the left edge, so start at 1 to give the player time.
+@export_range(0.0, 16.0, 0.5) var beat: float = 1.0
 
 
 func _validate_property(property: Dictionary) -> void:

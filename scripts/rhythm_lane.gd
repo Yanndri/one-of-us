@@ -1,17 +1,36 @@
 extends Control
 
-# Displays the round clock. Step positions stay fixed while the markers move.
-# This script shows results; RoundController is responsible for judging input.
+# The bar at the bottom. The marker moves along it, and each gesture sits on its beat with its key under it.
+# This script shows results; Rhythm is responsible for judging input.
+
+@export_group("Hit words")
+@export var perfect_text: String = "Perfect!"
+@export var good_text: String = "Good!"
+@export var wrong_text: String = "Oops!"
+@export var missed_text: String = "Missed!"
+@export var perfect_color: Color = Color("ffe066")
+@export var good_color: Color = Color("7dea9b")
+@export var mistake_color: Color = Color("ff7a70")
+@export_range(0.1, 2.0, 0.05) var word_time: float = 0.6
+# How far a word floats up, in pixels.
+@export_range(0.0, 60.0, 1.0) var word_rise: float = 16.0
+@export_group("Blocks")
+# The block behind a gesture, after the player's press.
+@export var correct_block_color: Color = Color(0.3, 0.85, 0.45)
+@export var mistake_block_color: Color = Color(1.0, 0.35, 0.3)
+# The Leader's picture of a gesture the player got wrong is faded to this.
+@export_range(0.0, 1.0, 0.05) var mistake_picture_alpha: float = 0.4
 
 @onready var leader_marker: Control = $LeaderMarker
 @onready var player_marker: Control = $PlayerMark
+@onready var beat_marks: Control = $BeatMarks
 @onready var step_plots: Control = $StepPlots
 @onready var player_plots: Control = $PlayerPlots
-@onready var background: Control = $Background
+# Visible samples in the editor; the marks in the game are copies of these designs.
+@onready var beat_template: Control = $BeatTemplate
 @onready var leader_step_template: Control = $LeaderStepTemplate
 @onready var player_step_template: Control = $PlayerStepTemplate
-
-# On-screen names for gestures whose internal name reads differently.
+@onready var word_template: RichTextLabel = $WordTemplate
 
 var leader_progress: float = 0.0
 var player_progress: float = 0.0
@@ -20,9 +39,8 @@ var player_pose_textures: Dictionary = {}
 
 
 func _ready() -> void:
-	# Visible samples in the editor; runtime marks duplicate these designs.
-	leader_step_template.hide()
-	player_step_template.hide()
+	for template in [beat_template, leader_step_template, player_step_template, word_template]:
+		template.hide()
 	resized.connect(_layout_marks)
 	player_marker.hide()
 	_layout_marks()
@@ -33,17 +51,39 @@ func show_leader(progress: float) -> void:
 	_layout_marks()
 
 
+func show_player(progress: float) -> void:
+	leader_marker.hide()
+	player_marker.show()
+	player_progress = clampf(progress, 0.0, 1.0)
+	_layout_marks()
+
+
 func reset_round() -> void:
 	# Reuse captured gesture images, but remove the previous attempt's marks.
-	for plots in [step_plots, player_plots]:
-		for step in plots.get_children():
-			plots.remove_child(step)
-			step.queue_free()
+	_clear(step_plots)
+	_clear(player_plots)
 	leader_progress = 0.0
 	player_progress = 0.0
 	leader_marker.show()
 	player_marker.hide()
 	_layout_marks()
+
+
+# A thin line on every beat of the bar.
+func show_beats(count: int) -> void:
+	_clear(beat_marks)
+	for beat in range(1, count):
+		var mark := beat_template.duplicate() as Control
+		mark.set_meta("progress", float(beat) / count)
+		beat_marks.add_child(mark)
+		mark.show()
+	_layout_marks()
+
+
+func _clear(plots: Control) -> void:
+	for step in plots.get_children():
+		plots.remove_child(step)
+		step.queue_free()
 
 
 func prepare_icons() -> void:
@@ -57,14 +97,7 @@ func refresh_player_icons() -> void:
 	player_pose_textures = await $EmoteCapture.capture_poses(get_node("../../Player"))
 
 
-func show_player(progress: float) -> void:
-	leader_marker.hide()
-	player_marker.show()
-	player_progress = clampf(progress, 0.0, 1.0)
-	_layout_marks()
-
-
-func plot_step(index: int, progress: float, action: StringName, tick_thickness: float = 4.0) -> void:
+func plot_step(index: int, progress: float, action: StringName, block_width: float) -> void:
 	# The template supplies the design; code only supplies timing and content.
 	if step_plots.has_node("Step%d" % index):
 		return
@@ -75,37 +108,67 @@ func plot_step(index: int, progress: float, action: StringName, tick_thickness: 
 	step.show()
 	step.get_node("Emote").texture = pose_textures.get(action)
 	var info := GestureList.get_list().find(action)
-	step.get_node("Action").text = (info.label if info != null else str(action).replace("_", " ")).to_upper()
-	# Per-gesture width comes from Level. Keep its center on the timing position.
-	var tick := step.get_node("Tick") as Control
-	var center_x := tick.position.x + tick.size.x * 0.5
-	tick.size.x = tick_thickness
-	tick.position.x = center_x - tick_thickness * 0.5
+	step.get_node("KeyRow/Key").texture = info.key_icon
+	step.get_node("KeyRow/Action").text = info.label
+	# The block is as wide as the timing window, centered on the beat.
+	var block := step.get_node("Block") as Control
+	block.size.x = block_width
+	block.position.x = -block_width * 0.5
 	_layout_marks()
+	_pop(step.get_node("Emote"))
 
 
+# result is perfect, good, wrong or missed.
 func show_result(index: int, result: String) -> void:
-	# Update the existing tick and label without moving their timing position.
-	var step := step_plots.get_node_or_null("Step%d" % index)
+	var step := step_plots.get_node_or_null("Step%d" % index) as Control
 	if step == null:
 		return
-	var color := Color(0.3, 0.85, 0.45) if result == "correct" else Color(1.0, 0.35, 0.3)
-	step.get_node("Tick").color = color
-	step.get_node("Action").modulate = color
-	step.get_node("Action").text = step.get_node("Action").text.trim_suffix(" ✓").trim_suffix(" ×")
-	step.get_node("Action").text += " ✓" if result == "correct" else " ×"
+	var correct := result == "perfect" or result == "good"
+	step.get_node("Block").color = correct_block_color if correct else mistake_block_color
+	# The player's own picture takes the Leader's place on a hit.
+	step.get_node("Emote").modulate.a = 0.0 if correct else mistake_picture_alpha
+	match result:
+		"perfect":
+			_show_word(step.position.x, perfect_text, perfect_color)
+		"good":
+			_show_word(step.position.x, good_text, good_color)
+		"wrong":
+			_show_word(step.position.x, wrong_text, mistake_color)
+		"missed":
+			_show_word(step.position.x, missed_text, mistake_color)
 
 
 func plot_player_step(progress: float, action: StringName) -> void:
 	# Copy the editable player design at the actual input timing.
 	var step := player_step_template.duplicate() as Control
-	step.name = "Gesture%d" % player_plots.get_child_count()
 	step.set_meta("progress", clampf(progress, 0.0, 1.0))
-	step.set_meta("action", action)
 	player_plots.add_child(step)
 	step.show()
 	step.get_node("Emote").texture = player_pose_textures.get(action)
 	_layout_marks()
+	_pop(step.get_node("Emote"))
+
+
+func _pop(thing: Control) -> void:
+	thing.pivot_offset = thing.size * 0.5
+	thing.scale = Vector2.ONE * 0.6
+	# Made by the thing itself, so clearing the bar mid-pop is safe.
+	thing.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(thing, "scale", Vector2.ONE, 0.2)
+
+
+func _show_word(x: float, text: String, color: Color) -> void:
+	# A word pops up over the beat, rises and fades.
+	var word := word_template.duplicate() as RichTextLabel
+	word.text = text
+	word.add_theme_color_override("default_color", color)
+	add_child(word)
+	word.show()
+	word.position.x = clampf(x - word.size.x * 0.5, 0.0, size.x - word.size.x)
+	_pop(word)
+	var tween := word.create_tween().set_parallel()
+	tween.tween_property(word, "position:y", word.position.y - word_rise, word_time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(word, "modulate:a", 0.0, word_time * 0.4).set_delay(word_time * 0.6)
+	tween.chain().tween_callback(word.queue_free)
 
 
 func travel_width() -> float:
@@ -117,14 +180,9 @@ func _layout_marks() -> void:
 	# Normalized progress (0 to 1) lets resizing keep notes and markers aligned.
 	if not is_node_ready():
 		return
-	var travel := maxf(size.x - leader_marker.size.x, 0.0)
+	var travel := travel_width()
 	leader_marker.position.x = travel * leader_progress
 	player_marker.position.x = travel * player_progress
-	for step in step_plots.get_children():
-		step.position.x = travel * float(step.get_meta("progress")) + leader_marker.size.x * 0.5
-	for step in player_plots.get_children():
-		# Match the moving marker's x position and the background's vertical center.
-		step.position = Vector2(
-			travel * float(step.get_meta("progress")) + leader_marker.size.x * 0.5,
-			background.position.y + background.size.y * 0.5
-		)
+	for plots in [beat_marks, step_plots, player_plots]:
+		for step in plots.get_children():
+			step.position.x = travel * float(step.get_meta("progress")) + leader_marker.size.x * 0.5

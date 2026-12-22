@@ -1,7 +1,7 @@
 extends Node
 
-# Plays and scores one round: leader demonstration -> preparation -> player/NPC response.
-# Each pass uses one clock; awaited dialogue separates the two passes.
+# Plays and scores one round: the Leader's turn, a short count-in, then everyone copies him.
+# All of it runs on the beat of the song that is playing, without stopping in between.
 # The chapters decide what a round means; this node only runs it and reports the result.
 
 const RhythmLevel = preload("res://scripts/rhythm_level.gd")
@@ -10,26 +10,35 @@ const RhythmLevel = preload("res://scripts/rhythm_level.gd")
 signal response_beat(index: int, action: StringName)
 # A beat was judged by a press, or missed. action is what was pressed (empty when missed).
 signal beat_judged(index: int, result: String, action: StringName)
+# The player landed a gesture together with the table. perfect is true when it was right on the beat.
+signal hit(perfect: bool)
 # The player's turn has just started.
 signal response_started
 # The response is over. failed is true if any beat was wrong or missed.
 signal round_finished(failed: bool)
 
-# Draw each tick exactly as wide as its real timing window, so what players see is what counts.
-# Turn off to use each gesture's Tick Thickness instead.
-@export var ticks_match_timing_window: bool = true
-# The "3, 2, 1, beep" before each turn. Go Time is where the final beep falls in the sound,
-# so the player's turn starts right on it. Nudge it if the beep feels early or late.
+@export_group("Beat")
+# Beats of music before the Leader starts.
+@export_range(1, 8, 1) var beats_before_leader: int = 1
+# The "3, 2, 1" between the Leader's turn and the player's, in beats of the song.
+@export_range(1, 8, 1) var count_in_beats: int = 3
 @export var play_countdown: bool = true
-@export_range(0.0, 5.0, 0.05) var countdown_go_time: float = 3.0
+# Follows the music that is playing. Off: only counts time (used by the automatic tests).
+@export var follow_music: bool = true
 
-@export_group("Random rounds")
-# Used by every chapter's empty level slots.
-# Random gestures land in this part of the timeline, so the first half is for getting ready.
-@export_range(0.0, 1.0, 0.05) var random_position_min: float = 0.55
-@export_range(0.0, 1.0, 0.05) var random_position_max: float = 0.95
-# Smallest gap between two gestures in one round, as a share of the timeline.
-@export_range(0.05, 0.5, 0.05) var random_min_gap: float = 0.2
+@export_group("Hits")
+# A press this close to the beat, in seconds, is Perfect. Anything else inside the timing window is Good.
+@export_range(0.01, 0.2, 0.01) var perfect_window: float = 0.07
+
+@export_group("New gestures")
+# Shows a card with the key before a round that has a gesture the player hasn't used yet.
+@export var teach_new_gestures: bool = true
+
+@export_group("Bar")
+# The bar only shows during a round. After the round ends it stays this many seconds
+# so the last Perfect or Good can be seen, then hides until the next round.
+@export_range(0.0, 3.0, 0.1) var hide_bar_delay: float = 1.0
+
 # Easy mode (a toggle in Settings): fewer gestures per round and a wider timing window.
 @export_group("Easy mode")
 @export_range(1, 4, 1) var easy_max_gestures: int = 2
@@ -40,31 +49,42 @@ signal round_finished(failed: bool)
 
 # Copy the level settings at startup so the round uses one consistent setup.
 var pattern: Array[StringName] = []
+# When each gesture falls, as a share of the bar (0 to 1).
 var gesture_positions: Array[float] = []
-var gesture_tick_widths: Array[float] = []
-var pass_duration: float = 0.0
-var bpm: float = 60.0
-var start_delay: float = 2.0
+# How many beats the bar lasts.
+var beats: int = 4
 var input_window: float = 0.15
+# The speed of the song this round plays to, and how long the bar lasts at that speed.
+var bpm: float = 100.0
+var pass_duration: float = 1.0
 
+# Seconds since the current turn began. Below 0 while waiting for it to begin.
 var elapsed: float = 0.0
 var current_beat: int = -1
 # For each beat, its number in the full level before easy mode removed any (the same number when nothing was removed).
 var original_indices: Array[int] = []
-# leader, preparation, response, finished; the chapters also set pressure, chapter_end and game_over.
+# leader, new_gesture, preparation, response, finished; the chapters also set pressure, chapter_end and game_over.
 var phase: StringName = &"leader"
 # One result per beat: pending, correct, wrong, or missed.
 var results: Array[String] = []
-var extra_inputs: int = 0
+
+# The song's clock in beats, and the beat the current turn starts on.
+var _song_clock: float = 0.0
+var _turn_start: float = 0.0
+var _last_count: int = 0
+# Gestures the player has already been shown.
+var _known_gestures: Array[StringName] = []
+# Goes up on every restart, so an older one that is still waiting knows to stop.
+var _restarts: int = 0
 
 
 func _ready() -> void:
-	# The clock stays stopped until RoundController finishes the intro.
+	# The clock stays stopped until the first restart.
 	set_process(false)
 
 
 func load_level(new_level: RhythmLevel) -> bool:
-	# Copy a level's settings so the round uses one consistent setup until the next chapter.
+	# Copy a level's settings so the round uses one consistent setup until the next one.
 	if new_level == null or new_level.gestures.is_empty():
 		push_warning("Rhythm level needs at least one gesture.")
 		return false
@@ -72,59 +92,26 @@ func load_level(new_level: RhythmLevel) -> bool:
 	if steps.is_empty():
 		push_warning("Each level gesture needs a RhythmGesture resource.")
 		return false
-	pattern.clear()
-	gesture_positions.clear()
-	gesture_tick_widths.clear()
 	for step in steps:
-		var action: StringName = step.gesture
-		if action != &"rest" and action not in GestureList.get_list().actions():
-			push_warning("Unknown level gesture: " + str(action))
+		if step.gesture != &"rest" and step.gesture not in GestureList.get_list().actions():
+			push_warning("Unknown level gesture: " + str(step.gesture))
 			return false
-		pattern.append(action)
-		gesture_positions.append(step.progress)
-		gesture_tick_widths.append(step.tick_thickness)
-	bpm = new_level.bpm
-	start_delay = new_level.start_delay
 	input_window = new_level.input_window
-	pass_duration = pattern.size() * 60.0 / bpm
-	_trim_for_easy_mode()
-	# Scoring always has exactly one result per configured beat.
-	results.resize(pattern.size())
-	results.fill("pending")
+	_set_round(steps, new_level.beats)
 	return true
 
 
-func load_random_round(count: int) -> void:
-	# New random gestures and positions, all after random_position_min so the player can prepare.
-	var previous_pattern := pattern.duplicate()
-	var previous_positions := gesture_positions.duplicate()
-	var choices := GestureList.get_list().random_actions()
-	choices.shuffle()
-	if count == 1 and previous_pattern.size() == 1:
-		# A one-gesture round always changes gesture from the round before.
-		choices.erase(previous_pattern[0])
-	pattern.clear()
-	gesture_positions.clear()
-	gesture_tick_widths.clear()
-	var earliest := random_position_min
-	for index in count:
-		pattern.append(choices[index % choices.size()])
-		# Leave room for the gestures still to come.
-		var latest := random_position_max - random_min_gap * (count - 1 - index)
-		var position := randf_range(earliest, latest)
-		if count == 1 and previous_positions.size() == 1:
-			# Move a single gesture to a clearly different spot on the timeline.
-			for attempt in 10:
-				if absf(position - previous_positions[0]) >= random_min_gap * 0.5:
-					break
-				position = randf_range(earliest, latest)
-		gesture_positions.append(position)
-		gesture_tick_widths.append(24.0)
-		earliest = position + random_min_gap
-	pass_duration = pattern.size() * 60.0 / bpm
-	_trim_for_easy_mode()
-	results.resize(pattern.size())
-	results.fill("pending")
+func load_random_round(count: int, choices: Array[StringName]) -> void:
+	# Random gestures from choices, on random beats.
+	var total := maxi(4, count * 2)
+	var free_beats := range(1, total)
+	free_beats.shuffle()
+	var chosen := free_beats.slice(0, count)
+	chosen.sort()
+	var steps: Array[Dictionary] = []
+	for beat in chosen:
+		steps.append({"gesture": choices.pick_random(), "beat": float(beat)})
+	_set_round(steps, total)
 
 
 func load_round(levels: Array[RhythmLevel], random_sizes: Array[int], index: int) -> bool:
@@ -132,115 +119,182 @@ func load_round(levels: Array[RhythmLevel], random_sizes: Array[int], index: int
 	if index < levels.size() and levels[index] != null:
 		if load_level(levels[index]):
 			return true
-	# A random round keeps the tempo, start delay and input window of the round before it.
-	# A chapter's first round borrows them from the chapter's first hand-made round, if there is one.
-	if index == 0:
-		for chapter_level in levels:
-			if chapter_level != null:
-				bpm = chapter_level.bpm
-				start_delay = chapter_level.start_delay
-				input_window = chapter_level.input_window
-				break
-	var count := random_sizes[index] if index < random_sizes.size() else 1
-	load_random_round(count)
+	# Random rounds only use the gestures of the chapter's hand-made rounds.
+	var choices: Array[StringName] = []
+	for level in levels:
+		if level == null:
+			continue
+		for entry in level.gestures:
+			if entry != null and entry.gesture != "rest" and StringName(entry.gesture) not in choices:
+				choices.append(StringName(entry.gesture))
+	if choices.is_empty():
+		choices = GestureList.get_list().random_actions()
+	load_random_round(random_sizes[index] if index < random_sizes.size() else 1, choices)
 	return true
 
 
+func _set_round(steps: Array[Dictionary], total_beats: int) -> void:
+	beats = total_beats
+	pattern.clear()
+	gesture_positions.clear()
+	for step in steps:
+		pattern.append(step.gesture)
+		gesture_positions.append(clampf(step.beat / beats, 0.0, 1.0))
+	_trim_for_easy_mode()
+	# Scoring always has exactly one result per gesture.
+	results.resize(pattern.size())
+	results.fill("pending")
+
+
+func beat_seconds() -> float:
+	return 60.0 / bpm
+
+
+# Where the song is, in beats, or -1 when there is no music to follow.
+func _song_beat() -> float:
+	if not follow_music or not is_equal_approx(Engine.time_scale, 1.0):
+		return -1.0
+	var position := GlobalAudio.musicPosition()
+	if position < 0.0:
+		return -1.0
+	return maxf(position - controller.song_first_beat(), 0.0) / beat_seconds()
+
+
+func _run_clock(delta: float) -> void:
+	var step := delta / beat_seconds()
+	_song_clock += step
+	var song := _song_beat()
+	if song > 0.0:
+		# Drift gently onto the song's beat, so a hitch or the song looping never makes a jump.
+		var error := wrapf(song - _song_clock, -0.5, 0.5)
+		_song_clock += clampf(error * 0.1, -step * 0.1, step * 0.1)
+	elapsed = (_song_clock - _turn_start) * beat_seconds()
+
+
 func _process(delta: float) -> void:
-	# Transition dialogue runs once in _start_response(), outside this frame loop.
-	if phase != &"leader" and phase != &"response":
+	_run_clock(delta)
+	match phase:
+		&"leader":
+			_process_leader()
+		&"preparation":
+			_process_count_in()
+		&"response":
+			_process_response()
+
+
+func _process_leader() -> void:
+	if elapsed < 0.0:
 		return
-	var player = controller.player
 	var lane = controller.lane
-	elapsed += delta
-	if phase == &"leader":
-		var sequence_time := elapsed - start_delay
-		if sequence_time < 0.0:
-			return
-		lane.show_leader(sequence_time / pass_duration)
-		# Trigger each gesture when the marker reaches its configured percentage.
-		while current_beat + 1 < pattern.size() and sequence_time >= gesture_positions[current_beat + 1] * pass_duration:
-			current_beat += 1
-			var action: StringName = pattern[current_beat]
-			lane.plot_step(current_beat, gesture_positions[current_beat], action, _tick_width(current_beat))
-			controller.play_pose(&"default" if action == &"rest" else action)
-		# A gesture at 100% still needs time to be demonstrated after the marker stops.
-		var last_animation: Animation = controller.leader_animation.get_animation("default" if pattern.back() == &"rest" else String(pattern.back()))
-		var last_pose_duration := 0.0 if pattern.back() == &"rest" else last_animation.length
-		var leader_end := maxf(pass_duration, gesture_positions.back() * pass_duration + last_pose_duration)
-		if sequence_time < leader_end:
-			return
-		controller.play_pose(&"default")
-		player.perform_rhythm_action(&"rest")
-		phase = &"preparation"
-		set_process(false)
-		_start_response()
-		return
-
-	# Start a fresh clock after the awaited dialogue, independent of its duration.
-	var response_time := elapsed
-	lane.show_player(response_time / pass_duration)
-	for index in pattern.size():
-		# Judge unanswered beats only after their entire input window has closed.
-		var due_time := gesture_positions[index] * pass_duration
-		if response_time > due_time + _timing_window(index) and results[index] == "pending":
-			results[index] = "correct" if pattern[index] == &"rest" else "missed"
-			lane.show_result(index, results[index])
-			player.show_gesture_feedback(results[index] == "correct")
-			# Sound only for an unanswered beat after its input window closes.
-			if results[index] == "missed":
-				GlobalAudio.playMistake()
-				beat_judged.emit(index, results[index], &"")
-
-	# Followers use the same positions as the leader, including the lane endpoints.
-	while current_beat + 1 < pattern.size() and response_time >= gesture_positions[current_beat + 1] * pass_duration:
+	lane.show_leader(elapsed / pass_duration)
+	while current_beat + 1 < pattern.size() and elapsed >= gesture_positions[current_beat + 1] * pass_duration:
 		current_beat += 1
 		var action: StringName = pattern[current_beat]
-		play_followers_pose(&"default" if action == &"rest" else action)
-		response_beat.emit(current_beat, action)
 		if action == &"rest":
-			player.perform_rhythm_action(&"rest")
-
-	# Keep the final late-input window open even for a note placed at 100%.
-	var response_end := maxf(pass_duration, gesture_positions.back() * pass_duration + _timing_window(pattern.size() - 1))
-	if response_time > response_end:
-		# Stop scoring, restore the normal face, then show the NPC reaction.
-		phase = &"finished"
-		controller.votes.update_vote_icons()
-		player.rhythm_input_enabled = false
-		controller.dialogue.skip_enabled = true
-		player.free_gesturing_enabled = true
-		player.perform_rhythm_action(&"rest")
-		player.reset_gesture_feedback()
-		play_followers_pose(&"default")
-		set_process(false)
-		round_finished.emit(extra_inputs > 0 or results.has("wrong") or results.has("missed"))
+			controller.play_pose(&"default")
+			continue
+		lane.plot_step(current_beat, gesture_positions[current_beat], action, _block_width(current_beat))
+		controller.play_pose(action)
+	_settle_poses()
+	if elapsed < pass_duration:
 		return
+	# Straight into the count-in, still on the beat.
+	controller.play_pose(&"default")
+	phase = &"preparation"
+	_turn_start += beats + count_in_beats
+	_last_count = count_in_beats + 1
+
+
+func _process_count_in() -> void:
+	if elapsed >= 0.0:
+		_start_response()
+		return
+	var count := ceili(-elapsed / beat_seconds())
+	if count < _last_count:
+		_last_count = count
+		controller.round_words.show_count(count)
+		if play_countdown:
+			GlobalAudio.playCountBeep(false)
 
 
 func _start_response() -> void:
 	var player = controller.player
-	var dialogue = controller.dialogue
 	if play_countdown:
-		# The countdown sets the timing: the turn starts on its final beep.
-		GlobalAudio.playSound(GlobalAudio.COUNTDOWN, false, -16.0)
-		dialogue.play_line(&"YourTurn")
-		await get_tree().create_timer(countdown_go_time).timeout
-	else:
-		# The message's wait_time controls preparation before the response starts.
-		await dialogue.play_line(&"YourTurn")
-	# No scoring or marker movement until all the waits have finished.
-	elapsed = 0.0
+		GlobalAudio.playCountBeep(true)
+	controller.round_words.clear()
 	current_beat = -1
 	phase = &"response"
 	controller.votes.update_vote_icons()
 	player.rhythm_input_enabled = true
-	dialogue.skip_enabled = false
+	controller.dialogue.skip_enabled = false
+	# A button left with keyboard focus would swallow some keys.
+	get_viewport().gui_release_focus()
 	player.reset_gesture_feedback()
 	play_followers_pose(&"default")
 	controller.lane.show_player(0.0)
-	set_process(true)
 	response_started.emit()
+
+
+func _process_response() -> void:
+	var player = controller.player
+	var lane = controller.lane
+	lane.show_player(elapsed / pass_duration)
+	for index in pattern.size():
+		# Judge unanswered beats only after their entire input window has closed.
+		if results[index] != "pending" or elapsed <= gesture_positions[index] * pass_duration + _timing_window(index):
+			continue
+		results[index] = "correct" if pattern[index] == &"rest" else "missed"
+		if results[index] == "missed":
+			lane.show_result(index, "missed")
+			player.show_gesture_feedback(false)
+			GlobalAudio.playMistake()
+			beat_judged.emit(index, results[index], &"")
+
+	# Followers use the same positions as the leader.
+	while current_beat + 1 < pattern.size() and elapsed >= gesture_positions[current_beat + 1] * pass_duration:
+		current_beat += 1
+		var action: StringName = pattern[current_beat]
+		play_followers_pose(&"default" if action == &"rest" else action)
+		response_beat.emit(current_beat, action)
+	_settle_poses()
+
+	# Keep the final late-input window open even for a gesture at the very end of the bar.
+	if elapsed <= maxf(pass_duration, gesture_positions.back() * pass_duration + _timing_window(pattern.size() - 1)):
+		return
+	# Stop scoring, restore the normal face, then show the NPC reaction.
+	phase = &"finished"
+	set_process(false)
+	controller.votes.update_vote_icons()
+	player.rhythm_input_enabled = false
+	controller.dialogue.skip_enabled = true
+	player.free_gesturing_enabled = true
+	player.perform_rhythm_action(&"rest")
+	player.reset_gesture_feedback()
+	play_followers_pose(&"default")
+	round_finished.emit(results.has("wrong") or results.has("missed"))
+	_hide_bar_later()
+
+
+func _hide_bar_later() -> void:
+	var this_restart := _restarts
+	if hide_bar_delay > 0.0:
+		await get_tree().create_timer(hide_bar_delay).timeout
+	# A new round started meanwhile: leave the bar showing.
+	if this_restart == _restarts and phase != &"leader":
+		controller.lane.visible = false
+
+
+func _settle_poses() -> void:
+	# A finished gesture holds its last frame, so put everyone back to rest once it's done.
+	var votes = controller.votes
+	var gestures := GestureList.get_list().actions()
+	for animation in [controller.leader_animation, controller.player.animation_player] + votes.npc_animations + votes.friend_animations:
+		if animation.is_playing() or StringName(animation.assigned_animation) not in gestures:
+			continue
+		if animation == controller.player.animation_player:
+			controller.player.perform_rhythm_action(&"rest")
+		else:
+			Poses.play(animation, &"default")
 
 
 func _trim_for_easy_mode() -> void:
@@ -256,27 +310,22 @@ func _trim_for_easy_mode() -> void:
 		keep.append(roundi(float(i) * (pattern.size() - 1) / maxf(easy_max_gestures - 1, 1)))
 	var new_pattern: Array[StringName] = []
 	var new_positions: Array[float] = []
-	var new_widths: Array[float] = []
 	for index in keep:
 		new_pattern.append(pattern[index])
 		new_positions.append(gesture_positions[index])
-		new_widths.append(gesture_tick_widths[index])
 	pattern.assign(new_pattern)
 	original_indices.assign(keep)
 	gesture_positions.assign(new_positions)
-	gesture_tick_widths.assign(new_widths)
 
 
-func _tick_width(index: int) -> float:
-	if not ticks_match_timing_window:
-		return gesture_tick_widths[index]
-	# The window runs from early to late, so it spans twice the timing window on the lane.
+func _block_width(index: int) -> float:
+	# Each block on the bar is exactly as wide as its timing window, so what players see is what counts.
 	return maxf(2.0 * _timing_window(index) / pass_duration * controller.lane.travel_width(), 2.0)
 
 
 func _timing_window(index: int) -> float:
-	# Keep timing windows separate when custom positions are close together.
-	var window := minf(input_window * (easy_timing_scale if GlobalAudio.easy_mode else 1.0), (60.0 / bpm) * 0.45)
+	# Keep timing windows separate when gestures are close together.
+	var window := minf(input_window * (easy_timing_scale if GlobalAudio.easy_mode else 1.0), beat_seconds() * 0.45)
 	if index > 0:
 		window = minf(window, (gesture_positions[index] - gesture_positions[index - 1]) * pass_duration * 0.45)
 	if index + 1 < pattern.size():
@@ -285,44 +334,45 @@ func _timing_window(index: int) -> float:
 
 
 func on_rhythm_action(action: StringName) -> void:
-	# Match the press to the nearest plotted step, then check timing and action.
+	# Match the press to the nearest gesture on the bar, then check timing and action.
 	if phase != &"response":
 		return
-	var response_time := elapsed
-	# Only accepted gestures emit this signal; show even wrong or offbeat actions.
-	controller.lane.plot_player_step(response_time / pass_duration, action)
-	# Find the nearest configured position instead of assuming evenly spaced beats.
+	var lane = controller.lane
+	# Show every press, even a wrong or offbeat one.
+	lane.plot_player_step(elapsed / pass_duration, action)
 	var beat := 0
 	for index in range(1, pattern.size()):
-		if absf(response_time - gesture_positions[index] * pass_duration) < absf(response_time - gesture_positions[beat] * pass_duration):
+		if absf(elapsed - gesture_positions[index] * pass_duration) < absf(elapsed - gesture_positions[beat] * pass_duration):
 			beat = index
-	var offset := response_time - gesture_positions[beat] * pass_duration
-	if absf(offset) > _timing_window(beat):
-		# Presses outside every timing window are ignored; only the windows are judged.
-		return
-	if results[beat] == "correct":
-		# A beat that already landed stays correct, whatever is pressed after it.
+	var offset := elapsed - gesture_positions[beat] * pass_duration
+	# Presses outside every timing window are ignored, and the first press inside one decides it.
+	if absf(offset) > _timing_window(beat) or results[beat] != "pending":
 		return
 	if action == pattern[beat]:
-		# A wrong press can still be fixed by a correct one inside the same window.
 		results[beat] = "correct"
-		# Reward a matching gesture inside the beat's timing window.
+		var perfect := absf(offset) <= perfect_window
 		GlobalAudio.playSound(GlobalAudio.CORRECT_BEAT)
+		lane.show_result(beat, "perfect" if perfect else "good")
+		hit.emit(perfect)
 	else:
 		results[beat] = "wrong"
-	controller.lane.show_result(beat, results[beat])
+		GlobalAudio.playMistake()
+		lane.show_result(beat, "wrong")
 	controller.player.show_gesture_feedback(results[beat] == "correct")
 	beat_judged.emit(beat, results[beat], action)
 
 
 func restart() -> void:
-	# Keep this level's resolved pattern/positions so retrying practices the same moves.
+	# Keep this level's pattern so retrying practices the same moves.
 	# Clear attempt state; keep the accumulated NPC pointing and first-defense flag.
 	var player = controller.player
+	_restarts += 1
+	var this_restart := _restarts
+	set_process(false)
 	controller.dialogue.stop_talking()
+	controller.round_words.clear()
 	elapsed = 0.0
 	current_beat = -1
-	extra_inputs = 0
 	results.fill("pending")
 	controller.votes.pointing_npc_animation = null
 	controller.votes.reacted_this_attempt = false
@@ -333,14 +383,48 @@ func restart() -> void:
 	player.reset_gesture_feedback()
 	controller.votes.end_mistake_faces()
 	controller.play_pose(&"default")
-	play_followers_pose(&"default")
-	for selection in get_tree().get_nodes_in_group(&"character_selection"):
-		if selection.get_viewport() == get_viewport():
-			selection.set_selected(false)
-	controller.lane.reset_round()
 	phase = &"leader"
+	play_followers_pose(&"default")
+	controller.votes.clear_selections()
+	controller.lane.reset_round()
 	controller.votes.update_vote_icons()
+	await _teach_new_gestures()
+	if this_restart == _restarts:
+		_start_leader()
+
+
+func _start_leader() -> void:
+	phase = &"leader"
+	bpm = controller.song_bpm()
+	pass_duration = beats * beat_seconds()
+	controller.lane.show_beats(beats)
+	controller.lane.visible = true
+	# Begin on one of the song's own beats.
+	var song := _song_beat()
+	_song_clock = fposmod(song, 1.0) if song >= 0.0 else 0.0
+	_turn_start = ceilf(_song_clock) + beats_before_leader
+	elapsed = (_song_clock - _turn_start) * beat_seconds()
+	controller.round_words.show_watch()
 	set_process(true)
+
+
+func _teach_new_gestures() -> void:
+	# The card shows each new gesture with its key and waits until the player has tried it.
+	var new_gestures: Array[StringName] = []
+	for action in pattern:
+		if action != &"rest" and action not in _known_gestures:
+			new_gestures.append(action)
+			_known_gestures.append(action)
+	if new_gestures.is_empty() or not teach_new_gestures:
+		return
+	phase = &"new_gesture"
+	var player = controller.player
+	player.free_gesturing_enabled = true
+	await controller.new_gestures.show_gestures(new_gestures, controller.lane.pose_textures)
+	player.free_gesturing_enabled = false
+	player.perform_rhythm_action(&"rest")
+	controller.votes.clear_selections()
+	controller.play_pose(&"default")
 
 
 func play_followers_pose(animation: StringName) -> void:

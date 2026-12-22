@@ -1,6 +1,6 @@
 extends Control
 
-# The start menu on the table. The player waves once each time START is hovered.
+# The start menu on the table. The player does a pose once each time a button is hovered.
 # RoundController waits for start_pressed, then hides the menu and starts the game.
 
 signal start_pressed
@@ -30,9 +30,20 @@ signal look_changed(colour: Color, shape: StringName)
 @export_range(4, 24, 1) var rainbow_height: int = 16
 # Light colours get this outline instead of white on the YOU button, so it stays readable.
 @export var dark_outline: Color = Color("2f3a5a")
-@export var shapes: Array[StringName] = [&"circle", &"square", &"squircle"]
+@export var shapes: Array[StringName] = [&"circle", &"square", &"squircle", &"hexagon", &"heart", &"egg", &"star", &"triangle"]
 
-# The character who waves when START is hovered (the player, alone at the table on the menu).
+@export_group("Hover poses")
+# The pose the player does when each button is hovered. Any pose name from the body's AnimationPlayer works.
+@export var start_hover_pose: StringName = &"wave"
+@export var you_hover_pose: StringName = &"peace"
+@export var settings_hover_pose: StringName = &"thumbs_up"
+@export var credits_hover_pose: StringName = &"heart_hands"
+@export var back_hover_pose: StringName = &"wave"
+@export var arrow_hover_pose: StringName = &"ok"
+@export var easy_hover_pose: StringName = &"shaka"
+@export_group("")
+
+# The character who does the hover poses (the player, alone at the table on the menu).
 @export var waver_animation_path: NodePath = ^"../../../Player/AnimationPlayer"
 # The character the YOU panel restyles.
 @export var player_path: NodePath = ^"../../../Player"
@@ -50,7 +61,10 @@ signal look_changed(colour: Color, shape: StringName)
 @onready var you_back_button: Button = $YouPanel/BACK
 @onready var waver_animation: AnimationPlayer = get_node_or_null(waver_animation_path)
 
-var _waving: bool = false
+# Which button the current hover pose is for, so staying on it doesn't repeat the pose.
+var _posing_for: Control = null
+# Goes up with every new hover pose, so an older one that finishes doesn't reset the newer one.
+var _pose_count: int = 0
 var shape_index: int = 0
 
 
@@ -60,8 +74,16 @@ func _ready() -> void:
 	settings_panel.hide()
 	credits_panel.hide()
 	you_panel.hide()
-	start_button.mouse_entered.connect(_wave_once)
-	start_button.focus_entered.connect(_wave_once)
+	for pair in [[start_button, start_hover_pose], [you_button, you_hover_pose],
+			[settings_button, settings_hover_pose], [credits_button, credits_hover_pose],
+			[settings_back_button, back_hover_pose], [credits_back_button, back_hover_pose],
+			[you_back_button, back_hover_pose], [%ShapePrev, arrow_hover_pose],
+			[%ShapeNext, arrow_hover_pose], [%EasyToggle, easy_hover_pose]]:
+		var button: Control = pair[0]
+		var pose: StringName = pair[1]
+		button.mouse_entered.connect(_pose_once.bind(button, pose))
+		button.focus_entered.connect(_pose_once.bind(button, pose))
+		button.mouse_exited.connect(_end_hover.bind(button))
 	start_button.pressed.connect(func() -> void:
 		hide()
 		start_pressed.emit()
@@ -260,12 +282,23 @@ func _paint_colour_slider() -> void:
 	slider.add_theme_stylebox_override(&"grabber_area_highlight", StyleBoxEmpty.new())
 
 
-func _wave_once() -> void:
-	# Staying on the button doesn't repeat the wave, and a wave never restarts while playing.
-	if waver_animation == null or _waving or not visible:
+func _pose_once(button: Control, pose: StringName) -> void:
+	# Staying on the same button doesn't repeat its pose. Moving to another button switches straight to its pose.
+	if waver_animation == null or not visible or button == _posing_for:
 		return
-	_waving = true
-	Poses.play(waver_animation, &"wave")
+	if not waver_animation.has_animation(pose):
+		push_warning("Main menu: no pose called '%s' for %s." % [pose, button.name])
+		return
+	_posing_for = button
+	_pose_count += 1
+	var this_pose := _pose_count
+	Poses.play(waver_animation, pose)
 	await waver_animation.animation_finished
-	Poses.play(waver_animation, &"default")
-	_waving = false
+	if this_pose == _pose_count:
+		Poses.play(waver_animation, &"default")
+
+
+func _end_hover(button: Control) -> void:
+	# Leaving the button lets it pose again next time it is hovered.
+	if _posing_for == button:
+		_posing_for = null

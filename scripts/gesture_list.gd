@@ -8,9 +8,7 @@ extends Resource
 # To add a gesture:
 # 1. Project Settings > Input Map: add an action with the gesture's name and give it a key.
 # 2. body_template.tscn > AnimationPlayer: add an animation with the same name.
-# 3. gestures.tres: add an entry to Gestures with that name.
-# 4. Main.tscn > Control/Keyboard (left) or Control/KeyboardRight: copy a key row for the
-#    legend, and add the name to that list's Row Actions.
+# 3. gestures.tres: add an entry to Gestures with that name, its word and its key's picture.
 #
 # New hand shapes: put hand_<name>.png in assets/hands/blue, purple and yellow, add <name> to
 # hand_pose in face_sprites.gd, then key FaceSprites > Hand Pose in the animation.

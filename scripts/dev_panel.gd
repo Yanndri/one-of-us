@@ -78,6 +78,7 @@ func _ready() -> void:
 		_plan = _pending_plan
 		_pending_plan = ""
 		Engine.time_scale = fast_forward_speed
+		rhythm.teach_new_gestures = false
 
 
 func _input(event: InputEvent) -> void:
@@ -116,6 +117,7 @@ func _set_plan(plan: String) -> void:
 
 func _finish() -> void:
 	_plan = ""
+	rhythm.teach_new_gestures = true
 	Engine.time_scale = speed_slider.value
 
 
@@ -152,7 +154,8 @@ func _press_start(delta: float) -> void:
 	# Keep pressing START until the game has begun: the menu ignores it while it's still loading.
 	if _started:
 		return
-	if lane.visible:
+	# The music button hides once the game has really begun.
+	if not round_controller.music_button.visible:
 		_started = true
 		return
 	_start_wait += delta

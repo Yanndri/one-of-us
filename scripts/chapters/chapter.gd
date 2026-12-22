@@ -5,7 +5,8 @@ extends Node
 
 const RhythmLevel = preload("res://scripts/rhythm_level.gd")
 
-# Hand-made rounds, in order. Edit these .tres files to set gestures and positions yourself.
+# Hand-made rounds, in order. Edit these .tres files to set gestures and beats yourself.
+# Keep a chapter to about four different gestures, so there is less to remember.
 # Clear a slot (or make the list shorter) to let that round pick random gestures instead.
 @export var levels: Array[RhythmLevel] = []
 # Gestures per random round, used only for empty slots above.

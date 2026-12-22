@@ -37,6 +37,8 @@ extends Node
 # from the last). It stays until the round ends. (The player has the same list on the Player node.)
 @export var mistake_faces: Array[StringName] = [&"dizzy", &"panicked", &"scared"]
 @export var softened_accuser_faces: Array[StringName] = [&"guilty", &"sighing"]
+# Friend's face while their hand is up voting. Friend is kind, so they never look smug about it.
+@export var friend_accuser_faces: Array[StringName] = [&"guilty", &"sighing"]
 @export_group("")
 
 @export_group("Odd one out faces")
@@ -180,7 +182,7 @@ func update_vote_icons() -> void:
 	# The player's votes are the NPCs pointing at them; the odd one out's are their remembered votes.
 	# Votes hide while everyone is gesturing, and on anyone nobody is pointing at right now.
 	var phase: StringName = controller.rhythm.phase
-	var gesturing := phase == &"leader" or phase == &"preparation" or phase == &"response"
+	var gesturing := phase in [&"leader", &"new_gesture", &"preparation", &"response"]
 	for character in seats:
 		var icons: Node = character.get_node_or_null("VoteIcons")
 		if icons == null:
@@ -493,7 +495,10 @@ func _process(_delta: float) -> void:
 		var accusing: bool = pointing.visible and character.visible and not singled_out_now
 		if accusing and not _accuser_faces.has(faces) and not accuser_faces.is_empty():
 			var softened: bool = group_softened or faces.is_ally
-			var face := _least_used_accuser_face(softened_accuser_faces if softened and not softened_accuser_faces.is_empty() else accuser_faces)
+			var face_list: Array[StringName] = softened_accuser_faces if softened and not softened_accuser_faces.is_empty() else accuser_faces
+			if character == friend and not friend_accuser_faces.is_empty():
+				face_list = friend_accuser_faces
+			var face := _least_used_accuser_face(face_list)
 			_accuser_faces[faces] = [faces.default_face_expression, face]
 			faces.set_default_face_expression(face)
 		elif not accusing and _accuser_faces.has(faces):
