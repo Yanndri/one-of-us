@@ -7,7 +7,9 @@ extends CharacterBody2D
 @export_enum("together", "one_of_us", "alone", "bystander") var ending: String = "together"
 @export_enum("circle", "square", "squircle", "hexagon", "heart", "egg", "star", "triangle") var shape: String = "circle"
 @export var colour: Color = Color(0.451, 0.561, 0.914)
+# Their face once you have found the ending, and while you have not.
 @export var face: StringName = &"content"
+@export var locked_face: StringName = &"bored"
 # The move they do when you point at them, and what they wear (empty for nothing).
 @export var pose: StringName = &"heart_hands"
 @export var wears: StringName = &""
@@ -34,7 +36,7 @@ func refresh() -> void:
 	is_found = ending in GlobalAudio.endings_found
 	unknown.visible = not is_found
 	faces.grey = 0.0 if is_found else 1.0
-	faces.set_default_face_expression(face if is_found else &"bored")
+	faces.set_default_face_expression(face if is_found else locked_face)
 	accessory.wear(wears if is_found else &"")
 	$AnimationPlayer.play(&"default")
 

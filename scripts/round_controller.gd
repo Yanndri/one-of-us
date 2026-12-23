@@ -174,7 +174,8 @@ func _play_song() -> void:
 	GlobalAudio.playMusic(songs[song_index], music_volume_db)
 	# get_node, not .label: this can run before the button itself is ready.
 	var label: RichTextLabel = music_button.get_node("RichTextLabel")
-	label.text = "Music: " + song_names[song_index]
+	# ADELIA has no real numbers or signs, so signs use the other font ([i] in the theme).
+	label.text = "Music[i]:[/i] " + song_names[song_index]
 	# Long names are drawn smaller so they stay on one line inside the button.
 	label.remove_theme_font_size_override(&"normal_font_size")
 	var font := label.get_theme_font(&"normal_font")
@@ -363,7 +364,7 @@ func crack_leader_mask() -> void:
 	var home := mask.position
 	var shake := mask.create_tween()
 	for i in 4:
-		shake.tween_property(mask, "position", home + Vector2(2.0 if i % 2 == 0 else -2.0, 0.0), 0.04)
+		shake.tween_property(mask, "position", home + Vector2(8.0 if i % 2 == 0 else -8.0, 0.0), 0.04)
 	shake.tween_property(mask, "position", home, 0.04)
 
 

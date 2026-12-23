@@ -257,7 +257,7 @@ func _take_off_leader_mask() -> void:
 		await get_tree().create_timer(0.35).timeout
 	leader_animation.get_parent().get_node("FaceSprites").set_default_face_expression(leader_unmasked_face)
 	var fall := create_tween().set_parallel()
-	fall.tween_property(leader_mask, "position", leader_mask.position + Vector2(10, 70), mask_off_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_property(leader_mask, "position", leader_mask.position + Vector2(40, 280), mask_off_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	fall.tween_property(leader_mask, "rotation_degrees", 35.0, mask_off_duration)
 	fall.tween_property(leader_mask, "modulate:a", 0.0, mask_off_duration).set_delay(mask_off_duration * 0.4)
 	await fall.finished

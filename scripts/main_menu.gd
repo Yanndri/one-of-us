@@ -224,6 +224,10 @@ func _show_text_speed() -> void:
 
 # --- Change keys ---
 
+const KEY_BUTTON := preload("res://scenes/ui/button_template.tscn")
+@export var key_button_size: Vector2 = Vector2(140, 42)
+# One button for each gesture.
+var _key_buttons: Dictionary[StringName, Button] = {}
 # The gesture waiting for its new key, or empty when none is.
 var _waiting_for_key: StringName = &""
 
@@ -260,25 +264,29 @@ func _close_keys() -> void:
 
 
 func _fill_keys() -> void:
-	for child in %KeysGrid.get_children():
-		child.queue_free()
 	for info in GestureList.get_list().gestures:
 		# Moves with two keys use the keys of their two gestures, so there is nothing to change for them.
 		if info == null or info.is_two_keys():
 			continue
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(172, 30)
-		button.add_theme_font_size_override(&"font_size", 15)
-		button.focus_mode = Control.FOCUS_NONE
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var key := GlobalAudio.key_name(info.action)
-		button.text = "%s:  %s" % [info.label, "press a key..." if _waiting_for_key == info.action else key]
-		button.pressed.connect(func() -> void:
-			_waiting_for_key = info.action
-			_fill_keys()
-		)
-		button.pressed.connect(_point_at.bind(button))
-		%KeysGrid.add_child(button)
+		if not _key_buttons.has(info.action):
+			_key_buttons[info.action] = _new_key_button(info.action)
+		var waiting: bool = _waiting_for_key == info.action
+		_key_buttons[info.action].label.text = "press a key..." if waiting else "%s:  %s" % [info.label, GlobalAudio.key_name(info.action)]
+
+
+func _new_key_button(action: StringName) -> Button:
+	var button: Button = KEY_BUTTON.instantiate()
+	button.custom_minimum_size = key_button_size
+	button.focus_mode = Control.FOCUS_NONE
+	%KeysGrid.add_child(button)
+	# Its font and size are in the theme, under KeyText.
+	button.label.theme_type_variation = &"KeyText"
+	button.pressed.connect(func() -> void:
+		_waiting_for_key = action
+		_fill_keys()
+	)
+	button.pressed.connect(_point_at.bind(button))
+	return button
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -358,6 +366,9 @@ func _end_tap_test() -> void:
 
 func _open_settings() -> void:
 	main_menu.hide()
+	# Closer to the table, without the title, for more room.
+	title.hide()
+	camera.view = &"page"
 	settings_panel.show()
 	settings_back_button.unlock()
 	_show_tab(%SoundTab)
@@ -367,6 +378,8 @@ func _open_settings() -> void:
 func _close_settings() -> void:
 	GlobalAudio.saveVolumes()
 	settings_panel.hide()
+	title.show()
+	camera.view = &"menu"
 	main_menu.show()
 	settings_button.unlock()
 	settings_button.grab_focus()

@@ -1,7 +1,7 @@
 shader_type canvas_item;
 
 uniform vec4 outline_color : source_color = vec4(1.0);
-uniform float outline_width : hint_range(1.0, 6.0) = 2.0;
+uniform float outline_width : hint_range(1.0, 24.0) = 2.0;
 varying vec4 sprite_color;
 // The same as player_recolor.gdshader, so whoever is selected keeps their own colour (Selection copies them).
 uniform bool active = false;
@@ -30,10 +30,10 @@ void vertex() {
 }
 
 vec4 sample_sprite(sampler2D tex, vec2 uv) {
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
-		return vec4(0.0);
-	}
-	return texture(tex, uv);
+	// Read the picture first, always: skipping it outside the edges draws a thin dotted box.
+	vec4 colour = texture(tex, uv);
+	vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+	return colour * inside.x * inside.y;
 }
 
 void fragment() {

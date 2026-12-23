@@ -130,18 +130,18 @@ ExtResource("face_sadfacelevel4_sprite"): ExtResource("talk_crying_talk")
 })
 
 [node name="Body" parent="." index="2" unique_id=171704627]
-scale = Vector2(1.2, 1.2)
+scale = Vector2(0.3, 0.3)
 texture = ExtResource("2_808tp")
 
 [node name="Mask" type="Sprite2D" parent="Body" index="0" unique_id=1746109457]
 z_index = 2
-texture_filter = 1
-position = Vector2(0, 5)
+position = Vector2(0, 20)
 scale = Vector2(0.8333333, 0.8333333)
 texture = ExtResource("17_koldm")
 
 [node name="Crack1" type="Line2D" parent="Body/Mask" unique_id=1996000101]
 visible = false
+scale = Vector2(4, 4)
 points = PackedVector2Array(30, -38, 22, -26, 26, -16, 14, -6, 18, 4)
 width = 2.2
 default_color = Color(0.22, 0.14, 0.24, 0.9)
@@ -151,6 +151,7 @@ end_cap_mode = 2
 
 [node name="Crack2" type="Line2D" parent="Body/Mask" unique_id=1996000102]
 visible = false
+scale = Vector2(4, 4)
 points = PackedVector2Array(-44, -6, -32, -2, -26, 8, -14, 10, -10, 22)
 width = 2.2
 default_color = Color(0.22, 0.14, 0.24, 0.9)
@@ -160,6 +161,7 @@ end_cap_mode = 2
 
 [node name="Crack3" type="Line2D" parent="Body/Mask" unique_id=1996000103]
 visible = false
+scale = Vector2(4, 4)
 points = PackedVector2Array(18, 4, 6, 10, -2, 6, -10, 22, -4, 36, -12, 46)
 width = 2.2
 default_color = Color(0.22, 0.14, 0.24, 0.9)

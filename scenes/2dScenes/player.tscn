@@ -50,5 +50,5 @@ horizontal_alignment = 1
 
 [node name="Accessory" type="Sprite2D" parent="." unique_id=1990013570]
 texture_filter = 2
-scale = Vector2(0.5, 0.5)
+scale = Vector2(0.25, 0.25)
 script = ExtResource("accessory_script")

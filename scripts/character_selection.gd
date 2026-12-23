@@ -6,6 +6,8 @@ extends Node
 @export_range(1.0, 6.0, 0.5) var outline_width: float = 2.0
 
 const OUTLINE = preload("res://shaders/selection_outline.gdshader")
+# The character pictures are 4 times bigger than they look (the sprites are at scale 0.25).
+const ART_SIZE := 4.0
 const SELECTION_GROUP: StringName = &"character_selection"
 
 var selected: bool = false
@@ -19,7 +21,7 @@ func _ready() -> void:
 	_outline_material = ShaderMaterial.new()
 	_outline_material.shader = OUTLINE
 	_outline_material.set_shader_parameter("outline_color", outline_color)
-	_outline_material.set_shader_parameter("outline_width", outline_width)
+	_outline_material.set_shader_parameter("outline_width", outline_width * ART_SIZE)
 	for path in ["Body", "LeftArmPivot/LeftHand", "RightArmPivot/RightHand", "Pointing/PointHand"]:
 		var sprite := get_parent().get_node_or_null(path) as Sprite2D
 		if sprite != null:

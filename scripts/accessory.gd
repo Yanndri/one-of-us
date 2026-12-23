@@ -3,7 +3,7 @@ extends Sprite2D
 
 # The hat or other accessory the player wears, picked in the YOU panel.
 # Each accessory is unlocked by finding an ending or playing well; the "just for fun" ones are free.
-# The art is in assets/accessories/<name>.png at twice its size on screen.
+# The art is in assets/accessories/<name>.png at 4 times its size on screen, so it stays sharp.
 
 const FOLDER := "res://assets/accessories/"
 
@@ -55,8 +55,7 @@ var rest_tilt: float = 0.0
 
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	scale = Vector2.ONE * 0.5
+	scale = Vector2.ONE * 0.25
 	wear(StringName(GlobalAudio.accessory))
 
 

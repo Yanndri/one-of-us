@@ -294,7 +294,8 @@ rotation = -0.06
 ending = "together"
 shape = "heart"
 colour = Color(0.98, 0.69, 0.3, 1)
-face = &"content"
+face = &"joyful"
+locked_face = &"smirk"
 pose = &"heart_hands"
 wears = &"party_hat"
 
@@ -303,8 +304,9 @@ position = Vector2(712, 158)
 rotation = 0.05
 ending = "one_of_us"
 shape = "square"
-colour = Color(0.6, 0.4, 0.88, 1)
-face = &"fake_smile"
+colour = Color(0.8, 0.68, 1, 1)
+face = &"grin"
+locked_face = &"bored"
 pose = &"clap"
 wears = &"mask"
 
@@ -314,7 +316,8 @@ rotation = 0.04
 ending = "alone"
 shape = "egg"
 colour = Color(0.42, 0.62, 0.95, 1)
-face = &"defeated"
+face = &"heartbroken"
+locked_face = &"skeptical"
 pose = &"hands_up"
 wears = &"raincloud"
 
@@ -324,7 +327,8 @@ rotation = -0.04
 ending = "bystander"
 shape = "squircle"
 colour = Color(0.36, 0.78, 0.66, 1)
-face = &"lonely"
+face = &"guilty"
+locked_face = &"scared"
 pose = &"crossed"
 wears = &""
 
@@ -782,7 +786,7 @@ custom_minimum_size = Vector2(40, 36)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Shape/ShapePrev" index="0" unique_id=1113262917]
-text = "<"
+text = "[i]<[/i]"
 
 [node name="ShapeName" type="RichTextLabel" parent="Screen/Menu/YouPanel/Shape" unique_id=766180817]
 unique_name_in_owner = true
@@ -801,7 +805,7 @@ custom_minimum_size = Vector2(40, 36)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Shape/ShapeNext" index="0" unique_id=1113262917]
-text = ">"
+text = "[i]>[/i]"
 
 [node name="Wear" type="HBoxContainer" parent="Screen/Menu/YouPanel" unique_id=1990013571]
 layout_mode = 2
@@ -823,7 +827,7 @@ custom_minimum_size = Vector2(40, 36)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Wear/WearPrev" index="0" unique_id=1113262917]
-text = "<"
+text = "[i]<[/i]"
 
 [node name="WearName" type="RichTextLabel" parent="Screen/Menu/YouPanel/Wear" unique_id=1990013574]
 unique_name_in_owner = true
@@ -842,7 +846,7 @@ custom_minimum_size = Vector2(40, 36)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Wear/WearNext" index="0" unique_id=1113262917]
-text = ">"
+text = "[i]>[/i]"
 
 [node name="WearHint" type="RichTextLabel" parent="Screen/Menu/YouPanel" unique_id=1990013576]
 unique_name_in_owner = true
@@ -877,7 +881,7 @@ size_flags_horizontal = 4
 theme_override_constants/separation = 14
 
 [node name="SoundButton" parent="Screen/Menu/SettingsPanel/Tabs" unique_id=1987484765 instance=ExtResource("7_hhcpw")]
-custom_minimum_size = Vector2(140, 36)
+custom_minimum_size = Vector2(160, 40)
 z_index = 10
 layout_mode = 2
 
@@ -885,7 +889,7 @@ layout_mode = 2
 text = "SOUND"
 
 [node name="PlayButton" parent="Screen/Menu/SettingsPanel/Tabs" unique_id=1952966160 instance=ExtResource("7_hhcpw")]
-custom_minimum_size = Vector2(140, 36)
+custom_minimum_size = Vector2(160, 40)
 z_index = 10
 layout_mode = 2
 
@@ -893,7 +897,7 @@ layout_mode = 2
 text = "PLAY"
 
 [node name="ScreenButton" parent="Screen/Menu/SettingsPanel/Tabs" unique_id=1964556986 instance=ExtResource("7_hhcpw")]
-custom_minimum_size = Vector2(140, 36)
+custom_minimum_size = Vector2(160, 40)
 z_index = 10
 layout_mode = 2
 
@@ -901,20 +905,20 @@ layout_mode = 2
 text = "SCREEN"
 
 [node name="SoundTab" type="VBoxContainer" parent="Screen/Menu/SettingsPanel" unique_id=1951842987]
-custom_minimum_size = Vector2(500, 158)
+custom_minimum_size = Vector2(540, 188)
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 10
 
 [node name="Master" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/SoundTab" unique_id=1930886865]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="MasterLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/SoundTab/Master" unique_id=1978470395]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -924,7 +928,7 @@ scroll_active = false
 
 [node name="MasterSlider" type="HSlider" parent="Screen/Menu/SettingsPanel/SoundTab/Master" unique_id=2027838834]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 24)
+custom_minimum_size = Vector2(320, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -934,13 +938,13 @@ step = 0.05
 value = 1.0
 
 [node name="Music" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/SoundTab" unique_id=2049758725]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="MusicLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/SoundTab/Music" unique_id=2064103470]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -950,7 +954,7 @@ scroll_active = false
 
 [node name="MusicSlider" type="HSlider" parent="Screen/Menu/SettingsPanel/SoundTab/Music" unique_id=1963836776]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 24)
+custom_minimum_size = Vector2(320, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -960,13 +964,13 @@ step = 0.05
 value = 1.0
 
 [node name="SFX" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/SoundTab" unique_id=1939049699]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="SFXLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/SoundTab/SFX" unique_id=2049220809]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -976,7 +980,7 @@ scroll_active = false
 
 [node name="SFXSlider" type="HSlider" parent="Screen/Menu/SettingsPanel/SoundTab/SFX" unique_id=2069288976]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 24)
+custom_minimum_size = Vector2(320, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -986,13 +990,13 @@ step = 0.05
 value = 1.0
 
 [node name="Offset" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/SoundTab" unique_id=2077468202]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="OffsetLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/SoundTab/Offset" unique_id=2034384099]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1012,7 +1016,7 @@ step = 0.01
 value = 0.0
 
 [node name="OffsetValue" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/SoundTab/Offset" unique_id=1975145947]
-theme_override_font_sizes/normal_font_size = 16
+theme_override_font_sizes/normal_font_size = 20
 unique_name_in_owner = true
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
@@ -1023,16 +1027,16 @@ scroll_active = false
 
 [node name="TapTest" parent="Screen/Menu/SettingsPanel/SoundTab/Offset" unique_id=1907610478 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(90, 30)
+custom_minimum_size = Vector2(110, 36)
 z_index = 10
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/SettingsPanel/SoundTab/Offset/TapTest" index="0" unique_id=1113262917]
-theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/normal_font_size = 14
 text = "TAP TEST"
 
 [node name="PlayTab" type="VBoxContainer" parent="Screen/Menu/SettingsPanel" unique_id=2033452704]
-custom_minimum_size = Vector2(500, 158)
+custom_minimum_size = Vector2(540, 188)
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -1040,13 +1044,13 @@ size_flags_horizontal = 4
 theme_override_constants/separation = 10
 
 [node name="Easy" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/PlayTab" unique_id=1946353393]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="EasyLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/PlayTab/Easy" unique_id=1951333107]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1059,13 +1063,13 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TextSpeed" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/PlayTab" unique_id=2004301459]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="TextSpeedLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/PlayTab/TextSpeed" unique_id=1949089872]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1075,7 +1079,7 @@ scroll_active = false
 
 [node name="TextSpeedButton" parent="Screen/Menu/SettingsPanel/PlayTab/TextSpeed" unique_id=1988983418 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 32)
+custom_minimum_size = Vector2(170, 38)
 z_index = 10
 layout_mode = 2
 
@@ -1083,13 +1087,13 @@ layout_mode = 2
 text = "NORMAL"
 
 [node name="KeyLetters" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/PlayTab" unique_id=1986297240]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="KeyLettersLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/PlayTab/KeyLetters" unique_id=1931489702]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1102,13 +1106,13 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="Keys" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/PlayTab" unique_id=2047904614]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="KeysLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/PlayTab/Keys" unique_id=1969888254]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1118,7 +1122,7 @@ scroll_active = false
 
 [node name="ChangeKeys" parent="Screen/Menu/SettingsPanel/PlayTab/Keys" unique_id=2043336015 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 32)
+custom_minimum_size = Vector2(170, 38)
 z_index = 10
 layout_mode = 2
 
@@ -1126,7 +1130,7 @@ layout_mode = 2
 text = "CHANGE"
 
 [node name="ScreenTab" type="VBoxContainer" parent="Screen/Menu/SettingsPanel" unique_id=2026074533]
-custom_minimum_size = Vector2(500, 158)
+custom_minimum_size = Vector2(540, 188)
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -1134,13 +1138,13 @@ size_flags_horizontal = 4
 theme_override_constants/separation = 10
 
 [node name="Fullscreen" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/ScreenTab" unique_id=1955022900]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="FullscreenLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/ScreenTab/Fullscreen" unique_id=1960558595]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1153,13 +1157,13 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="LessMotion" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/ScreenTab" unique_id=1919295990]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="LessMotionLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/ScreenTab/LessMotion" unique_id=1921729573]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1172,13 +1176,13 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="ColourBlind" type="HBoxContainer" parent="Screen/Menu/SettingsPanel/ScreenTab" unique_id=2087161369]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 38)
 theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 0
 
 [node name="ColourBlindLabel" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/ScreenTab/ColourBlind" unique_id=2050351821]
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1191,7 +1195,7 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="BACK" parent="Screen/Menu/SettingsPanel" unique_id=1205679689 instance=ExtResource("7_hhcpw")]
-custom_minimum_size = Vector2(150, 36)
+custom_minimum_size = Vector2(160, 40)
 z_index = 10
 layout_mode = 2
 
@@ -1205,26 +1209,26 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_constants/separation = 16
+theme_override_constants/separation = 18
 alignment = 1
-
-[node name="KeysHint" type="RichTextLabel" parent="Screen/Menu/KeysPanel" unique_id=2089048612]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(500, 0)
-layout_mode = 2
-theme_override_font_sizes/normal_font_size = 17
-text = "Click a gesture, then press its new key."
-fit_content = true
-scroll_active = false
-horizontal_alignment = 1
 
 [node name="KeysGrid" type="GridContainer" parent="Screen/Menu/KeysPanel" unique_id=2044618246]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/h_separation = 14
-theme_override_constants/v_separation = 9
-columns = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 16
+columns = 4
+
+[node name="KeysHint" type="RichTextLabel" parent="Screen/Menu/KeysPanel" unique_id=2089048612]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 22
+text = "Click a gesture, then press its new key."
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
 
 [node name="KeysButtons" type="HBoxContainer" parent="Screen/Menu/KeysPanel" unique_id=1920481307]
 layout_mode = 2
@@ -1232,7 +1236,7 @@ size_flags_horizontal = 4
 theme_override_constants/separation = 16
 
 [node name="KeysRow" parent="Screen/Menu/KeysPanel/KeysButtons" unique_id=1998300006 instance=ExtResource("7_hhcpw")]
-custom_minimum_size = Vector2(170, 36)
+custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 unique_name_in_owner = true
 
@@ -1241,7 +1245,7 @@ text = "USE A S D F"
 
 [node name="KeysReset" parent="Screen/Menu/KeysPanel/KeysButtons" unique_id=1926801818 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 36)
+custom_minimum_size = Vector2(130, 40)
 z_index = 10
 layout_mode = 2
 
@@ -1250,7 +1254,7 @@ text = "RESET"
 
 [node name="KeysBack" parent="Screen/Menu/KeysPanel/KeysButtons" unique_id=2089889958 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 36)
+custom_minimum_size = Vector2(130, 40)
 z_index = 10
 layout_mode = 2
 
@@ -1552,9 +1556,8 @@ offset_right = 852.0
 offset_bottom = -2.0
 pivot_offset = Vector2(84, 21)
 mouse_filter = 2
-theme_type_variation = &"TitleText"
 theme_override_colors/default_color = Color(1, 0.86, 0.35, 1)
-theme_override_font_sizes/normal_font_size = 30
+theme_override_font_sizes/normal_font_size = 36
 text = "x3"
 scroll_active = false
 autowrap_mode = 0
@@ -1732,7 +1735,7 @@ focus_mode = 0
 
 [node name="RichTextLabel" parent="Screen/MusicButton" index="0" unique_id=1113262917]
 autowrap_mode = 0
-text = "Music: Arcade"
+text = "Music[i]:[/i] Arcade"
 
 [node name="UnlockToast" type="RichTextLabel" parent="Screen" unique_id=1996000002]
 visible = false

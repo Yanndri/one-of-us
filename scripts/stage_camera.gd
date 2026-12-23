@@ -8,6 +8,9 @@ extends Camera2D
 @export_range(1.0, 3.0, 0.05) var menu_zoom: float = 1.37
 # How far above the middle of the screen you are, in pixels.
 @export_range(-250.0, 250.0, 1.0) var menu_player_height: float = 153.0
+# Settings and the keys page: closer, so the table is bigger and there is more room on it.
+@export_range(1.0, 3.0, 0.05) var page_zoom: float = 1.55
+@export_range(-250.0, 250.0, 1.0) var page_player_height: float = 189.0
 @export_group("Endings")
 @export_range(0.5, 2.0, 0.05) var endings_zoom: float = 1.0
 @export var endings_offset: Vector2 = Vector2(0, 14)
@@ -30,7 +33,7 @@ extends Camera2D
 @export_group("Moving")
 @export_range(0.5, 10.0, 0.1) var speed: float = 2.6
 
-# menu, endings or game.
+# menu, page, endings or game.
 var view: StringName = &"menu"
 
 @onready var player: Node2D = $"../Player"
@@ -47,7 +50,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_move(1.0 - exp(-speed * delta))
+	# On the menu pages it jumps straight there. In the game it glides.
+	_move(1.0 - exp(-speed * delta) if view == &"game" else 1.0)
 
 
 func _move(share: float) -> void:
@@ -61,6 +65,8 @@ func _goal() -> Vector3:
 	match view:
 		&"menu":
 			return Vector3(player.position.x, votes.seats.get(player, player.position).y + menu_player_height / menu_zoom, menu_zoom)
+		&"page":
+			return Vector3(player.position.x, votes.seats.get(player, player.position).y + page_player_height / page_zoom, page_zoom)
 		&"endings":
 			var middle := table.position + table.size * 0.5 + endings_offset
 			return Vector3(middle.x, middle.y, endings_zoom)

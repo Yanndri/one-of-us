@@ -84,14 +84,27 @@ corner_radius_bottom_left = 4
 corner_detail = 6
 
 [resource]
+default_font = ExtResource("1_rjgu6")
+default_font_size = 20
 Button/styles/disabled = SubResource("StyleBoxFlat_rjgu6")
 Button/styles/focus = SubResource("StyleBoxFlat_vu6l5")
 Button/styles/hover = SubResource("StyleBoxFlat_ydht1")
 Button/styles/normal = SubResource("StyleBoxFlat_8gw6x")
 Button/styles/pressed = SubResource("StyleBoxFlat_g21io")
+KeyText/base_type = &"RichTextLabel"
+KeyText/font_sizes/normal_font_size = 21
+KeyText/fonts/normal_font = ExtResource("1_rjgu6")
 HSlider/styles/slider = SubResource("StyleBoxFlat_7ceur")
 RichTextLabel/font_sizes/normal_font_size = 22
+RichTextLabel/fonts/bold_font = ExtResource("1_rjgu6")
+RichTextLabel/fonts/bold_italics_font = ExtResource("1_rjgu6")
+RichTextLabel/fonts/italics_font = ExtResource("1_rjgu6")
+RichTextLabel/fonts/mono_font = ExtResource("1_rjgu6")
 RichTextLabel/fonts/normal_font = ExtResource("1_rjgu6")
 TitleText/base_type = &"RichTextLabel"
+TitleText/font_sizes/bold_font_size = 20
+TitleText/font_sizes/italics_font_size = 20
 TitleText/font_sizes/normal_font_size = 16
+TitleText/fonts/bold_font = ExtResource("1_rjgu6")
+TitleText/fonts/italics_font = ExtResource("1_rjgu6")
 TitleText/fonts/normal_font = ExtResource("2_adelia")
