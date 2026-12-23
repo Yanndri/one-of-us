@@ -54,4 +54,5 @@ func _round_count() -> int:
 
 func _finish() -> void:
 	await say(&"Success")
+	await controller.break_time.start()
 	controller.chapters[1].start()

@@ -32,6 +32,9 @@ conform_thumbsuphand_sprite = ExtResource("conform_thumb")
 conform_fisthand_sprite = ExtResource("conform_closed")
 recolor_material = ExtResource("recolor")
 
+[node name="AudioStreamPlayer2D" parent="." index="1" unique_id=1856440202]
+volume_db = -5.0
+
 [node name="VoteIcons" parent="." index="7" unique_id=1803092845]
 visible = false
 

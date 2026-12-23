@@ -49,6 +49,8 @@ const MOST_NPCS := 12
 
 # The Leader's own place at the table, empty until the together ending.
 var leader_seat: Vector2
+# How far around the table everyone sits, clockwise: you are 0, the right side is 0.25, and so on.
+var seat_shares: Dictionary = {}
 
 var _rebuild_queued: bool = false
 
@@ -118,14 +120,21 @@ func _seat_everyone(people: Array[Node2D]) -> void:
 			order.append(people[next])
 			next += 1
 	order.append(friend)
+	seat_shares.clear()
 	for index in total:
-		var offset := _seat(float(index) / total)
-		order[index].position = middle + offset
+		seat_shares[order[index]] = float(index) / total
+		order[index].position = place_at(seat_shares[order[index]])
 		order[index].rotation = 0.0
 		order[index].scale = Vector2.ONE * size
 	leader_seat = leader.position
 	leader.position += (leader_seat - middle).normalized() * leader_distance
 	leader.scale *= leader_size
+
+
+# The spot at the table this far around it, clockwise from the middle of the top side (0 to 1).
+func place_at(share: float) -> Vector2:
+	var table := get_node("../Control/RoundTable") as Control
+	return table.position + table.size * 0.5 + _seat(share)
 
 
 # A point on the line of seats, from its angle.

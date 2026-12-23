@@ -14,6 +14,8 @@ extends PanelContainer
 @export_range(2.0, 16.0, 1.0) var fast_forward_speed: float = 8.0
 # How long the panel waits before it chooses for you (in game seconds), so the group gets to react.
 @export_range(0.0, 10.0, 0.5) var pressure_click_delay: float = 2.0
+# The same for everything you do in the breaks.
+@export_range(0.0, 5.0, 0.1) var break_click_delay: float = 0.5
 # Size of each face in the face picker.
 @export var face_thumb_size: Vector2 = Vector2(28, 22)
 
@@ -26,6 +28,7 @@ var _in_response: bool = false
 var _fail_this_response: bool = false
 var _failed_beat: bool = false
 var _pressure_time: float = 0.0
+var _break_wait: float = 0.0
 var _face_character: Node2D = null
 
 @onready var main: Node = owner
@@ -143,6 +146,7 @@ func _process(delta: float) -> void:
 			dialogue._advance()
 	_auto_play()
 	_auto_choose(delta)
+	_auto_break(delta)
 	if _plan.begins_with("ch") and round_controller.chapter >= int(_plan.substr(2)):
 		_finish()
 	elif jumping and reflection.visible:
@@ -198,11 +202,37 @@ func _auto_choose(delta: float) -> void:
 		return
 	match _choice_for(round_controller.chapter):
 		&"point":
-			player._point_at_clicked_character(choice.target.get_global_transform_with_canvas().origin)
+			# It keeps holding until the hand is all the way up.
+			choice.hold_on(choice.target)
 		&"stand":
 			if player.perform_rhythm_action(choice.stand_action):
 				player.gestured.emit(choice.stand_action)
 		# Staying quiet is doing nothing.
+
+
+# Sits with somebody in the breaks, answers and makes a handshake.
+func _auto_break(delta: float) -> void:
+	var break_time: Node = round_controller.break_time
+	if break_time.waiting_for == &"":
+		_break_wait = 0.0
+		return
+	_break_wait += delta
+	if _break_wait < break_click_delay:
+		return
+	_break_wait = 0.0
+	match break_time.waiting_for:
+		&"person":
+			var people: Array[Node2D] = break_time.people_to_sit_with()
+			# Alone needs nobody left who can stand up with you, so that one sits with Friend, who is gone by then.
+			var person: Node2D = votes.friend if _plan == "alone" and people.has(votes.friend) else people[0]
+			player.pointed_at.emit(person)
+		&"answer":
+			break_time.answered.emit(0)
+		&"handshake":
+			var moves := GestureList.get_list().random_actions()
+			var move: StringName = moves[break_time.moves_done() % moves.size()]
+			if player.perform_rhythm_action(move):
+				player.gestured.emit(move)
 
 
 # Chapter jumps and Together always stand up. Alone needs Friend gone, so it points once, in Chapter 3.

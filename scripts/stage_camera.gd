@@ -30,11 +30,25 @@ extends Camera2D
 @export var bottom_taken_talking: float = 30.0
 @export var bottom_taken_choosing: float = 138.0
 @export var sides_taken: float = 8.0
+@export_group("Break time")
+# Everyone at the table, with a bit of room for the names under them.
+@export var bottom_taken_break: float = 46.0
+# Sitting with someone: as close as this, with the two of you and what you say in view.
+@export_range(0.5, 2.5, 0.05) var talk_zoom: float = 1.6
+# The parts of the screen that are taken while you talk (the answers), and while you make a handshake.
+@export var talk_top_taken: float = 14.0
+@export var talk_bottom_taken: float = 112.0
+@export var handshake_bottom_taken: float = 190.0
 @export_group("Moving")
 @export_range(0.5, 10.0, 0.1) var speed: float = 2.6
 
-# menu, page, endings or game.
+# menu, page, endings, game or talk.
 var view: StringName = &"menu"
+# The two of you, while you sit together in the break (the talk view).
+var talkers: Array[Node2D] = []
+# True from the moment somebody in the break is about to ask you something, so there is room for the answers
+# before they show.
+var answers_coming: bool = false
 
 @onready var player: Node2D = $"../Player"
 @onready var table: Control = $"../Control/RoundTable"
@@ -42,6 +56,8 @@ var view: StringName = &"menu"
 @onready var choice_list: Control = $"../Screen/ChoiceList"
 @onready var votes: Node = $"../RoundController/Votes"
 @onready var rhythm: Node = $"../RoundController/Rhythm"
+@onready var dialogue: Control = $"../Control/Dialogue"
+@onready var handshake: Control = $"../Screen/BreakTime/Handshake"
 
 
 func _ready() -> void:
@@ -51,7 +67,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# On the menu pages it jumps straight there. In the game it glides.
-	_move(1.0 - exp(-speed * delta) if view == &"game" else 1.0)
+	_move(1.0 - exp(-speed * delta) if view in [&"game", &"talk"] else 1.0)
 
 
 func _move(share: float) -> void:
@@ -70,7 +86,24 @@ func _goal() -> Vector3:
 		&"endings":
 			var middle := table.position + table.size * 0.5 + endings_offset
 			return Vector3(middle.x, middle.y, endings_zoom)
+		&"talk":
+			return _show_talkers()
 	return _show_everyone()
+
+
+# The two of you, with the speech bubble when there is one.
+func _show_talkers() -> Vector3:
+	var both := _room_of(player)
+	for character in talkers:
+		both = both.merge(_room_of(character))
+	if not handshake.visible:
+		both = both.merge(Rect2(dialogue.position, dialogue.size))
+	var screen := get_viewport_rect().size
+	var bottom := handshake_bottom_taken if handshake.visible else talk_bottom_taken
+	var free := Rect2(sides_taken, talk_top_taken, screen.x - sides_taken * 2.0, screen.y - talk_top_taken - bottom)
+	var close := minf(minf(free.size.x / both.size.x, free.size.y / both.size.y), talk_zoom)
+	var spot := both.get_center() + (screen * 0.5 - free.get_center()) / close
+	return Vector3(spot.x, spot.y, close)
 
 
 func _show_everyone() -> Vector3:
@@ -82,7 +115,11 @@ func _show_everyone() -> Vector3:
 			everyone = everyone.merge(_room_of(character))
 	var screen := get_viewport_rect().size
 	var bottom := bottom_taken_talking
-	if choice_list.visible:
+	if answers_coming:
+		bottom = talk_bottom_taken
+	elif rhythm.phase == &"break":
+		bottom = bottom_taken_break
+	elif choice_list.visible:
 		bottom = bottom_taken_choosing
 	elif lane.visible:
 		bottom = bottom_taken

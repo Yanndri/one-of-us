@@ -83,6 +83,31 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 corner_detail = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_name_box"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.98, 0.93, 1)
+border_width_bottom = 4
+border_color = Color(0.83, 0.71, 0.58, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_name_box_focus"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.827, 0.31, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
 [resource]
 default_font = ExtResource("1_rjgu6")
 default_font_size = 20
@@ -95,6 +120,21 @@ KeyText/base_type = &"RichTextLabel"
 KeyText/font_sizes/normal_font_size = 21
 KeyText/fonts/normal_font = ExtResource("1_rjgu6")
 HSlider/styles/slider = SubResource("StyleBoxFlat_7ceur")
+LineEdit/colors/caret_color = Color(0.2, 0.23, 0.35, 1)
+LineEdit/colors/font_color = Color(0.2, 0.23, 0.35, 1)
+LineEdit/colors/font_placeholder_color = Color(0.2, 0.23, 0.35, 0.45)
+LineEdit/colors/font_selected_color = Color(0.2, 0.23, 0.35, 1)
+LineEdit/colors/selection_color = Color(1, 0.75, 0.35, 0.6)
+LineEdit/font_sizes/font_size = 21
+LineEdit/styles/focus = SubResource("StyleBoxFlat_name_box_focus")
+LineEdit/styles/normal = SubResource("StyleBoxFlat_name_box")
+NameTag/base_type = &"Label"
+NameTag/colors/font_color = Color(0.35, 0.25, 0.2, 1)
+NameTag/font_sizes/font_size = 19
+PhotoText/base_type = &"RichTextLabel"
+PhotoText/colors/default_color = Color(0.35, 0.25, 0.2, 1)
+PhotoText/font_sizes/normal_font_size = 24
+PhotoText/fonts/normal_font = ExtResource("1_rjgu6")
 RichTextLabel/font_sizes/normal_font_size = 22
 RichTextLabel/fonts/bold_font = ExtResource("1_rjgu6")
 RichTextLabel/fonts/bold_italics_font = ExtResource("1_rjgu6")

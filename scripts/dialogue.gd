@@ -31,10 +31,15 @@ signal line_finished
 @export var person_radius: float = 58.0
 @export var tail_shortest: float = 22.0
 @export var tail_longest: float = 90.0
+@export_group("Thoughts")
+# What the player thinks shows in the Cloud instead of the bubble, in these smaller, softer words.
+@export var thought_color: Color = Color("5f6b8c")
+@export_range(8, 40, 1) var thought_font_size: int = 20
 @export_group("")
 
 @onready var bubble: Polygon2D = $SpeechBodyDesign
 @onready var tail: Polygon2D = $Tail
+@onready var cloud: Node2D = $Cloud
 @onready var dialogue_text: RichTextLabel = $MarginContainer/DialogueText
 @onready var messages = %Messages
 
@@ -50,6 +55,10 @@ var _babble: AudioStreamPlayer
 var _tail_target: Node2D
 # A note stays until close_note(), instead of closing by itself.
 var _is_note: bool = false
+# A question stays until close_question(), so you can still read it while you pick an answer.
+var _is_question: bool = false
+# Lines can say [them] for whoever the group picks on in Chapter 2.
+var them_name: String = ""
 # The FaceSprites of whoever is talking, so their mouth is open while the line types out.
 var _talking_face: Node
 # Space/Enter or a click on the box: the first press finishes typing, the next skips the line.
@@ -91,7 +100,7 @@ func play_line(line_name: StringName, reading_time_override: float = -1.0, speak
 		await get_tree().process_frame
 
 
-func say(speaker: StringName, text: String, duration: float = 3.0) -> void:
+func say(speaker: StringName, text: String, duration: float = 3.0, thought: bool = false) -> void:
 	stop_talking()
 	if text.is_empty() or duration <= 0.0:
 		return
@@ -99,13 +108,54 @@ func say(speaker: StringName, text: String, duration: float = 3.0) -> void:
 	if character == null:
 		push_warning("Nobody is called: " + str(speaker))
 		return
-	_open_bubble(character, text, _speaker_color(speaker))
+	_open_bubble(character, fill_in(text), thought_color if thought else _speaker_color(speaker), thought)
 	dialogue_text.visible_characters = 0
 	_line_id += 1
 	_time_remaining = duration
 	set_process(true)
-	_start_babble(_voice(character))
-	_start_mouth(character)
+	if not thought:
+		_start_babble(_voice(character))
+		_start_mouth(character)
+
+
+# A line that is not in the messages list (the Break time talks). Waits until it's read.
+func say_part(speaker: StringName, text: String, face: StringName = &"") -> void:
+	say(speaker, text, reading_time(text))
+	if visible:
+		_apply_message_face(speaker, {"face": face})
+	await wait_until_finished()
+
+
+# Only the player can hear this one: a cloud, softer words and no voice. Waits until it's read.
+func think(text: String) -> void:
+	say(&"Player1", text, reading_time(text), true)
+	await wait_until_finished()
+
+
+# Says a line that stays open until close_question(). Comes back once it has finished typing.
+func ask(speaker: StringName, text: String, face: StringName = &"") -> void:
+	say(speaker, text, INF)
+	if not visible:
+		return
+	_is_question = true
+	_apply_message_face(speaker, {"face": face})
+	while _is_question and _revealed_characters < dialogue_text.get_total_character_count():
+		await get_tree().process_frame
+
+
+func close_question() -> void:
+	if _is_question:
+		stop_talking()
+
+
+# Long enough to read it, after it has finished typing.
+static func reading_time(text: String) -> float:
+	return clampf(1.0 + text.length() * 0.03, 1.4, 3.5)
+
+
+# Puts the names in a line.
+func fill_in(text: String) -> String:
+	return text.replace("[name]", GlobalAudio.shown_name()).replace("[them]", them_name)
 
 
 # Shows something about a character next to them, all at once, until close_note() (the endings on the menu).
@@ -121,9 +171,17 @@ func close_note() -> void:
 		stop_talking()
 
 
-func _open_bubble(character: Node2D, text: String, color: Color) -> void:
+func _open_bubble(character: Node2D, text: String, color: Color, thought: bool = false) -> void:
 	dialogue_text.text = text
 	dialogue_text.add_theme_color_override("default_color", color)
+	if thought:
+		dialogue_text.add_theme_font_size_override("normal_font_size", thought_font_size)
+	else:
+		dialogue_text.remove_theme_font_size_override("normal_font_size")
+	bubble.visible = not thought
+	tail.visible = not thought
+	cloud.visible = thought
+	cloud.target = character
 	_tail_target = character
 	_aim_tail()
 	show()
@@ -253,6 +311,7 @@ func stop_talking() -> void:
 	_stop_babble()
 	_restore_message_face()
 	_is_note = false
+	_is_question = false
 	dialogue_text.text = ""
 	dialogue_text.visible_characters = 0
 	_revealed_characters = 0.0
@@ -285,6 +344,8 @@ func _advance() -> bool:
 		dialogue_text.visible_characters = -1
 		_stop_babble()
 		return true
+	if _is_question:
+		return false
 	if visible or _skip_line_id != _line_id:
 		# Close the line and stop play_line's wait, so the next line starts now.
 		_skip_line_id = _line_id

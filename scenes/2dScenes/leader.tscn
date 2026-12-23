@@ -129,6 +129,9 @@ ExtResource("face_sadfacelevel1_sprite"): ExtResource("talk_nervous_talk"),
 ExtResource("face_sadfacelevel4_sprite"): ExtResource("talk_crying_talk")
 })
 
+[node name="AudioStreamPlayer2D" parent="." index="1" unique_id=1856440202]
+volume_db = -5.0
+
 [node name="Body" parent="." index="2" unique_id=171704627]
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("2_808tp")

@@ -49,6 +49,7 @@ signal look_changed(colour: Color, shape: StringName)
 @export var arrow_hover_pose: StringName = &"ok"
 @export var easy_hover_pose: StringName = &"shaka"
 @export var gallery_hover_pose: StringName = &"finger_heart"
+@export var album_hover_pose: StringName = &"clap"
 @export var story_hover_pose: StringName = &"rock"
 # How long the player keeps pointing at the button that was clicked.
 @export_range(0.0, 3.0, 0.1) var point_time: float = 0.9
@@ -69,7 +70,7 @@ signal look_changed(colour: Color, shape: StringName)
 @onready var keys_panel: Control = $KeysPanel
 @onready var modes_panel: Control = $ModesPanel
 @onready var story_button: Button = $ModesPanel/STORY
-# The endings page: its words and BACK button are on the screen, the people stand around the table.
+# The gallery has two tabs: the endings you found (people around the table) and the photos from the breaks.
 @onready var gallery: Control = $"../Gallery"
 @onready var gallery_back_button: Button = $"../Gallery/BACK"
 @onready var ending_people: Node2D = $"../../EndingPeople"
@@ -78,6 +79,10 @@ signal look_changed(colour: Color, shape: StringName)
 @onready var title: CanvasItem = $"../GameTitle"
 @onready var friend: Node2D = $"../../Friend"
 @onready var gallery_button: Button = $MainMenu/GALLERY
+# The Photos tab: one photo for each person you can sit with in a break.
+@onready var album: Control = $"../Gallery/Album"
+@onready var endings_tab: Button = $"../Gallery/Tabs/EndingsButton"
+@onready var photos_tab: Button = $"../Gallery/Tabs/PhotosButton"
 @onready var offset_panel: Control = $OffsetPanel
 @onready var credits_panel: Control = $CreditsPanel
 @onready var credits_button: Button = $MainMenu/CREDITS
@@ -110,6 +115,7 @@ func _ready() -> void:
 	offset_panel.hide()
 	modes_panel.hide()
 	gallery.hide()
+	album.hide()
 	ending_people.hide()
 	for pair in [[start_button, start_hover_pose], [you_button, you_hover_pose],
 			[settings_button, settings_hover_pose], [credits_button, credits_hover_pose],
@@ -117,6 +123,7 @@ func _ready() -> void:
 			[you_back_button, back_hover_pose], [%ShapePrev, arrow_hover_pose],
 			[%ShapeNext, arrow_hover_pose], [%EasyToggle, easy_hover_pose],
 			[gallery_button, gallery_hover_pose], [gallery_back_button, back_hover_pose],
+			[endings_tab, gallery_hover_pose], [photos_tab, album_hover_pose],
 			[story_button, story_hover_pose], [$ModesPanel/BACK, back_hover_pose],
 			[%WearPrev, arrow_hover_pose], [%WearNext, arrow_hover_pose]]:
 		var button: Control = pair[0]
@@ -125,7 +132,7 @@ func _ready() -> void:
 		button.focus_entered.connect(_pose_once.bind(button, pose))
 		button.mouse_exited.connect(_end_hover.bind(button))
 	# Every button on the menu gets pointed at, sliders and switches too.
-	for button in find_children("*", "BaseButton", true, false) + [gallery_back_button]:
+	for button in find_children("*", "BaseButton", true, false) + [gallery_back_button, endings_tab, photos_tab]:
 		button.pressed.connect(_point_at.bind(button))
 	start_button.pressed.connect(_open_modes)
 	story_button.pressed.connect(start_story)
@@ -142,6 +149,11 @@ func _ready() -> void:
 	%WearNext.pressed.connect(_step_accessory.bind(1))
 	gallery_button.pressed.connect(_open_gallery)
 	gallery_back_button.pressed.connect(_close_gallery)
+	endings_tab.pressed.connect(_show_gallery_tab.bind(false))
+	photos_tab.pressed.connect(_show_gallery_tab.bind(true))
+	%NameBox.text = GlobalAudio.player_name
+	%NameBox.text_changed.connect(func(text: String) -> void: GlobalAudio.player_name = text)
+	%NameBox.text_submitted.connect(func(_text: String) -> void: %ColourSlider.grab_focus())
 	get_node(player_path).pointed_at.connect(_on_pointed_at)
 	_show_accessory()
 	_paint_colour_slider()
@@ -486,7 +498,7 @@ func start_story() -> void:
 	start_pressed.emit()
 
 
-# --- Endings: people around the table ---
+# --- Gallery: the endings are people around the table, the photos lie on it ---
 
 func _open_gallery() -> void:
 	main_menu.hide()
@@ -495,18 +507,39 @@ func _open_gallery() -> void:
 	gallery_back_button.unlock()
 	_friend_was_here = friend.visible
 	friend.hide()
+	camera.view = &"endings"
 	for person in ending_people.get_children():
 		person.refresh()
-	ending_people.show()
-	camera.view = &"endings"
 	%Found.text = "Endings found: %d / %d\nPoint at someone!" % [GlobalAudio.endings_found.size(), ending_people.get_child_count()]
-	%Found.show()
+	var photos := %Photos.get_children()
+	for photo in photos:
+		photo.refresh()
+	var taken := photos.filter(func(photo: Control) -> bool: return photo.picture.texture != null).size()
+	%Hint.text = "Photos: %d / %d" % [taken, photos.size()]
+	if taken < photos.size():
+		%Hint.text += "\nSit with someone in a break to take one."
+	_show_gallery_tab(false)
 
 
-func _close_gallery() -> void:
+# Switches between the endings and the photos.
+func _show_gallery_tab(photos: bool) -> void:
+	_forget_ending()
+	album.visible = photos
+	ending_people.visible = not photos
+	%Found.visible = not photos
+	endings_tab.modulate = Color(1, 1, 1, 0.55) if photos else Color.WHITE
+	photos_tab.modulate = Color.WHITE if photos else Color(1, 1, 1, 0.55)
+
+
+# Closes the bubble of the ending you pointed at.
+func _forget_ending() -> void:
 	dialogue.close_note()
 	for person in ending_people.get_children():
 		person.get_node("Selection").set_selected(false)
+
+
+func _close_gallery() -> void:
+	_forget_ending()
 	ending_people.hide()
 	friend.visible = _friend_was_here
 	gallery.hide()
@@ -519,7 +552,7 @@ func _close_gallery() -> void:
 
 # Pointing at one of the endings makes them tell you about it.
 func _on_pointed_at(target: Node2D) -> void:
-	if not gallery.visible:
+	if not gallery.visible or album.visible:
 		return
 	dialogue.close_note()
 	%Found.visible = target == null

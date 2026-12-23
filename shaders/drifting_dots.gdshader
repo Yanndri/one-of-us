@@ -18,10 +18,10 @@ uniform float pulse_brightness = 0.08;
 uniform float mood : hint_range(0.0, 1.0) = 1.0;
 uniform float worst_grey = 0.65;
 uniform float worst_dark = 0.22;
-// Inside this circle (its size is in screen heights) the mood is good again, with a glow on top.
+// Inside this circle (its size is in screen heights) you already see the next mood.
 uniform vec2 relief_center = vec2(0.5, 0.2);
 uniform float relief_radius = 0.0;
-uniform float relief_glow = 0.0;
+uniform float relief_mood : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
 	// Keep dots round on a wide screen.
@@ -36,9 +36,8 @@ void fragment() {
 	vec3 colour = base_color.rgb;
 	float away = length((UV - relief_center) * aspect);
 	float relief = relief_radius > 0.0 ? 1.0 - smoothstep(relief_radius - 0.12, relief_radius, away) : 0.0;
-	float gloom = (1.0 - mood) * (1.0 - relief);
+	float gloom = 1.0 - mix(mood, relief_mood, relief);
 	vec3 grey = vec3(dot(colour, vec3(0.3, 0.59, 0.11)));
 	colour = mix(colour, grey, gloom * worst_grey) * (1.0 - gloom * worst_dark);
-	colour = mix(colour, vec3(1.0), relief * relief_glow);
 	COLOR = vec4(mix(colour, dot_color.rgb, dot_mask * (dot_color.a + pulse * pulse_brightness)), 1.0);
 }

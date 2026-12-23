@@ -2,7 +2,8 @@ extends "res://scripts/chapters/chapter.gd"
 
 # Chapter 3 "Follow My Lead": now Friend can't keep up. Round 1 Friend messes up, and after round 2 the
 # group wants the player to point at Friend. Standing up for Friend leads to help rounds, where Friend
-# copies the player's hits. Pointing at Friend or staying quiet means Friend is pushed out.
+# copies the player's hits. Pointing at the Leader or at yourself does too, but then everyone is on you already.
+# Pointing at Friend or staying quiet means Friend is pushed out.
 
 const Rhythm = preload("res://scripts/rhythm.gd")
 
@@ -17,6 +18,8 @@ var times_stood_up: int = 0
 # Friend's face when you stand up for them, and when you stay quiet.
 @export var thankful_face: StringName = &"smile"
 @export var let_down_face: StringName = &"teary"
+# Friend's face at the start when you pointed at them in Chapter 2. One of the group still points at them then.
+@export var hurt_face: StringName = &"lonely"
 
 
 func reset() -> void:
@@ -41,12 +44,22 @@ func start() -> void:
 	help_round = false
 	# This time the one who can't keep up is Friend.
 	votes.odd_one_out = votes.friend_animations[0].get_parent() as Node2D
-	votes.odd_one_out.get_node("FaceSprites").set_default_face_expression(&"default")
+	votes.odd_one_out.get_node("FaceSprites").set_default_face_expression(hurt_face if _pointed_at_friend_before() else &"default")
 	controller.background.set_chapter(controller.chapter)
 	await controller.chapter_label.announce("Chapter [b]3 : [/b][i]Follow My Lead")
 	await say(&"ChapterThreeIntro")
 	controller.save_checkpoint()
+	await before_first_round()
 	rhythm.restart()
+
+
+func _pointed_at_friend_before() -> bool:
+	return controller.break_time.chapter_two_choice == &"friend"
+
+
+func before_first_round() -> void:
+	if _pointed_at_friend_before():
+		await votes.add_odd_accuser(false, 1)
 
 
 func someone_is_bullied() -> bool:
@@ -175,13 +188,16 @@ func _run_friend_pressure() -> void:
 	player.free_gesturing_enabled = true
 	votes.clear_selections()
 	votes.update_vote_icons()
-	# One more NPC turns from Friend to the player each time. Friend's votes stay.
-	var made: StringName = await votes.run_pressure(&"C3PointAtFriend", func(_index: int) -> AnimationPlayer: return _next_to_turn())
+	# Friend's votes stay, whatever the player does.
+	var made: StringName = await votes.run_pressure(&"C3PointAtFriend")
 	rhythm.phase = &"chapter_end"
 	dialogue.stop_talking()
 	player.free_gesturing_enabled = false
-	if made == &"stand":
-		await _play_stood_up_for_friend()
+	if made in [&"leader", &"self"]:
+		# Now everyone is on the player already, so there is one more chance and that's it.
+		await play_turned_on_you(made)
+	if made in [&"stand", &"leader", &"self"]:
+		await _play_stood_up_for_friend(made)
 		return
 	_set_lullaby(false)
 	if made == &"point":
@@ -200,12 +216,14 @@ func _next_to_turn() -> AnimationPlayer:
 	return still_free[0] if not still_free.is_empty() else null
 
 
-func _play_stood_up_for_friend() -> void:
+func _play_stood_up_for_friend(made: StringName) -> void:
 	# Friend stays, and copies the player in the next round. But standing up costs the player:
 	# more NPCs point at them each time.
+	player.stood_up = true
 	times_stood_up += 1
 	votes.friend.get_node("FaceSprites").set_default_face_expression(thankful_face)
-	player.stand_up(controller.choice.stand_action)
+	if made == &"stand":
+		player.stand_up(controller.choice.stand_action)
 	await controller.choice.remember(votes.friend)
 	while votes.pointing_npc_animations.size() < mini(times_stood_up * _votes_per_step(), votes.voter_count()):
 		votes.turn_on_player(_next_to_turn())
@@ -233,7 +251,7 @@ func _play_friend_left_alone_ending() -> void:
 	# The player said nothing, so Friend is pushed out without them.
 	var again: bool = player.times_quiet > 0
 	player.times_quiet += 1
-	await votes.turn_back_to_odd_one_out()
+	await votes.follow_leader()
 	player.show_story_face(player.stayed_quiet_face)
 	votes.friend.get_node("FaceSprites").set_default_face_expression(let_down_face)
 	await say(&"C3FriendQuietAgain" if again else &"C3FriendQuiet")

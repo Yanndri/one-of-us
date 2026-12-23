@@ -11,6 +11,9 @@ signal pointed_at(target: Node2D)
 # Scored input is enabled only during the response. Free input starts afterward.
 var rhythm_input_enabled: bool = false
 var free_gesturing_enabled: bool = false
+# Off while one click may not point: when the group watches you (there you hold the mouse, see Choice), and
+# while you sit with someone in the break.
+var quick_pointing: bool = true
 
 @export_range(0.01, 1.0, 0.01) var pointing_tween_duration: float = 0.2
 # Two keys pressed within this many seconds of each other count as together (A + D).
@@ -47,6 +50,8 @@ var sadness_level: int = 0
 var gave_in: bool = false
 # How many times you said nothing while the group pushed someone out.
 var times_quiet: int = 0
+# True once you stood up for someone, took the blame for them, or pointed at the Leader instead.
+var stood_up: bool = false
 
 @onready var pointing: Node2D = $Pointing
 @onready var pointing_hand: Sprite2D = $Pointing/PointHand
@@ -80,7 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 		if rhythm_input_enabled:
 			return
-	if event.is_action_pressed(&"point"):
+	# While quick pointing is off, a click is for Choice.
+	if quick_pointing and event.is_action_pressed(&"point"):
 		if event is InputEventMouseButton:
 			_point_at_clicked_character(event.position)
 		get_viewport().set_input_as_handled()
@@ -98,7 +104,7 @@ func _with_last_key(key: StringName) -> StringName:
 
 
 func _point_at_clicked_character(viewport_position: Vector2) -> void:
-	if rhythm_input_enabled or _gesture_locked:
+	if rhythm_input_enabled or _gesture_locked or not quick_pointing:
 		return
 	# Pick the target first, then update every outline from that one selection.
 	# A click on empty space or self leaves the target empty and clears all outlines.
@@ -216,6 +222,9 @@ func point_at(target: Vector2) -> void:
 		return
 	animation_player.play("pointing")
 	animation_player.advance(0.0)
+	# The finger points away from you again, if you pointed at yourself before.
+	pointing_hand.position = Vector2(76.0, 0.0)
+	pointing_hand.rotation = PI / 4.0
 	if pointing_tween and pointing_tween.is_valid():
 		pointing_tween.kill()
 	# Wrap the angle difference so the hand always takes the shortest turn.

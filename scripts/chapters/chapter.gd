@@ -38,6 +38,11 @@ func reset() -> void:
 	pass
 
 
+# Right before the first round, also when you try again after Game Over.
+func before_first_round() -> void:
+	pass
+
+
 func load_round(index: int) -> bool:
 	return rhythm.load_round(levels, random_round_sizes, index)
 
@@ -73,6 +78,28 @@ func on_beat_judged(_index: int, _result: String, _action: StringName) -> void:
 
 func on_response_started() -> void:
 	pass
+
+
+# You pointed at the Leader, or at yourself. Either way the one they were picking on is safe, and everyone
+# ends up pointing at you, the Leader too. It counts as standing up for them.
+func play_turned_on_you(made: StringName) -> void:
+	player.stood_up = true
+	player.face_sprites.set_face_expression(player.stand_up_face)
+	if made == &"leader":
+		# For a moment every finger is on the Leader, and nobody dares to move.
+		await say(&"PointedAtLeader")
+		await say(&"LeaderLaughs")
+		votes.clear_selections()
+		player.perform_rhythm_action(&"rest")
+		await votes.everyone_turns_on_player()
+		await say(&"LeaderPointsBack")
+	else:
+		await say(&"ItWasMe")
+		await votes.everyone_turns_on_player()
+		await say(&"ItWasMeLeader")
+		player.perform_rhythm_action(&"rest")
+	votes.clear_selections()
+	player.reset_gesture_feedback()
 
 
 # Shows a line and waits until it's read.

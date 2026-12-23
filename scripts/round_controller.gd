@@ -6,11 +6,13 @@ extends Node
 # - HitBounce makes the table bounce when the player lands a gesture.
 # - Votes keeps track of who points at whom, seats, vote icons and exclusion.
 # - Choice is what you do when the group pressures you: point, stand up for them or stay quiet.
+# - BreakTime is the break after Chapter 1 and after Chapter 2, where you sit with someone.
 # - Chapter1 to Chapter4 each tell their part of the story and hold their own levels.
 
 @onready var rhythm = $Rhythm
 @onready var votes = $Votes
 @onready var choice = $Choice
+@onready var break_time = $BreakTime
 @onready var chapters: Array[Node] = [$Chapter1, $Chapter2, $Chapter3, $Chapter4]
 
 @onready var leader_animation: AnimationPlayer = $"../Leader/AnimationPlayer"
@@ -290,6 +292,7 @@ func save_checkpoint() -> void:
 		"greys": greys,
 		"player_gave_in": player.gave_in,
 		"player_times_quiet": player.times_quiet,
+		"player_stood_up": player.stood_up,
 	}
 
 
@@ -306,7 +309,9 @@ func _restart_chapter() -> void:
 	votes.player_was_pointed_at = _checkpoint.player_was_pointed_at
 	player.gave_in = _checkpoint.player_gave_in
 	player.times_quiet = _checkpoint.player_times_quiet
+	player.stood_up = _checkpoint.player_stood_up
 	choice.reset()
+	votes.watching = false
 	votes.pointing_npc_animations.clear()
 	votes.odd_accuser_animations.clear()
 	votes.pointing_npc_animation = null
@@ -328,6 +333,7 @@ func _restart_chapter() -> void:
 	player.set_pointing_pressure(0, votes.npc_animations.size())
 	votes.clear_selections()
 	current_chapter().load_round(0)
+	await current_chapter().before_first_round()
 	rhythm.restart()
 
 

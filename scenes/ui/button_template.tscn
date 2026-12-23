@@ -28,7 +28,9 @@ vertical_alignment = 1
 
 [node name="ClickSound" type="AudioStreamPlayer" parent="." unique_id=2018258625]
 stream = ExtResource("2_click")
+bus = &"SFX"
 
 [node name="HoverSound" type="AudioStreamPlayer" parent="." unique_id=1728413631]
 stream = ExtResource("3_hover")
 volume_db = -8.0
+bus = &"SFX"

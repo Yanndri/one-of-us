@@ -1,7 +1,8 @@
 extends ColorRect
 
 # The coloured dots behind everything. Each chapter has its own colour, the dots are your shape, the
-# colour gets greyer when things go badly for you, and relief spreads out from you as a bright circle.
+# colour gets greyer when things go badly for you, and relief spreads
+# out from you as a circle of the next, brighter colour. That colour is what the background stays.
 
 # The first is the start menu and Chapter 1, then Chapters 2, 3 and 4.
 @export var chapter_colors: Array[Color] = [
@@ -20,8 +21,8 @@ extends ColorRect
 @export_range(0.2, 5.0, 0.1) var relief_time: float = 1.5
 # Used instead of the circle when "Less flashing" is on in Settings.
 @export_range(0.2, 5.0, 0.1) var calm_relief_time: float = 2.5
-# How much brighter than normal the relief is before it settles.
-@export_range(0.0, 1.0, 0.05) var relief_glow: float = 0.22
+# Relief always makes your mood at least this much better, so the circle can be seen.
+@export_range(0.0, 1.0, 0.05) var relief_step: float = 0.25
 @export_group("")
 
 const SHAPES_FOLDER := "res://assets/Kenney_Shapes/PNG/Default/"
@@ -30,6 +31,12 @@ const SHAPES_FOLDER := "res://assets/Kenney_Shapes/PNG/Default/"
 var mood_goal: float = 1.0
 var _mood: float = 1.0
 var _relief_tween: Tween
+# The mood inside the circle. The whole background has it once the circle is done.
+var _relief_mood: float = 1.0
+var _relief_radius: float = 0.0
+# Relief keeps your mood at least this good, until something bad happens again.
+var _lifted: float = 0.0
+var _best_goal: float = 0.0
 
 @onready var _look: ShaderMaterial = material
 
@@ -45,9 +52,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# While relief spreads, what is still outside the circle keeps the old mood.
-	if _relief_tween == null or not _relief_tween.is_valid():
-		_show_mood(move_toward(_mood, mood_goal, delta * mood_speed))
+	if mood_goal < _best_goal - 0.001:
+		_lifted = 0.0
+	_best_goal = mood_goal if _lifted == 0.0 else maxf(_best_goal, mood_goal)
+	var goal := maxf(mood_goal, _lifted)
+	if _is_spreading():
+		# What is still outside the circle keeps the old mood.
+		_relief_mood = goal if _relief_radius < 0.1 else move_toward(_relief_mood, goal, delta * mood_speed)
+		_look.set_shader_parameter("relief_mood", _relief_mood)
+		return
+	var slowly := GlobalAudio.reduce_motion and goal > _mood
+	_show_mood(move_toward(_mood, goal, delta / calm_relief_time if slowly else delta * mood_speed))
+
+
+func _is_spreading() -> bool:
+	return _relief_tween != null and _relief_tween.is_valid()
 
 
 func _show_mood(value: float) -> void:
@@ -63,22 +82,29 @@ func set_chapter(chapter: int) -> void:
 	create_tween().tween_method(func(share: float) -> void: _look.set_shader_parameter("base_color", from.lerp(to, share)), 0.0, 1.0, fade_duration)
 
 
-# Brightness spreads from this spot on the screen (0 to 1 across and down) until it covers everything.
+# The next, brighter colour spreads from this spot on the screen (0 to 1 across and down) until it covers everything.
 func relief(from: Vector2) -> void:
-	if _relief_tween != null and _relief_tween.is_valid():
-		_relief_tween.kill()
+	_lifted = minf(maxf(_lifted, _mood + relief_step), 1.0)
+	_best_goal = mood_goal
+	# With "Less flashing" on it is a slow fade, and a circle already on its way carries on.
+	if GlobalAudio.reduce_motion or _is_spreading():
+		return
+	_relief_mood = _lifted
 	_look.set_shader_parameter("relief_center", from)
 	_relief_tween = create_tween()
-	if GlobalAudio.reduce_motion:
-		_look.set_shader_parameter("relief_radius", 0.0)
-		_relief_tween.tween_method(_show_mood, _mood, 1.0, calm_relief_time).set_trans(Tween.TRANS_SINE)
-		return
-	_look.set_shader_parameter("relief_glow", relief_glow)
-	_relief_tween.tween_method(func(radius: float) -> void: _look.set_shader_parameter("relief_radius", radius), 0.0, 2.4, relief_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	# Everything is bright now: let the extra glow settle, and carry on from a good mood.
-	_relief_tween.tween_callback(_show_mood.bind(1.0))
-	_relief_tween.tween_method(func(glow: float) -> void: _look.set_shader_parameter("relief_glow", glow), relief_glow, 0.0, relief_time * 0.6)
-	_relief_tween.tween_callback(func() -> void: _look.set_shader_parameter("relief_radius", 0.0))
+	_relief_tween.tween_method(_show_circle, 0.0, 2.4, relief_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_relief_tween.tween_callback(_end_relief)
+
+
+func _show_circle(radius: float) -> void:
+	_relief_radius = radius
+	_look.set_shader_parameter("relief_radius", radius)
+
+
+# The circle covers everything now, so its colour becomes the background.
+func _end_relief() -> void:
+	_show_mood(_relief_mood)
+	_show_circle(0.0)
 
 
 func set_your_shape(shape: StringName) -> void:

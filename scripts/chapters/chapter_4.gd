@@ -3,6 +3,8 @@ extends "res://scripts/chapters/chapter.gd"
 # Chapter 4 "One of Us": someone else slips, and the endings play out.
 # Friend with you: the Leader learns and everyone plays together. Friend gone: point (become
 # one of them), stand up for them (be left alone) or stay quiet (keep your seat and watch).
+# If you also stood up for someone before, whoever you sat with in the second break stands up with you.
+# Then you are not alone, and it ends together after all.
 
 # Seconds the Leader takes to glide into Friend's seat in the ending where Friend is gone.
 @export_range(0.1, 5.0, 0.1) var leader_glide_duration: float = 1.5
@@ -20,6 +22,8 @@ extends "res://scripts/chapters/chapter.gd"
 @export var one_of_us_face: StringName = &"ashamed"
 # Your face in the alone ending, when everyone turns on you.
 @export var ending_alone_face: StringName = &"defeated"
+# Your face while somebody does your handshake with you in front of everyone.
+@export var handshake_face: StringName = &"smile"
 # The face of whoever you stood up for in the alone ending.
 @export var stood_up_for_face: StringName = &"guilty"
 # Your face in the bystander ending, once everyone has their hands down, and how long that silence lasts.
@@ -85,7 +89,7 @@ func on_round_cleared() -> void:
 	if round_index == 0:
 		# Next round, someone at the table starts slipping.
 		round_index = 1
-		votes.odd_one_out = votes.npc_animations.pick_random().get_parent() as Node2D
+		votes.odd_one_out = _who_slips()
 		load_round(1)
 		rhythm.restart()
 	elif round_index == 1:
@@ -96,6 +100,14 @@ func on_round_cleared() -> void:
 			await _run_final_pressure()
 	else:
 		await _play_ending_together()
+
+
+# Anyone from the group, but not the one who may stand up with you.
+func _who_slips() -> Node2D:
+	var people: Array = votes.npc_animations.map(func(animation: AnimationPlayer) -> Node: return animation.get_parent())
+	if people.size() > 1:
+		people.erase(controller.break_time.helper())
+	return people.pick_random()
 
 
 func _vote_against_struggler() -> void:
@@ -112,6 +124,24 @@ func _play_leader_learns() -> void:
 	# Path A: Friend is with you, and the Leader learns from the two of you.
 	await say(&"C4Remember")
 	await say(&"C4PlayerHelp")
+	# Whoever you sat with in the second break puts their hand down for your handshake.
+	var helper: Node2D = controller.break_time.helper()
+	if helper != null:
+		await _do_handshake_with(helper, "with_you")
+	await _leader_gives_in()
+
+
+func _do_handshake_with(person: Node2D, line: String) -> void:
+	votes.stop_pointing(person.get_node("AnimationPlayer"))
+	person.get_node("FaceSprites").set_default_face_expression(&"default")
+	await get_tree().create_timer(0.6).timeout
+	await controller.break_time.they_say(person, controller.break_time.line_of(person, line))
+	player.lower_hands()
+	player.show_story_face(handshake_face)
+	await controller.break_time.do_handshake(person)
+
+
+func _leader_gives_in() -> void:
 	# The Leader lowers his hand and takes off the mask as he realizes it.
 	Poses.play(leader_animation, &"default")
 	_take_off_leader_mask()
@@ -187,12 +217,9 @@ func _run_final_pressure() -> void:
 	player.free_gesturing_enabled = true
 	votes.clear_selections()
 	votes.update_vote_icons()
-	var made: StringName = await votes.run_pressure(&"C4YouKnow", func(_index: int) -> AnimationPlayer:
-		for animation in votes.npc_animations:
-			if animation.get_parent() != votes.odd_one_out and not votes.pointing_npc_animations.has(animation):
-				return animation
-		return null
-	)
+	# Somebody only stands up with you if they saw you do it before.
+	var helper: Node2D = controller.break_time.helper() if player.stood_up else null
+	var made: StringName = await votes.run_pressure(&"C4YouKnow")
 	dialogue.stop_talking()
 	player.free_gesturing_enabled = false
 	rhythm.phase = &"chapter_end"
@@ -200,8 +227,12 @@ func _run_final_pressure() -> void:
 		&"point":
 			player.gave_in = true
 			await _play_ending_one_of_us()
-		&"stand":
-			await _play_ending_alone()
+		&"stand", &"leader", &"self":
+			await _stand_up_alone(made, helper)
+			if helper != null:
+				await _play_not_alone(helper)
+			else:
+				await _play_ending_alone()
 		_:
 			await _play_ending_bystander()
 
@@ -288,19 +319,34 @@ func _turn_player_into_one_of_them() -> void:
 		await get_tree().create_timer(faces.colour_change_duration).timeout
 
 
-func _play_ending_alone() -> void:
-	# Ending B2: the player stood up for them with nobody beside them, and the group turns on the player.
+func _stand_up_alone(made: StringName, helper: Node2D) -> void:
+	# The player stood up for them (or took their place) with nobody beside them, and the group turns on the player.
 	votes.odd_one_out.get_node("FaceSprites").set_default_face_expression(stood_up_for_face)
+	if made != &"stand":
+		await play_turned_on_you(made)
+		await controller.choice.remember(votes.odd_one_out)
+		return
 	player.stand_up(controller.choice.stand_action)
 	await controller.choice.remember(votes.odd_one_out)
-	for animation in votes.npc_animations:
-		if animation.get_parent() == votes.odd_one_out or votes.pointing_npc_animations.has(animation):
+	for animation in votes.npc_animations.duplicate():
+		if animation.get_parent() in [votes.odd_one_out, helper] or votes.pointing_npc_animations.has(animation):
 			continue
-		votes.odd_accuser_animations.erase(animation)
-		votes.pointing_npc_animations.append(animation)
-		votes.point_npc_at_player(animation)
+		votes.turn_on_player(animation)
 		await get_tree().create_timer(votes.hand_lower_interval).timeout
 	votes.point_npc_at(leader_animation, player)
+
+
+func _play_not_alone(helper: Node2D) -> void:
+	# One hand goes down, and somebody stands up with the player. That is enough for the Leader to give in, and
+	# from here it ends together.
+	await get_tree().create_timer(votes.hand_lower_interval).timeout
+	await _do_handshake_with(helper, "stands_with_you")
+	await say(&"C4NotJustMe")
+	await _leader_gives_in()
+
+
+func _play_ending_alone() -> void:
+	# Ending B2: nobody stands up with the player.
 	player.lower_hands()
 	player.set_pointing_pressure(votes.pointing_npc_animations.size(), votes.npc_animations.size())
 	controller.stage_effects.story_mood = 0.0
@@ -318,7 +364,7 @@ func _play_ending_bystander() -> void:
 	# who was pushed out stays outside, grey and alone.
 	player.times_quiet += 1
 	var left_alone: Node2D = votes.odd_one_out
-	await votes.turn_back_to_odd_one_out()
+	await votes.follow_leader()
 	player.show_story_face(player.stayed_quiet_face)
 	await say(&"C4QuietLeader")
 	votes.exclude(left_alone)

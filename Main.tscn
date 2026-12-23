@@ -52,6 +52,11 @@
 [ext_resource type="Script" path="res://scripts/choice.gd" id="choice_script"]
 [ext_resource type="Script" path="res://scripts/choice_list.gd" id="choice_list_script"]
 [ext_resource type="Script" path="res://scripts/choice_ring.gd" id="choice_ring_script"]
+[ext_resource type="Script" path="res://scripts/hold_ring.gd" id="hold_ring_script"]
+[ext_resource type="Script" path="res://scripts/break_time.gd" id="break_time_script"]
+[ext_resource type="Script" path="res://scripts/thought_cloud.gd" id="thought_cloud_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/polaroid.tscn" id="polaroid"]
+[ext_resource type="Texture2D" path="res://assets/Kenney_Shapes/PNG/Default/blue_body_circle.png" id="photo_dot"]
 [ext_resource type="Script" path="res://scripts/memory_text.gd" id="memory_text_script"]
 [ext_resource type="Script" path="res://scripts/hit_bounce.gd" id="hit_bounce_script"]
 [ext_resource type="Script" path="res://scripts/stage_effects.gd" id="stage_effects_script"]
@@ -214,6 +219,41 @@ content_margin_top = 4.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_name_tag"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 1.0
+bg_color = Color(1, 0.98, 0.93, 1)
+border_width_bottom = 3
+border_color = Color(0.83, 0.71, 0.58, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_handshake_slot"]
+bg_color = Color(1, 0.98, 0.93, 1)
+border_width_bottom = 5
+border_color = Color(0.83, 0.71, 0.58, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="World2D" id="World2D_photo_booth"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_photo_back"]
+shader = ExtResource("drifting_dots")
+shader_parameter/base_color = Color(0.96, 0.7, 0.42, 1)
+shader_parameter/dot_color = Color(1, 1, 1, 0.22)
+shader_parameter/dot_shape = ExtResource("photo_dot")
+shader_parameter/grid = 9.0
+shader_parameter/dot_size = 0.42
+shader_parameter/drift = Vector2(0, 0)
+shader_parameter/mood = 1.0
+shader_parameter/relief_radius = 0.0
+
 [node name="Node2D" type="Node2D" unique_id=540957774]
 
 [node name="Backdrop" type="CanvasLayer" parent="." unique_id=1998100001]
@@ -254,6 +294,9 @@ seat_slide_distance = 10.0
 
 [node name="Choice" type="Node" parent="RoundController" unique_id=1997000001]
 script = ExtResource("choice_script")
+
+[node name="BreakTime" type="Node" parent="RoundController" unique_id=1994000001]
+script = ExtResource("break_time_script")
 
 [node name="Chapter1" type="Node" parent="RoundController" unique_id=947876999]
 script = ExtResource("chapter_1_script")
@@ -412,6 +455,11 @@ polygon = PackedVector2Array(-2, -100, -16, 0, 16, 0)
 position = Vector2(185, 75)
 polygon = PackedVector2Array(-124, -74, -163, -50, -184, 20, -138, 82, 51, 94, 119, 79, 146, 57, 156, -13, 107, -69)
 
+[node name="Cloud" type="Node2D" parent="Control/Dialogue" unique_id=1994000002]
+visible = false
+position = Vector2(171, 84)
+script = ExtResource("thought_cloud_script")
+
 [node name="MarginContainer" type="MarginContainer" parent="Control/Dialogue" unique_id=1830622357]
 layout_mode = 2
 mouse_filter = 2
@@ -468,6 +516,73 @@ scroll_active = false
 autowrap_mode = 0
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BreakHint" type="VBoxContainer" parent="Control" unique_id=1994000003]
+visible = false
+layout_mode = 0
+offset_left = 273.0
+offset_top = 195.0
+offset_right = 633.0
+offset_bottom = 315.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Words" type="RichTextLabel" parent="Control/BreakHint" unique_id=1994000004]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 30
+text = "Who do you sit with?"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+
+[node name="How" type="HBoxContainer" parent="Control/BreakHint" unique_id=1994000005]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Mouse" type="TextureRect" parent="Control/BreakHint/How" unique_id=1994000006]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("10_fpfj3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="RichTextLabel" parent="Control/BreakHint/How" unique_id=1994000007]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 22
+text = "Click on someone"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="NameTags" type="Control" parent="Control" unique_id=1994000008]
+z_index = 6
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Template" type="PanelContainer" parent="Control/NameTags" unique_id=1994000009]
+visible = false
+layout_mode = 0
+offset_left = 575.0
+offset_top = 145.0
+offset_right = 628.0
+offset_bottom = 175.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_name_tag")
+
+[node name="Name" type="Label" parent="Control/NameTags/Template" unique_id=1994000010]
+layout_mode = 2
+theme_type_variation = &"NameTag"
+text = "Bea"
+horizontal_alignment = 1
 
 [node name="NewGestures" type="Control" parent="Control" unique_id=1907715120]
 z_index = 5
@@ -566,6 +681,12 @@ z_index = -1
 position = Vector2(465, 87)
 script = ExtResource("choice_ring_script")
 
+[node name="HoldRing" type="Node2D" parent="." unique_id=1994000011]
+visible = false
+z_index = -1
+position = Vector2(700, 340)
+script = ExtResource("hold_ring_script")
+
 [node name="Camera" type="Camera2D" parent="." unique_id=1998100004]
 position = Vector2(453, 250)
 script = ExtResource("stage_camera_script")
@@ -654,7 +775,7 @@ z_index = 10
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/MainMenu/GALLERY" index="0" unique_id=1113262917]
-text = "ENDINGS"
+text = "GALLERY"
 
 [node name="SETTINGS" parent="Screen/Menu/MainMenu" unique_id=1016984655 instance=ExtResource("7_hhcpw")]
 custom_minimum_size = Vector2(190, 42)
@@ -728,6 +849,28 @@ size_flags_horizontal = 4
 size_flags_vertical = 4
 theme_override_constants/separation = 16
 alignment = 1
+
+[node name="Name" type="HBoxContainer" parent="Screen/Menu/YouPanel" unique_id=1994000072]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 16
+
+[node name="NameLabel" type="RichTextLabel" parent="Screen/Menu/YouPanel/Name" unique_id=1994000073]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Name"
+fit_content = true
+scroll_active = false
+
+[node name="NameBox" type="LineEdit" parent="Screen/Menu/YouPanel/Name" unique_id=1994000074]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 36)
+layout_mode = 2
+placeholder_text = "Kiddo"
+max_length = 12
+context_menu_enabled = false
+select_all_on_focus = true
 
 [node name="Colour" type="HBoxContainer" parent="Screen/Menu/YouPanel" unique_id=883454310]
 layout_mode = 2
@@ -1343,6 +1486,36 @@ scroll_active = false
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Tabs" type="HBoxContainer" parent="Screen/Gallery" unique_id=1994000070]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -167.0
+offset_top = -108.0
+offset_right = 167.0
+offset_bottom = -70.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="EndingsButton" parent="Screen/Gallery/Tabs" unique_id=1994000071 instance=ExtResource("7_hhcpw")]
+custom_minimum_size = Vector2(160, 38)
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Screen/Gallery/Tabs/EndingsButton" index="0" unique_id=1113262917]
+text = "ENDINGS"
+
+[node name="PhotosButton" parent="Screen/Gallery/Tabs" unique_id=1994000067 instance=ExtResource("7_hhcpw")]
+custom_minimum_size = Vector2(160, 38)
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Screen/Gallery/Tabs/PhotosButton" index="0" unique_id=1113262917]
+text = "PHOTOS"
+
 [node name="BACK" parent="Screen/Gallery" unique_id=1995000034 instance=ExtResource("7_hhcpw")]
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 1
@@ -1360,6 +1533,115 @@ grow_vertical = 0
 
 [node name="RichTextLabel" parent="Screen/Gallery/BACK" index="0" unique_id=1113262917]
 text = "BACK"
+
+[node name="Album" type="Control" parent="Screen/Gallery" unique_id=1994000060]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Photos" type="Control" parent="Screen/Gallery/Album" unique_id=1994000061]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Bea" parent="Screen/Gallery/Album/Photos" unique_id=1994000062 instance=ExtResource("polaroid")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -424.0
+offset_top = -112.0
+offset_right = -228.0
+offset_bottom = 78.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.05
+pivot_offset = Vector2(98, 95)
+person = "Bea"
+
+[node name="Migs" parent="Screen/Gallery/Album/Photos" unique_id=1994000063 instance=ExtResource("polaroid")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -208.0
+offset_top = -102.0
+offset_right = -12.0
+offset_bottom = 88.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = 0.035
+pivot_offset = Vector2(98, 95)
+person = "Migs"
+
+[node name="Tin" parent="Screen/Gallery/Album/Photos" unique_id=1994000064 instance=ExtResource("polaroid")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 12.0
+offset_top = -110.0
+offset_right = 208.0
+offset_bottom = 80.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.025
+pivot_offset = Vector2(98, 95)
+person = "Tin"
+
+[node name="Friend" parent="Screen/Gallery/Album/Photos" unique_id=1994000065 instance=ExtResource("polaroid")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 228.0
+offset_top = -104.0
+offset_right = 424.0
+offset_bottom = 86.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = 0.05
+pivot_offset = Vector2(98, 95)
+person = "Friend"
+
+[node name="Hint" type="RichTextLabel" parent="Screen/Gallery/Album" unique_id=1994000066]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = 92.0
+offset_right = 300.0
+offset_bottom = 152.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = "Photos: 0 / 4
+Sit with someone in a break to take one."
+scroll_active = false
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="RhythmLane" type="Control" parent="Screen" unique_id=559066242]
 z_index = 5
@@ -1616,7 +1898,7 @@ stretch_mode = 5
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/normal_font_size = 20
-text = "Point at them"
+text = "Hold to point at someone"
 fit_content = true
 scroll_active = false
 autowrap_mode = 0
@@ -1693,6 +1975,327 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 0
 vertical_alignment = 1
+
+[node name="BreakTime" type="Control" parent="Screen" unique_id=1994000020]
+z_index = 8
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Answers" type="VBoxContainer" parent="Screen/BreakTime" unique_id=1994000021]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -340.0
+offset_top = -112.0
+offset_right = 340.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="Question" type="RichTextLabel" parent="Screen/BreakTime/Answers" unique_id=1994000022]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 28
+text = "Hang out with Bea?"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+
+[node name="Row" type="HBoxContainer" parent="Screen/BreakTime/Answers" unique_id=1994000023]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="AnswerA" parent="Screen/BreakTime/Answers/Row" unique_id=1994000024 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+focus_mode = 0
+
+[node name="RichTextLabel" parent="Screen/BreakTime/Answers/Row/AnswerA" index="0" unique_id=1113262917]
+theme_type_variation = &"KeyText"
+text = "Sit down"
+
+[node name="AnswerB" parent="Screen/BreakTime/Answers/Row" unique_id=1994000025 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+focus_mode = 0
+
+[node name="RichTextLabel" parent="Screen/BreakTime/Answers/Row/AnswerB" index="0" unique_id=1113262917]
+theme_type_variation = &"KeyText"
+text = "Maybe later"
+
+[node name="Handshake" type="VBoxContainer" parent="Screen/BreakTime" unique_id=1994000026]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -190.0
+offset_right = 320.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="HandshakeTitle" type="RichTextLabel" parent="Screen/BreakTime/Handshake" unique_id=1994000027]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 28
+text = "Do any 3 moves!"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+
+[node name="Slots" type="HBoxContainer" parent="Screen/BreakTime/Handshake" unique_id=1994000028]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Slot1" type="Panel" parent="Screen/BreakTime/Handshake/Slots" unique_id=1994000033]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 90)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_handshake_slot")
+
+[node name="Number" type="RichTextLabel" parent="Screen/BreakTime/Handshake/Slots/Slot1" unique_id=1994000034]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_bottom = -5.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.83, 0.71, 0.58, 1)
+theme_override_font_sizes/normal_font_size = 44
+text = "1"
+scroll_active = false
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Picture" type="TextureRect" parent="Screen/BreakTime/Handshake/Slots/Slot1" unique_id=1994000035]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 4.0
+offset_top = 3.0
+offset_right = -4.0
+offset_bottom = -8.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot2" type="Panel" parent="Screen/BreakTime/Handshake/Slots" unique_id=1994000036]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 90)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_handshake_slot")
+
+[node name="Number" type="RichTextLabel" parent="Screen/BreakTime/Handshake/Slots/Slot2" unique_id=1994000037]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_bottom = -5.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.83, 0.71, 0.58, 1)
+theme_override_font_sizes/normal_font_size = 44
+text = "2"
+scroll_active = false
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Picture" type="TextureRect" parent="Screen/BreakTime/Handshake/Slots/Slot2" unique_id=1994000038]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 4.0
+offset_top = 3.0
+offset_right = -4.0
+offset_bottom = -8.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot3" type="Panel" parent="Screen/BreakTime/Handshake/Slots" unique_id=1994000039]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 90)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_handshake_slot")
+
+[node name="Number" type="RichTextLabel" parent="Screen/BreakTime/Handshake/Slots/Slot3" unique_id=1994000040]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_bottom = -5.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.83, 0.71, 0.58, 1)
+theme_override_font_sizes/normal_font_size = 44
+text = "3"
+scroll_active = false
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Picture" type="TextureRect" parent="Screen/BreakTime/Handshake/Slots/Slot3" unique_id=1994000041]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 4.0
+offset_top = 3.0
+offset_right = -4.0
+offset_bottom = -8.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HandshakeKeys" type="HBoxContainer" parent="Screen/BreakTime/Handshake" unique_id=1994000045]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Template" type="HBoxContainer" parent="Screen/BreakTime/Handshake/HandshakeKeys" unique_id=1994000046]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Key" type="TextureRect" parent="Screen/BreakTime/Handshake/HandshakeKeys/Template" unique_id=1994000047]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("8_c2ibq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Plus" type="RichTextLabel" parent="Screen/BreakTime/Handshake/HandshakeKeys/Template" unique_id=1994000048]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 20
+text = "+"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Key2" type="TextureRect" parent="Screen/BreakTime/Handshake/HandshakeKeys/Template" unique_id=1994000049]
+visible = false
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("8_c2ibq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Action" type="RichTextLabel" parent="Screen/BreakTime/Handshake/HandshakeKeys/Template" unique_id=1994000050]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 20
+text = "Clap"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Flash" type="ColorRect" parent="Screen/BreakTime" unique_id=1994000051]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Polaroid" parent="Screen/BreakTime" unique_id=1994000052 instance=ExtResource("polaroid")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -150.0
+offset_right = 160.0
+offset_bottom = 132.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.05
+
+[node name="PhotoBooth" type="SubViewport" parent="Screen/BreakTime" unique_id=1994000053]
+unique_name_in_owner = true
+disable_3d = true
+world_2d = SubResource("World2D_photo_booth")
+gui_disable_input = true
+canvas_item_default_texture_filter = 2
+size = Vector2i(592, 444)
+render_target_update_mode = 0
+
+[node name="Back" type="ColorRect" parent="Screen/BreakTime/PhotoBooth" unique_id=1994000054]
+material = SubResource("ShaderMaterial_photo_back")
+offset_right = 592.0
+offset_bottom = 444.0
+mouse_filter = 2
+
+[node name="People" type="Node2D" parent="Screen/BreakTime/PhotoBooth" unique_id=1994000075]
+
+[node name="You" type="Node2D" parent="Screen/BreakTime/PhotoBooth/People" unique_id=1994000055]
+position = Vector2(156, 222)
+rotation = 0.06
+scale = Vector2(2.2, 2.2)
+
+[node name="Them" type="Node2D" parent="Screen/BreakTime/PhotoBooth/People" unique_id=1994000056]
+position = Vector2(436, 222)
+rotation = -0.06
+scale = Vector2(2.2, 2.2)
 
 [node name="MemoryText" type="RichTextLabel" parent="Screen" unique_id=1997000016]
 visible = false
@@ -1921,9 +2524,13 @@ text = "Play again"
 [editable path="Screen/Menu/ModesPanel/BACK"]
 [editable path="Screen/Menu/KeysPanel/KeysButtons/KeysRow"]
 [editable path="Screen/Gallery/BACK"]
+[editable path="Screen/Gallery/Tabs/EndingsButton"]
+[editable path="Screen/Gallery/Tabs/PhotosButton"]
 [editable path="Screen/Menu/KeysPanel/KeysButtons/KeysBack"]
 [editable path="Screen/Menu/KeysPanel/KeysButtons/KeysReset"]
 [editable path="Screen/Menu/MainMenu/GALLERY"]
+[editable path="Screen/BreakTime/Answers/Row/AnswerA"]
+[editable path="Screen/BreakTime/Answers/Row/AnswerB"]
 [editable path="Screen/Menu/OffsetPanel/OffsetBack"]
 [editable path="Screen/Menu/SettingsPanel/PlayTab/Keys/ChangeKeys"]
 [editable path="Screen/Menu/SettingsPanel/PlayTab/TextSpeed/TextSpeedButton"]

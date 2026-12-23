@@ -15,13 +15,13 @@ extends Node
 @export_range(0.0, 3.0, 0.1) var excluded_fade_duration: float = 1.0
 # What an NPC says as the votes against the odd one out go up, in order. Edit them in messages.gd.
 @export var odd_join_lines: Array[StringName] = [&"OddJoin1", &"OddJoin2", &"OddJoin3"]
-# One line per NPC that turns on the player while the ring closes, in order. Edit them in messages.gd.
+# What the group says while the ring closes and they all watch you, in order. Edit them in messages.gd.
 # (How long the ring takes is Ring Time on the Choice node.)
 @export var pressure_lines: Array[StringName] = [&"Pressure1", &"Pressure2", &"Pressure3"]
 @export_group("Group faces")
 # While the group waits for you to point, NPCs who haven't turned on you look like this.
 @export var waiting_face: StringName = &"bored"
-# An NPC who turns to point at you for hesitating looks like this.
+# Whoever tells you to hurry up looks like this from then on.
 @export var turned_face: StringName = &"skeptical"
 # When someone is voted out, everyone still in the group looks like this for a moment.
 @export var exclusion_face: StringName = &"scared"
@@ -38,6 +38,21 @@ extends Node
 @export var softened_accuser_faces: Array[StringName] = [&"guilty", &"sighing"]
 # Friend's face while their hand is up voting. Friend is kind, so they never look smug about it.
 @export var friend_accuser_faces: Array[StringName] = [&"guilty", &"sighing"]
+# Friend's face when you point at them, at yourself or at the Leader, and while everyone turns on you.
+@export var friend_worried_face: StringName = &"scared"
+@export_group("")
+
+@export_group("Copying a finger")
+# While you decide whom to point at, nobody points. Their hands go up together with yours, each a little
+# later than the one before: 0 is exactly with you, 0.5 starts when your hand is halfway.
+@export_range(0.0, 0.8, 0.05) var copy_delay: float = 0.35
+# This one is always the last to point, and waits this many seconds when everyone copies the Leader.
+@export var last_to_point: String = "Migs"
+@export_range(0.0, 3.0, 0.1) var last_to_point_wait: float = 0.9
+# Everyone looks like this when your finger, and so theirs, goes to the Leader.
+@export var leader_target_face: StringName = &"scared"
+# When you do nothing the Leader points first. The others follow, this many seconds after each other.
+@export_range(0.0, 1.0, 0.05) var follow_leader_gap: float = 0.2
 @export_group("")
 
 @export_group("Odd one out faces")
@@ -92,6 +107,8 @@ var odd_voters: Array[Node2D] = []
 var excluded: Array[Node2D] = []
 # True once every NPC who can accuse is pointing at the player.
 var singled_out: bool = false
+# True while everyone keeps their hands down and only watches the player. Who voted is still remembered.
+var watching: bool = false
 # True once anyone has pointed at the player, so lines can refer back to how that felt.
 var player_was_pointed_at: bool = false
 var reacted_this_attempt: bool = false
@@ -221,7 +238,7 @@ func update_vote_icons() -> void:
 	# The player's votes are the NPCs pointing at them; the odd one out's are their remembered votes.
 	# Votes hide while everyone is gesturing, and on anyone nobody is pointing at right now.
 	var phase: StringName = controller.rhythm.phase
-	var gesturing := phase in [&"leader", &"new_gesture", &"preparation", &"response"]
+	var gesturing := watching or phase in [&"leader", &"new_gesture", &"preparation", &"response", &"break"]
 	for character in seats:
 		var icons: Node = character.get_node_or_null("VoteIcons")
 		if icons == null:
@@ -245,6 +262,8 @@ func update_vote_icons() -> void:
 
 
 func reaim_accusers() -> void:
+	if watching:
+		return
 	for animation in pointing_npc_animations:
 		point_npc_at_player(animation)
 	for animation in odd_accuser_animations:
@@ -360,6 +379,7 @@ func lower_hands_one_by_one() -> void:
 	for animation in pointing:
 		Poses.play(animation, &"default")
 		await get_tree().create_timer(hand_lower_interval).timeout
+	lower_leader_hand()
 	clear_selections()
 	player.perform_rhythm_action(&"rest")
 	player.set_pointing_pressure(0, npc_animations.size())
@@ -477,39 +497,44 @@ func end_mistake_faces() -> void:
 	_mistake_counts.clear()
 
 
-func run_pressure(opening_line: StringName, pick_turner: Callable) -> StringName:
-	# The group wants the player to point at the odd one out. After the opening line a ring closes in on
-	# the player (see the Choice node), and on the way one NPC after another, picked by
-	# pick_turner(index), turns to them. Returns what the player did: point, stand or quiet.
+func run_pressure(opening_line: StringName) -> StringName:
+	# The group wants the player to point at the odd one out. Nobody points: they all watch the player, and
+	# after the opening line a ring closes in (see the Choice node). Comes back with what the player did:
+	# point, friend, leader or self (who they pointed at), stand, or quiet.
 	var choice: Node = controller.choice
 	# The round is over, so drop your cleared or failed face: your sad step shows while they push you.
 	player.reset_gesture_feedback()
-	for animation in npc_animations:
-		if animation.get_parent() != odd_one_out and not pointing_npc_animations.has(animation) and can_vote(animation):
-			animation.get_parent().get_node("FaceSprites").set_face_expression(waiting_face)
 	choice.open(odd_one_out)
+	# In Chapter 2 you can point before this, while it's still being explained.
+	if choice.made == &"":
+		watch_player()
 	await choice.say(opening_line)
-	# The ring closes in equal parts: one before each NPC turns, and one more after the last.
+	# The ring closes in equal parts, with somebody telling you to hurry up in between.
 	var part: float = choice.ring_time / (pressure_lines.size() + 1)
+	var speakers := copycats(odd_one_out, false)
 	for index in pressure_lines.size():
 		if await choice.wait(part):
 			break
-		var turner: AnimationPlayer = pick_turner.call(index)
-		if turner == null:
+		if speakers.is_empty():
 			continue
-		turn_on_player(turner)
-		turner.get_parent().get_node("FaceSprites").set_face_expression(turned_face)
-		dialogue.play_line(pressure_lines[index], -1.0, dialogue.get_speaker_for_character(turner.get_parent()))
+		var speaker: Node = speakers[index % speakers.size()].get_parent()
+		speaker.get_node("FaceSprites").set_face_expression(turned_face)
+		dialogue.play_line(pressure_lines[index], -1.0, dialogue.get_speaker_for_character(speaker))
 	await choice.wait(part)
 	var made: StringName = choice.close()
-	if made != &"point":
-		# If you were pointing at someone else, that is over.
+	if made in [&"stand", &"quiet"]:
+		# If your hand was on its way to someone, that is over.
 		clear_selections()
-		if made == &"quiet":
-			player.perform_rhythm_action(&"rest")
-		else:
-			# Standing up for someone means stepping forward, back to the table.
-			slide_player_seat(0)
+	if made == &"stand":
+		# The group still wants it, so they point again. Standing up for someone means stepping forward,
+		# back to the table.
+		watching = false
+		reaim_accusers()
+		slide_player_seat(0)
+	elif made == &"quiet":
+		player.perform_rhythm_action(&"rest")
+	else:
+		_everyone_points_at(choice.pointed_at)
 	# The wait is over either way: the group stops looking bored or doubtful.
 	for animation in npc_animations:
 		var faces = animation.get_parent().get_node("FaceSprites")
@@ -518,26 +543,158 @@ func run_pressure(opening_line: StringName, pick_turner: Callable) -> StringName
 	return made
 
 
+# Everyone puts their hand down and looks at you: it's your turn to point.
+func watch_player() -> void:
+	watching = true
+	lower_leader_hand()
+	for animation in npc_animations + friend_animations:
+		if (animation.get_parent().get_node("Pointing") as CanvasItem).visible:
+			Poses.play(animation, &"default")
+	for animation in copycats(odd_one_out, false):
+		animation.get_parent().get_node("FaceSprites").set_face_expression(waiting_face)
+	update_vote_icons()
+
+
+# Everyone who copies your finger when you point at this person: the group, without whoever they are picking on.
+# Friend only follows you when it's about the odd one out.
+func copycats(target: Node2D, with_friend: bool = true) -> Array[AnimationPlayer]:
+	var people: Array[AnimationPlayer] = []
+	var last: Array[AnimationPlayer] = []
+	for animation in npc_animations:
+		var character := animation.get_parent()
+		if character == target or character == odd_one_out or not can_vote(animation):
+			continue
+		if controller.break_time.name_of(character) == last_to_point:
+			last.append(animation)
+		else:
+			people.append(animation)
+	if with_friend and target == odd_one_out:
+		for animation in friend_animations:
+			if animation.get_parent() != target:
+				people.append(animation)
+	return people + last
+
+
+# Your hand is on its way to someone, and theirs go up with it. share: 0 is down, 1 is pointing at them.
+func copy_finger(target: Node2D, share: float, follow: float = 1.0) -> void:
+	var people := copycats(target)
+	if target != odd_one_out:
+		_worry_friend(share > 0.0)
+	var at_leader: bool = target == controller.leader_animation.get_parent()
+	for index in people.size():
+		var character := people[index].get_parent() as Node2D
+		var faces = character.get_node("FaceSprites")
+		var late := copy_delay * (index + 1) / people.size()
+		var theirs := clampf((share - late) / (1.0 - late), 0.0, 1.0)
+		if theirs > 0.0:
+			Poses.raise_hand(character, target.global_position, theirs, 0.0, follow)
+			# The bored look goes, so the face they point with shows. Nobody dares to point at the Leader.
+			if at_leader:
+				faces.set_face_expression(leader_target_face)
+			elif StringName(faces.face_expression) in [waiting_face, turned_face]:
+				faces.set_face_expression(&"default")
+		elif (character.get_node("Pointing") as CanvasItem).visible:
+			Poses.play(people[index], &"default")
+			if not friend_animations.has(people[index]):
+				faces.set_face_expression(waiting_face)
+
+
+# You pointed, so now everyone does, and it counts.
+func _everyone_points_at(target: Node2D) -> void:
+	var people := copycats(target)
+	watching = false
+	pointing_npc_animations.clear()
+	odd_accuser_animations.clear()
+	for animation in people:
+		Poses.raise_hand(animation.get_parent(), target.global_position, 1.0)
+	if target == player:
+		pointing_npc_animations = people
+		player_was_pointed_at = true
+		player.set_pointing_pressure(people.size(), voter_count())
+		slide_player_seat(people.size())
+	elif target != controller.leader_animation.get_parent():
+		# Every finger on someone is a vote against them.
+		if target != odd_one_out:
+			slide_seat(odd_one_out, 0)
+			odd_voters.clear()
+			odd_one_out = target
+		odd_accuser_animations = people
+		for animation in people:
+			var voter := animation.get_parent() as Node2D
+			if not odd_voters.has(voter):
+				odd_voters.append(voter)
+		odd_votes = odd_voters.size()
+		slide_seat(target, odd_votes)
+	update_vote_icons()
+
+
+# You did nothing, so the Leader points first, and one by one they all copy him instead.
+func follow_leader() -> void:
+	watching = false
+	point_npc_at(controller.leader_animation, odd_one_out)
+	await get_tree().create_timer(0.8).timeout
+	pointing_npc_animations.clear()
+	odd_accuser_animations.clear()
+	for animation in copycats(odd_one_out, false):
+		var person := animation.get_parent() as Node2D
+		if controller.break_time.name_of(person) == last_to_point:
+			await get_tree().create_timer(last_to_point_wait).timeout
+		odd_accuser_animations.append(animation)
+		if not odd_voters.has(person):
+			odd_voters.append(person)
+		point_npc_at(animation, odd_one_out)
+		update_vote_icons()
+		await get_tree().create_timer(follow_leader_gap).timeout
+	odd_votes = odd_voters.size()
+	player.set_pointing_pressure(0, voter_count())
+	slide_player_seat(0)
+	slide_seat(odd_one_out, odd_votes)
+
+
+# The Leader and everyone who may vote point at the player now, one after another.
+func everyone_turns_on_player() -> void:
+	watching = false
+	odd_accuser_animations.clear()
+	point_npc_at(controller.leader_animation, player)
+	_worry_friend(true)
+	for animation in copycats(player):
+		animation.get_parent().get_node("FaceSprites").set_face_expression(&"default")
+		if not pointing_npc_animations.has(animation):
+			turn_on_player(animation)
+			await get_tree().create_timer(follow_leader_gap).timeout
+
+
+# Friend looks worried when the finger goes anywhere else than to the odd one out.
+func _worry_friend(on: bool) -> void:
+	if friend != null and friend != odd_one_out and not excluded.has(friend):
+		friend.get_node("FaceSprites").set_face_expression(friend_worried_face if on else &"default")
+
+
+# This one changes their mind: their hand goes down, and it doesn't count any more.
+func stop_pointing(animation: AnimationPlayer) -> void:
+	pointing_npc_animations.erase(animation)
+	odd_accuser_animations.erase(animation)
+	odd_voters.erase(animation.get_parent())
+	odd_votes = mini(odd_votes, odd_voters.size())
+	Poses.play(animation, &"default")
+	player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
+	slide_player_seat(pointing_npc_animations.size())
+
+
+func lower_leader_hand() -> void:
+	if (controller.leader_animation.get_parent().get_node("Pointing") as CanvasItem).visible:
+		Poses.play(controller.leader_animation, &"default")
+
+
 # This NPC points at the player now, instead of at the odd one out (their vote still counts).
 func turn_on_player(animation: AnimationPlayer) -> void:
 	odd_accuser_animations.erase(animation)
 	if not pointing_npc_animations.has(animation):
 		pointing_npc_animations.append(animation)
+	player_was_pointed_at = true
 	point_npc_at_player(animation)
 	player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
 	slide_player_seat(pointing_npc_animations.size())
-
-
-# Nobody spoke up: everyone who had turned to the player goes back to the odd one out, one by one.
-func turn_back_to_odd_one_out() -> void:
-	while not pointing_npc_animations.is_empty():
-		var animation: AnimationPlayer = pointing_npc_animations.pop_front()
-		if not odd_accuser_animations.has(animation):
-			odd_accuser_animations.append(animation)
-		point_npc_at(animation, odd_one_out)
-		player.set_pointing_pressure(pointing_npc_animations.size(), voter_count())
-		slide_player_seat(pointing_npc_animations.size())
-		await get_tree().create_timer(hand_lower_interval * 0.6).timeout
 
 
 func clear_selections() -> void:

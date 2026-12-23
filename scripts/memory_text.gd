@@ -5,6 +5,9 @@ extends RichTextLabel
 
 @export var choice_colors: Dictionary[StringName, Color] = {
 	&"point": Color("d92c3a"),
+	&"friend": Color("d92c3a"),
+	&"leader": Color("f08a00"),
+	&"self": Color("f08a00"),
 	&"stand": Color("f08a00"),
 	&"quiet": Color("5a5f80"),
 }

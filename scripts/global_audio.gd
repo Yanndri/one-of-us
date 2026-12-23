@@ -38,6 +38,9 @@ var easy_mode: bool = false
 # The player's colour on the colour wheel (0 to 1). 0.627 is the original blue.
 var player_hue: float = 0.627
 var player_shape: StringName = &"circle"
+# What everyone calls you, from the YOU page. Empty means they call you Kiddo.
+const NO_NAME := "Kiddo"
+var player_name: String = ""
 # The song picked with the in-game music button, saved by its name (like "K-pop").
 var song_name: String = "Arcade"
 # More settings, saved in the same file.
@@ -77,6 +80,7 @@ func _ready() -> void:
 	easy_mode = config.get_value("gameplay", "easy_mode", false)
 	player_hue = float(config.get_value("look", "hue", 0.627))
 	player_shape = StringName(config.get_value("look", "shape", "circle"))
+	player_name = String(config.get_value("look", "name", ""))
 	song_name = config.get_value("music", "song", "Arcade")
 	audio_offset = float(config.get_value("gameplay", "audio_offset", 0.0))
 	reduce_motion = config.get_value("screen", "reduce_motion", false)
@@ -120,6 +124,7 @@ func saveVolumes() -> void:
 	config.set_value("gameplay", "easy_mode", easy_mode)
 	config.set_value("look", "hue", player_hue)
 	config.set_value("look", "shape", String(player_shape))
+	config.set_value("look", "name", player_name)
 	config.set_value("music", "song", song_name)
 	config.set_value("gameplay", "audio_offset", audio_offset)
 	config.set_value("screen", "reduce_motion", reduce_motion)
@@ -136,6 +141,31 @@ func saveVolumes() -> void:
 	config.set_value("progress", "ending_excluded", ending_excluded)
 	config.set_value("progress", "perfect_round_chapters", perfect_round_chapters)
 	config.save(SETTINGS_PATH)
+
+
+# Your name in a line. A bracket in it would start a BBCode tag, so it is written as [lb].
+func shown_name() -> String:
+	var written := player_name.strip_edges()
+	return NO_NAME if written == "" else written.replace("[", "[lb]")
+
+
+# --- Photo album ---
+# Each photo from a break is saved as a picture next to the settings, one for each person.
+
+func photo_path(person: String) -> String:
+	return "user://photo_%s.png" % person.to_lower().validate_filename()
+
+
+func save_photo(person: String, picture: Image) -> void:
+	picture.save_png(photo_path(person))
+
+
+# Null when you haven't sat with them yet.
+func load_photo(person: String) -> Texture2D:
+	if not FileAccess.file_exists(photo_path(person)):
+		return null
+	var picture := Image.load_from_file(photo_path(person))
+	return ImageTexture.create_from_image(picture) if picture != null else null
 
 
 func apply_fullscreen() -> void:

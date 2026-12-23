@@ -31,7 +31,7 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"point") or not event is InputEventMouseButton:
 		return
-	if not _can_select():
+	if not _can_select() or not _quick_pointing():
 		return
 	# Clicks on the dev panel (and anything else in this group) are not for pointing.
 	for blocker in get_tree().get_nodes_in_group(&"blocks_pointing"):
@@ -84,6 +84,15 @@ func _can_select() -> bool:
 	for player in get_tree().get_nodes_in_group(&"Player"):
 		if player.get_viewport() == get_viewport():
 			return not player.rhythm_input_enabled and not player._gesture_locked
+	return true
+
+
+# Off while the group watches you, where you point by holding the mouse (see Choice), and while you sit with
+# someone in the break.
+func _quick_pointing() -> bool:
+	for player in get_tree().get_nodes_in_group(&"Player"):
+		if player.get_viewport() == get_viewport():
+			return player.quick_pointing
 	return true
 
 
