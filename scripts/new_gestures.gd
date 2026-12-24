@@ -12,6 +12,9 @@ extends Control
 @export var one_title: String = "New move! Try it:"
 @export var many_title: String = "New moves! Try them:"
 @export var two_keys_title: String = "New move! Both keys at once:"
+@export var hold_title: String = "Long block! Keep the key down:"
+# How long you hold the key on that card, in seconds.
+@export_range(0.2, 4.0, 0.1) var hold_seconds: float = 1.2
 @export var tried_color: Color = Color("2fa85a")
 # White line around it, so the green stands out from the brown table.
 @export_range(0, 20) var tried_outline: int = 8
@@ -69,13 +72,64 @@ func show_gestures(actions: Array[StringName], pictures: Dictionary) -> void:
 	hide()
 
 
+# The first long block: hold the key until the little bar is full. The teacher keeps their hands up too.
+func show_hold(action: StringName, pictures: Dictionary) -> void:
+	for card in row.get_children():
+		if card != template:
+			row.remove_child(card)
+			card.queue_free()
+	_to_try.clear()
+	title.text = hold_title
+	var info := GestureList.get_list().find(action)
+	var card := template.duplicate() as Control
+	card.get_node("Picture").texture = pictures.get(action)
+	controller.lane.show_key(card.get_node("KeyRow"), info, true)
+	row.add_child(card)
+	card.show()
+	var bar := card.get_node("HoldBar") as ProgressBar
+	bar.show()
+	show()
+	var player: Node2D = $"../../Player"
+	var teacher: AnimationPlayer = controller.current_chapter().move_teacher()
+	Poses.play(teacher, action)
+	var waited := 0.0
+	var held := 0.0
+	while held < hold_seconds and waited < longest_wait:
+		await get_tree().process_frame
+		var delta := get_process_delta_time()
+		waited += delta
+		held = held + delta if player.is_holding(action) else maxf(held - delta * 3.0, 0.0)
+		bar.value = held / hold_seconds
+		_stay_up(teacher, action, info.picture_time, true)
+		_stay_up(player.animation_player, action, info.picture_time, player.is_holding(action))
+	if held >= hold_seconds:
+		_mark_tried(card)
+		await get_tree().create_timer(wait_after_trying).timeout
+	Poses.play(teacher, &"default")
+	hide()
+
+
+# Stops a move with the hands at their highest, or lets it go on.
+func _stay_up(animation: AnimationPlayer, action: StringName, highest: float, on: bool) -> void:
+	if StringName(animation.assigned_animation) != action:
+		return
+	if on and animation.is_playing() and animation.current_animation_position >= highest:
+		animation.pause()
+	elif not on and not animation.is_playing() and animation.current_animation_position < animation.current_animation_length:
+		animation.play()
+
+
 func _on_gestured(action: StringName) -> void:
 	if not visible or not _to_try.has(action):
 		return
-	var label: RichTextLabel = _to_try[action].get_node("KeyRow/Action")
+	_mark_tried(_to_try[action])
+	_to_try.erase(action)
+
+
+func _mark_tried(card: Control) -> void:
+	var label: RichTextLabel = card.get_node("KeyRow/Action")
 	label.text += " ✓"
 	label.add_theme_color_override("default_color", tried_color)
 	label.add_theme_color_override("font_outline_color", Color.WHITE)
 	label.add_theme_constant_override("outline_size", tried_outline)
-	_to_try.erase(action)
 	GlobalAudio.playSound(GlobalAudio.CORRECT_BEAT)

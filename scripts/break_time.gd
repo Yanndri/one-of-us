@@ -15,10 +15,15 @@ signal answered(index: int)
 @export_range(200.0, 8000.0, 50.0) var soft_music_hz: float = 1400.0
 # How everyone looks during the break (each gets one of these at random).
 @export var relaxed_faces: Array[StringName] = [&"relaxed", &"content", &"sighing", &"silly"]
+# Whoever brought the snacks (their name in the Npcs list on Group).
+@export var snacks_from: String = "Jun"
 @export_group("Sitting together")
 # How long the others take to walk off, and how long you take to get to the seat next to someone.
 @export_range(0.1, 3.0, 0.1) var walk_off_time: float = 0.6
 @export_range(0.1, 3.0, 0.1) var walk_time: float = 1.1
+# You hop there: how high, in pixels, and how many hops it takes to go one seat further.
+@export_range(0.0, 60.0, 1.0) var walk_hop: float = 12.0
+@export_range(1, 6, 1) var hops_per_seat: int = 2
 # How far under a person's middle their name is.
 @export var name_below: float = 38.0
 @export_group("Handshake")
@@ -26,9 +31,19 @@ signal answered(index: int)
 @export_range(0.0, 1.0, 0.05) var copy_after: float = 0.3
 # Whoever has "late_at_first" in their talk is this late the first time you do it together, in beats.
 @export_range(0.0, 0.9, 0.05) var late_by: float = 0.45
+# The last move ends with a clap, and this many bits in both your colours.
+@export var clap_sound: AudioStream = preload("res://assets/sounds/game/hands.wav")
+@export_range(-40.0, 6.0, 0.5) var clap_volume_db: float = -4.0
+@export_range(0, 40, 1) var clap_bits: int = 10
 @export var pick_title: String = "Do any 3 moves!"
 @export var together_title: String = "Now together!"
 @export var again_title: String = "Once more!"
+@export_group("Getting to know them")
+# How long their own colour takes to come out, how many bits jump off them, and the sound.
+@export_range(0.0, 3.0, 0.05) var own_look_time: float = 0.6
+@export_range(0, 40, 1) var own_look_bits: int = 16
+@export var own_look_sound: AudioStream = preload("res://assets/sounds/game/happy.wav")
+@export_range(-40.0, 6.0, 0.5) var own_look_volume_db: float = -5.0
 @export_group("Photo")
 @export_range(0.5, 10.0, 0.5) var photo_time: float = 3.0
 @export var your_photo_face: StringName = &"joyful"
@@ -53,6 +68,7 @@ signal answered(index: int)
 @onready var photo: Control = %Polaroid
 @onready var flash: ColorRect = %Flash
 @onready var booth: SubViewport = %PhotoBooth
+@onready var merienda: Node2D = $"../../Merienda"
 
 # The names of who you sat with, the first break first.
 var sat_with: Array[String] = []
@@ -114,6 +130,11 @@ func name_of(person: Node) -> String:
 	return (person.get_meta(&"info") as NpcInfo).npc_name if person.has_meta(&"info") else String(person.name)
 
 
+# You know Friend, and everyone you sat with before (in an earlier game too).
+func knows(person: Node) -> bool:
+	return GlobalAudio.knows(name_of(person))
+
+
 # Everyone who has a talk and still sits at the table.
 func people_to_sit_with() -> Array[Node2D]:
 	var people: Array[Node2D] = []
@@ -148,24 +169,49 @@ func line_of(person: Node2D, part: String) -> Dictionary:
 
 func _begin(second: bool) -> void:
 	controller.rhythm.phase = &"break"
+	controller.finish_chapter()
 	# The chapter is over: anyone still pointing lowers their hand.
 	await votes.lower_hands_one_by_one()
 	controller.stage_effects.groove = "loose"
 	GlobalAudio.muffleMusic(true, soft_music_hz, 1.5)
 	for animation: AnimationPlayer in votes.npc_animations + votes.friend_animations:
-		if not relaxed_faces.is_empty():
-			animation.get_parent().get_node("FaceSprites").set_face_expression(relaxed_faces.pick_random())
+		var person := animation.get_parent() as Node2D
+		var own_face: StringName = messages.talks.get(name_of(person), {}).get("listens", &"")
+		if knows(person) and own_face != &"":
+			# Somebody you know is just themselves: Migs is tired, Tin looks cool...
+			person.get_node("FaceSprites").set_face_expression(own_face)
+		elif not relaxed_faces.is_empty():
+			person.get_node("FaceSprites").set_face_expression(relaxed_faces.pick_random())
 	if chapter_two_choice == &"friend" and votes.friend != null:
 		# You pointed at them, and they are not over it.
 		votes.friend.get_node("FaceSprites").set_face_expression(&"lonely")
 	await controller.chapter_label.announce("Break time")
+	merienda.bring_out(_who_eats)
 	await _say(&"BreakStartAgain" if second else &"BreakStart")
+	await _share_snacks(second)
 	var first := person_from_break(0)
 	if second and first != null and votes.excluded.has(first):
 		await dialogue.think(messages.break_empty_seat % sat_with[0])
 
 
+# Jun gives you a chip, unless he was pushed out.
+func _share_snacks(second: bool) -> void:
+	for animation: AnimationPlayer in votes.npc_animations:
+		var person := animation.get_parent() as Node2D
+		if name_of(person) == snacks_from:
+			await dialogue.play_line(&"MeriendaAgain" if second else &"Merienda", -1.0, _speaker(person))
+			merienda.give(player)
+			await dialogue.wait_until_finished()
+			return
+
+
+# Everyone who still sits at the table takes some, but not the one who is just being asked something.
+func _who_eats() -> Array:
+	return (votes.npc_animations + votes.friend_animations).map(func(animation: AnimationPlayer) -> Node: return animation.get_parent())
+
+
 func _end() -> void:
+	merienda.put_away()
 	await _say(&"BreakOver")
 	controller.stage_effects.groove = "stiff"
 	GlobalAudio.muffleMusic(false, soft_music_hz, 1.0)
@@ -183,10 +229,12 @@ func _pick_someone() -> Node2D:
 		player.free_gesturing_enabled = true
 		player.quick_pointing = true
 		waiting_for = &"person"
+		merienda.munching = true
 		var person: Node2D = null
 		while person == null:
 			person = await player.pointed_at
 		waiting_for = &""
+		merienda.munching = false
 		player.free_gesturing_enabled = false
 		player.quick_pointing = false
 		hint.hide()
@@ -202,7 +250,7 @@ func _pick_someone() -> Node2D:
 func _ask_to_hang_out(person: Node2D) -> bool:
 	var who := name_of(person)
 	if votes.excluded.has(person):
-		await dialogue.think(messages.break_gone % who)
+		await dialogue.think(messages.break_gone % who if knows(person) else messages.break_gone_stranger)
 		return false
 	if not messages.talks.has(who):
 		await dialogue.think(messages.break_not_them)
@@ -214,7 +262,8 @@ func _ask_to_hang_out(person: Node2D) -> bool:
 		first = line_of(person, "first_again")
 	camera.answers_coming = true
 	await dialogue.ask(_speaker(person), first.them, first.get("face", &""))
-	var picked: int = await _choose(messages.break_question % who, messages.break_answers)
+	var question_text: String = messages.break_question % who if knows(person) else messages.break_question_stranger
+	var picked: int = await _choose(question_text, messages.break_answers)
 	dialogue.close_question()
 	camera.answers_coming = false
 	if picked != 0:
@@ -233,8 +282,27 @@ func _hang_out(person: Node2D, second: bool) -> void:
 	var after: Dictionary = talk.after_again if again else talk.after
 	await they_say(person, talk.handshake_again if again else talk.handshake)
 	await _handshake_with(person, after.get("face", &"default"))
+	await _get_to_know(person)
 	await they_say(person, after)
 	await _take_photo(person, after.get("face", &"default"))
+
+
+# The first time you made a handshake together they tell you their name, and who they are comes out: their own
+# colour, shape and skin, and what they like to wear. The game remembers it.
+func _get_to_know(person: Node2D) -> void:
+	if knows(person):
+		return
+	GlobalAudio.get_to_know(name_of(person))
+	var faces = person.get_node("FaceSprites")
+	if not GlobalAudio.reduce_motion:
+		faces.squash_to(Vector2(1.14, 0.84), 0.18)
+		await get_tree().create_timer(0.2).timeout
+	faces.show_own_look(person.get_meta(&"info"), own_look_time)
+	faces.spring(Vector2(0.8, 1.25), 0.8)
+	Juice.play(own_look_sound, 1.0, own_look_volume_db)
+	Juice.burst(person, own_look_bits)
+	_show_name(person)
+	await they_say(person, line_of(person, "name"))
 
 
 # What they say about what you did in Chapter 2. Different words when it was about them.
@@ -306,17 +374,22 @@ func _fade_answers(on: bool) -> void:
 	_answers_tween.tween_property(answers, "modulate:a", 1.0, 0.2)
 
 
-# --- Names under the people you can sit with ---
+# --- Names under the people you know ---
 
 func _show_names() -> void:
 	for person in people_to_sit_with():
-		var tag := name_template.duplicate() as Control
-		tag.get_node("Name").text = name_of(person)
-		names.add_child(tag)
-		tag.show()
-		tag.reset_size()
-		tag.position = person.position + Vector2(-tag.size.x * 0.5, name_below)
-		_pop(tag)
+		if knows(person):
+			_show_name(person)
+
+
+func _show_name(person: Node2D) -> void:
+	var tag := name_template.duplicate() as Control
+	tag.get_node("Name").text = name_of(person)
+	names.add_child(tag)
+	tag.show()
+	tag.reset_size()
+	tag.position = person.position + Vector2(-tag.size.x * 0.5, name_below)
+	_pop(tag)
 
 
 func _hide_names() -> void:
@@ -356,6 +429,7 @@ func _sit_down_with(person: Node2D) -> void:
 
 
 func _go_back() -> void:
+	_hide_names()
 	camera.view = &"game"
 	await _walk(0.0)
 	for character: Node2D in _alphas:
@@ -382,8 +456,8 @@ func _walk(to: float) -> void:
 	player.set_meta(&"seat_share", 0.0 if is_equal_approx(to, 1.0) else to)
 	if is_equal_approx(from, to):
 		return
-	var walk := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	walk.tween_method(func(share: float) -> void: player.position = group.place_at(share), from, to, walk_time)
+	var hops := maxi(roundi(absf(to - from) * group.seat_shares.size() * hops_per_seat), 2)
+	var walk := Juice.hop_along(player, func(share: float) -> Vector2: return group.place_at(lerpf(from, to, share)), walk_time, hops, walk_hop)
 	await walk.finished
 
 
@@ -397,6 +471,7 @@ func _handshake_with(person: Node2D, likes_you: StringName) -> void:
 		_fill_slot(index, &"" if new_one else handshakes[who][index])
 	_show_keys(new_one)
 	handshake_title.text = pick_title if new_one else together_title
+	merienda.make_room(true)
 	handshake.show()
 	if new_one:
 		await _make_up_handshake(person)
@@ -410,6 +485,7 @@ func _handshake_with(person: Node2D, likes_you: StringName) -> void:
 	GlobalAudio.playSound(GlobalAudio.ROUND_CLEAR, false, -12.0)
 	await get_tree().create_timer(0.7).timeout
 	handshake.hide()
+	merienda.make_room(false)
 
 
 # You do any three moves, and they copy each one.
@@ -472,10 +548,20 @@ func do_handshake(person: Node2D, late: bool = false) -> void:
 			GlobalAudio.playSound(GlobalAudio.PERFECT_SPARKLE, false, -18.0)
 		if handshake.visible and index < slots.size():
 			_pop(slots[index])
+		if index == moves.size() - 1 and not late:
+			_clap_together(person)
 		await _next_beat()
 	await _next_beat()
 	player.perform_rhythm_action(&"rest")
 	Poses.play(animation, &"default")
+
+
+# The last move: your hands meet, and bits in both your colours jump off you.
+func _clap_together(person: Node2D) -> void:
+	GlobalAudio.playSound(clap_sound, true, clap_volume_db)
+	for character: Node2D in [player, person]:
+		Juice.burst(character, clap_bits)
+		character.get_node("FaceSprites").spring(Vector2(1.1, 0.88), 0.5)
 
 
 # The song keeps playing, so the handshake is on its beat.

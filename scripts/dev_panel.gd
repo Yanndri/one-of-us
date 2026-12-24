@@ -136,6 +136,8 @@ func _on_round_finished(_failed: bool) -> void:
 
 func _process(delta: float) -> void:
 	_update_status()
+	# Long blocks are held for you too.
+	player.auto_hold = _plan != ""
 	if _plan == "" or get_tree().paused:
 		return
 	var jumping := _plan not in ["win", "fail"]

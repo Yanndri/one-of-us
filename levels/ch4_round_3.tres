@@ -16,30 +16,25 @@ gesture = "clap"
 beat = 1.5
 
 [sub_resource type="Resource" id="Gesture3"]
-resource_name = "Beat 3 - hands_up"
+resource_name = "Beat 3 - hands_up, hold 1.5"
 script = ExtResource("2_gesture")
 gesture = "hands_up"
 beat = 3.0
+hold = 1.5
 
 [sub_resource type="Resource" id="Gesture4"]
-resource_name = "Beat 4 - finger_heart"
-script = ExtResource("2_gesture")
-gesture = "finger_heart"
-beat = 4.0
-
-[sub_resource type="Resource" id="Gesture5"]
-resource_name = "Beat 4.5 - rock"
+resource_name = "Beat 5.5 - rock"
 script = ExtResource("2_gesture")
 gesture = "rock"
-beat = 4.5
+beat = 5.5
 
-[sub_resource type="Resource" id="Gesture6"]
+[sub_resource type="Resource" id="Gesture5"]
 resource_name = "Beat 6 - clap"
 script = ExtResource("2_gesture")
 gesture = "clap"
 beat = 6.0
 
-[sub_resource type="Resource" id="Gesture7"]
+[sub_resource type="Resource" id="Gesture6"]
 resource_name = "Beat 7 - double_shaka"
 script = ExtResource("2_gesture")
 gesture = "double_shaka"
@@ -48,5 +43,5 @@ beat = 7.0
 [resource]
 resource_name = "Chapter 4 Final Round (Everyone's Version)"
 script = ExtResource("1_level")
-gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3"), SubResource("Gesture4"), SubResource("Gesture5"), SubResource("Gesture6"), SubResource("Gesture7")])
+gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3"), SubResource("Gesture4"), SubResource("Gesture5"), SubResource("Gesture6")])
 beats = 8

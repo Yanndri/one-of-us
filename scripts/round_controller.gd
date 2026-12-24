@@ -7,12 +7,14 @@ extends Node
 # - Votes keeps track of who points at whom, seats, vote icons and exclusion.
 # - Choice is what you do when the group pressures you: point, stand up for them or stay quiet.
 # - BreakTime is the break after Chapter 1 and after Chapter 2, where you sit with someone.
+# - ChapterSaves remembers how each chapter began (for the chapter list on the menu) and gives the ranks.
 # - Chapter1 to Chapter4 each tell their part of the story and hold their own levels.
 
 @onready var rhythm = $Rhythm
 @onready var votes = $Votes
 @onready var choice = $Choice
 @onready var break_time = $BreakTime
+@onready var chapter_saves = $ChapterSaves
 @onready var chapters: Array[Node] = [$Chapter1, $Chapter2, $Chapter3, $Chapter4]
 
 @onready var leader_animation: AnimationPlayer = $"../Leader/AnimationPlayer"
@@ -36,7 +38,11 @@ extends Node
 
 # Intro: how long each character's pop-in takes, and the gap between characters popping in.
 @export_range(0.05, 1.0, 0.05) var intro_pop_duration: float = 0.35
-@export_range(0.0, 1.0, 0.05) var intro_pop_gap: float = 0.15
+@export_range(0.0, 1.0, 0.05) var intro_pop_gap: float = 0.2
+# Everyone pops in with a wooden note, each one a bit higher than the last (1 is the note as it is).
+@export var intro_note: AudioStream = preload("res://assets/sounds/game/low_note.wav")
+@export_range(-40.0, 6.0, 0.5) var intro_note_volume_db: float = -8.0
+@export var intro_note_pitches: Array[float] = [0.75, 0.84, 1.0, 1.125, 1.26, 1.5, 1.68, 2.0]
 @export_range(-40.0, 6.0, 1.0) var music_volume_db: float = -10.0
 @export_group("Music picker")
 # The songs the music button steps through, in order. The first one plays when the game starts.
@@ -55,12 +61,16 @@ extends Node
 # order as songs). The rounds move on these beats. If a song feels early or late, change its first
 # beat by 0.02 at a time: bigger is later.
 @export var song_bpms: Array[float] = [107.0, 88.0, 85.0, 80.0, 110.0, 70.0, 72.5]
-@export var song_first_beats: Array[float] = [0.018, 0.021, 0.143, 0.012, 0.153, 0.013, 0.168]
+@export var song_first_beats: Array[float] = [0.031, 0.034, 0.157, 0.025, 0.166, 0.026, 0.182]
 # The song each of Chapters 2 to 4 switches to when it begins, by name. Chapter 1 keeps the song picked on the menu.
 # The music button can still swap it, and that pick lasts until the next chapter.
 # Space kept free on each side of the music button's text, in pixels (both sides together).
 @export var music_button_padding: float = 20.0
 @export var chapter_songs: Array[String] = ["", "Masks", "Sad Soul", "Taiko"]
+# Changing the song: a quick, quiet record scratch, and you nod along to the new beat this many times.
+@export var scratch_sound: AudioStream = preload("res://assets/sounds/game/scratch.wav")
+@export_range(-40.0, 6.0, 0.5) var scratch_volume_db: float = -10.0
+@export_range(0, 16, 1) var nods: int = 4
 @export_group("")
 
 # Which of the songs is playing.
@@ -69,9 +79,9 @@ var song_index: int = 0
 var chapter: int = 1:
 	set(value):
 		if is_node_ready() and value > chapter:
-			_check_chapter_unlocks()
+			finish_chapter()
 		if is_node_ready():
-			rhythm.chapter_stats = {"beats": 0, "perfects": 0, "misses": 0}
+			rhythm.forget_stats()
 		chapter = value
 		# Each new chapter (and each retry of one) offers the song switch once.
 		if is_node_ready() and chapter > 1:
@@ -81,7 +91,7 @@ var chapter: int = 1:
 				_play_song()
 			music_button.show()
 # Friend defends the newcomer on the first failure only, not every retry.
-var _friend_defense_played: bool = false
+var friend_defense_played: bool = false
 # The player picked a new colour or shape on the start menu, so the lane icons need redrawing.
 var _look_changed: bool = false
 # Everything needed to replay the current chapter from its first round after Game Over.
@@ -93,6 +103,7 @@ func _ready() -> void:
 	votes.odd_one_out = chapters[1].get_node_or_null(chapters[1].odd_one_out_path) as Node2D
 	rhythm.response_beat.connect(func(index: int, action: StringName) -> void: current_chapter().on_response_beat(index, action))
 	rhythm.beat_judged.connect(func(index: int, result: String, action: StringName) -> void: current_chapter().on_beat_judged(index, result, action))
+	rhythm.hold_started.connect(func(index: int, action: StringName) -> void: current_chapter().on_hold_started(index, action))
 	rhythm.response_started.connect(func() -> void: current_chapter().on_response_started())
 	rhythm.round_finished.connect(_on_round_finished)
 	# The button stays up while the Leader shows the next round, and hides when it's the player's turn.
@@ -127,6 +138,9 @@ func _ready() -> void:
 		await lane.refresh_player_icons()
 	player.free_gesturing_enabled = false
 	player.perform_rhythm_action(&"rest")
+	if menu.start_chapter > 1:
+		_start_from_chapter(menu.start_chapter)
+		return
 	# Intro: Friend arrives and talks with the player, then the Leader appears,
 	# and the rest of the group joins after the intro dialogue.
 	# The bar stays hidden until a round starts (rhythm.gd shows it).
@@ -153,9 +167,24 @@ func _ready() -> void:
 	rhythm.restart()
 
 
+# You picked a later chapter on the menu: everyone comes to the table the way you left them, and it begins.
+func _start_from_chapter(number: int) -> void:
+	chapter_saves.bring_back(number)
+	chapter_label.text = ""
+	chapter_label.visible = true
+	for character: Node2D in votes.seats:
+		if character != player and not character.visible:
+			_pop_in(character)
+			await get_tree().create_timer(intro_pop_gap).timeout
+	await get_tree().create_timer(intro_pop_duration).timeout
+	chapters[number - 1].start()
+
+
 func _next_song() -> void:
 	song_index = posmod(song_index + 1, songs.size())
+	GlobalAudio.playSound(scratch_sound, true, scratch_volume_db)
 	_play_song()
+	stage_effects.nod(nods)
 	GlobalAudio.song_name = song_names[song_index]
 	GlobalAudio.saveVolumes()
 	# The new song has its own speed, so a round that's still being shown starts over on it.
@@ -202,11 +231,20 @@ func _on_round_finished(failed: bool) -> void:
 	else:
 		player.show_round_cleared(current_chapter().someone_is_bullied())
 		votes.forgive_one_accuser()
+		if not current_chapter().someone_is_bullied() and not votes.singled_out:
+			votes.hop(player)
 		current_chapter().on_round_cleared()
+
+
+# How many people have popped in, for the next note.
+var _popped_in: int = 0
 
 
 func _pop_in(character: Node2D) -> void:
 	# Appear with a quick overshoot "pop", growing from nothing to the character's own scale.
+	if not intro_note_pitches.is_empty():
+		Juice.play(intro_note, intro_note_pitches[mini(_popped_in, intro_note_pitches.size() - 1)], intro_note_volume_db)
+	_popped_in += 1
 	var full_scale := character.scale
 	character.scale = Vector2.ZERO
 	character.visible = true
@@ -248,8 +286,8 @@ func play_failure_dialogue() -> void:
 		await game_over()
 		return
 	# Friend defends the newcomer on the first failure only, not every retry.
-	if not _friend_defense_played:
-		_friend_defense_played = true
+	if not friend_defense_played:
+		friend_defense_played = true
 		stage_effects.relief(votes.friend)
 		await dialogue.play_line(&"FriendDefense")
 		await dialogue.wait_until_finished()
@@ -269,6 +307,7 @@ func game_over(line: StringName = &"GameOver") -> void:
 
 
 func save_checkpoint() -> void:
+	chapter_saves.remember(chapter)
 	var positions := {}
 	var colors := {}
 	var faces := {}
@@ -311,13 +350,7 @@ func _restart_chapter() -> void:
 	player.times_quiet = _checkpoint.player_times_quiet
 	player.stood_up = _checkpoint.player_stood_up
 	choice.reset()
-	votes.watching = false
-	votes.pointing_npc_animations.clear()
-	votes.odd_accuser_animations.clear()
-	votes.pointing_npc_animation = null
-	votes.odd_votes = 0
-	votes.odd_voters.clear()
-	votes.singled_out = false
+	votes.forget_votes()
 	group_free = false
 	for each_chapter in chapters:
 		each_chapter.reset()
@@ -359,11 +392,8 @@ func crack_leader_mask() -> void:
 	var mask := leader_animation.get_parent().get_node_or_null("Body/Mask") as Node2D
 	if mask == null or not mask.visible:
 		return
-	mask_cracks += 1
-	var crack := mask.get_node_or_null("Crack%d" % mask_cracks) as CanvasItem
-	if crack == null:
+	if not _show_crack(mask):
 		return
-	crack.show()
 	var sound := GlobalAudio.playSound(GlobalAudio.CORRECT_BEAT, false, -6.0)
 	if sound != null:
 		sound.pitch_scale = 0.55
@@ -374,26 +404,32 @@ func crack_leader_mask() -> void:
 	shake.tween_property(mask, "position", home, 0.04)
 
 
+# The next crack, without the shake (when you start from a later chapter).
+func show_mask_crack() -> void:
+	_show_crack(leader_animation.get_parent().get_node_or_null("Body/Mask"))
+
+
+func _show_crack(mask: Node2D) -> bool:
+	mask_cracks += 1
+	var crack := mask.get_node_or_null("Crack%d" % mask_cracks) as CanvasItem if mask != null else null
+	if crack != null:
+		crack.show()
+	return crack != null
+
+
 # Unlocks an accessory and says so at the top of the screen, the first time only.
 func unlock(accessory: StringName) -> void:
 	if GlobalAudio.unlock_accessory(String(accessory)):
-		var toast := get_node_or_null("../Screen/UnlockToast") as RichTextLabel
-		if toast == null:
-			return
-		toast.text = "New to wear: %s" % Accessory.title(accessory)
-		toast.modulate.a = 0.0
-		toast.show()
-		var tween := toast.create_tween()
-		tween.tween_property(toast, "modulate:a", 1.0, 0.4)
-		tween.tween_interval(2.5)
-		tween.tween_property(toast, "modulate:a", 0.0, 0.6)
+		$"../Screen/UnlockToast".announce(accessory)
 
 
-# At the end of each chapter: the accessories for playing it well.
-func _check_chapter_unlocks() -> void:
+# At the end of each chapter: your rank, and the accessories for playing it well. Only the first call counts.
+func finish_chapter() -> void:
 	var stats: Dictionary = rhythm.chapter_stats
 	if stats.beats <= 0:
 		return
+	rhythm.forget_stats()
+	chapter_saves.give_rank(chapter, stats)
 	if stats.misses == 0:
 		unlock(&"sunglasses")
 		if stats.perfects >= stats.beats:
@@ -402,7 +438,7 @@ func _check_chapter_unlocks() -> void:
 
 # Saves which ending was found (and who was voted out), and hands out the accessories for it.
 func record_ending(ending: String) -> void:
-	_check_chapter_unlocks()
+	finish_chapter()
 	var gone := ""
 	for character in votes.excluded:
 		gone = character.name

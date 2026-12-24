@@ -7,7 +7,7 @@ extends Camera2D
 @export_group("Menu")
 @export_range(1.0, 3.0, 0.05) var menu_zoom: float = 1.37
 # How far above the middle of the screen you are, in pixels.
-@export_range(-250.0, 250.0, 1.0) var menu_player_height: float = 153.0
+@export_range(-250.0, 250.0, 1.0) var menu_player_height: float = 144.0
 # Settings and the keys page: closer, so the table is bigger and there is more room on it.
 @export_range(1.0, 3.0, 0.05) var page_zoom: float = 1.55
 @export_range(-250.0, 250.0, 1.0) var page_player_height: float = 189.0
@@ -24,6 +24,8 @@ extends Camera2D
 @export_range(0.3, 1.0, 0.01) var furthest_zoom: float = 0.7
 # Half the space each person needs, and the parts of the screen that are taken (the bar is at the bottom).
 @export var person_room: Vector2 = Vector2(74, 50)
+# Empty space above the tallest hat.
+@export var hat_gap: float = 6.0
 @export var top_taken: float = 10.0
 @export var bottom_taken: float = 100.0
 # The same while people only talk, and while the list of choices is in the corner.
@@ -138,5 +140,13 @@ func _show_everyone() -> Vector3:
 
 
 func _room_of(character: Node2D) -> Rect2:
-	var room := person_room * absf(character.scale.x if character.scale.x > 0.1 else 1.0)
-	return Rect2(character.position - room, room * 2.0)
+	var size := absf(character.scale.x if character.scale.x > 0.1 else 1.0)
+	var room := Rect2(-person_room, person_room * 2.0)
+	# A tall hat needs more room above the head.
+	var hat := character.get_node_or_null("Accessory") as Accessory
+	if hat != null and hat.visible:
+		var art: Texture2D = hat.texture if hat.texture != null else hat.back.texture
+		if art != null:
+			var top := hat.rest_position.y - art.get_height() * hat.scale.y * 0.5 - hat_gap
+			room = room.expand(Vector2(0.0, minf(top, room.position.y)))
+	return Rect2(character.position + room.position * size, room.size * size)

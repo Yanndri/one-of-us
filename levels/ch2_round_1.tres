@@ -22,10 +22,11 @@ gesture = "rock"
 beat = 3.0
 
 [sub_resource type="Resource" id="Gesture4"]
-resource_name = "Beat 5 - hands_up"
+resource_name = "Beat 4 - hands_up, hold 1.5"
 script = ExtResource("2_gesture")
 gesture = "hands_up"
-beat = 5.0
+beat = 4.0
+hold = 1.5
 
 [resource]
 resource_name = "Chapter 2 Round 1"

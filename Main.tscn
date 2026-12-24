@@ -64,6 +64,19 @@
 [ext_resource type="Texture2D" path="res://assets/props/torn_edge.png" id="torn_edge"]
 [ext_resource type="Script" path="res://scripts/group_photo.gd" id="group_photo_script"]
 [ext_resource type="Shader" path="res://shaders/stage_light.gdshader" id="stage_light_shader"]
+[ext_resource type="Texture2D" path="res://assets/patterns/seeds.png" id="pattern_seeds"]
+[ext_resource type="Texture2D" path="res://assets/patterns/stripes.png" id="pattern_stripes"]
+[ext_resource type="Texture2D" path="res://assets/patterns/stars.png" id="pattern_stars"]
+[ext_resource type="Texture2D" path="res://assets/patterns/slanted.png" id="pattern_slanted"]
+[ext_resource type="Texture2D" path="res://assets/patterns/dots.png" id="pattern_dots"]
+[ext_resource type="Texture2D" path="res://assets/patterns/checks.png" id="pattern_checks"]
+[ext_resource type="Script" path="res://scripts/unlock_toast.gd" id="unlock_toast_script"]
+[ext_resource type="Shader" path="res://shaders/soft_box.gdshader" id="soft_box_shader"]
+[ext_resource type="Script" path="res://scripts/beat_text.gd" id="beat_text_script"]
+[ext_resource type="Script" path="res://scripts/chapter_saves.gd" id="chapter_saves_script"]
+[ext_resource type="PackedScene" path="res://scenes/merienda.tscn" id="merienda"]
+[ext_resource type="PackedScene" path="res://scenes/ui/chapter_button.tscn" id="chapter_button"]
+[ext_resource type="PackedScene" path="res://scenes/ui/rank_badge.tscn" id="rank_badge"]
 [ext_resource type="Resource" uid="uid://bqct88p8lp18" path="res://levels/ch1_round_4.tres" id="ch1_round_4"]
 
 [sub_resource type="Resource" id="Npc1"]
@@ -71,36 +84,66 @@ resource_name = "Bea"
 script = ExtResource("npc_info_script")
 npc_name = "Bea"
 voice = 1.15
+own_shape = "triangle"
+own_colour = Color(0.87843, 0.26275, 0.35294, 1)
+wears = "sprout"
+skin_pattern = ExtResource("pattern_seeds")
+pattern_colour = Color(1, 0.85098, 0.54118, 0.8)
 
 [sub_resource type="Resource" id="Npc2"]
 resource_name = "Migs"
 script = ExtResource("npc_info_script")
 npc_name = "Migs"
 voice = 0.9
+own_shape = "egg"
+own_colour = Color(0.37255, 0.61569, 0.94118, 1)
+wears = "headphones"
+skin_pattern = ExtResource("pattern_stripes")
+pattern_colour = Color(1, 1, 1, 0.25098)
 
 [sub_resource type="Resource" id="Npc3"]
 resource_name = "Tin"
 script = ExtResource("npc_info_script")
 npc_name = "Tin"
 voice = 1.25
+own_shape = "star"
+own_colour = Color(0.94902, 0.46667, 0.71373, 1)
+wears = "star"
+skin_pattern = ExtResource("pattern_stars")
+pattern_colour = Color(1, 1, 1, 0.50196)
 
 [sub_resource type="Resource" id="Npc4"]
 resource_name = "Paolo"
 script = ExtResource("npc_info_script")
 npc_name = "Paolo"
 voice = 0.8
+own_shape = "circle"
+own_colour = Color(0.93725, 0.49804, 0.22745, 1)
+wears = "plaster"
+skin_pattern = ExtResource("pattern_slanted")
+pattern_colour = Color(1, 1, 1, 0.28235)
 
 [sub_resource type="Resource" id="Npc5"]
 resource_name = "Ica"
 script = ExtResource("npc_info_script")
 npc_name = "Ica"
 voice = 1.05
+own_shape = "heart"
+own_colour = Color(0.94118, 0.37255, 0.43137, 1)
+wears = "sampaguita"
+skin_pattern = ExtResource("pattern_dots")
+pattern_colour = Color(1, 1, 1, 0.43922)
 
 [sub_resource type="Resource" id="Npc6"]
 resource_name = "Jun"
 script = ExtResource("npc_info_script")
 npc_name = "Jun"
 voice = 0.95
+own_shape = "hexagon"
+own_colour = Color(0.33333, 0.72157, 0.38431, 1)
+wears = "salakot"
+skin_pattern = ExtResource("pattern_checks")
+pattern_colour = Color(1, 1, 1, 0.21961)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_colour_frame"]
 bg_color = Color(0.90487736, 0.51432043, 0, 1)
@@ -122,17 +165,63 @@ corner_radius_top_left = 100
 corner_radius_top_right = 100
 corner_radius_bottom_right = 100
 corner_radius_bottom_left = 100
-corner_detail = 3
+corner_detail = 20
+shadow_color = Color(0, 0.12, 0.16, 0.16)
+shadow_size = 12
+shadow_offset = Vector2(0, 8)
 
-[sub_resource type="Gradient" id="Gradient_cm0pq"]
-offsets = PackedFloat32Array(1)
-colors = PackedColorArray(1, 1, 1, 1)
+[sub_resource type="Gradient" id="Gradient_smooth_edge"]
+offsets = PackedFloat32Array(0, 0.35, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_oxdc4"]
-gradient = SubResource("Gradient_cm0pq")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_smooth_edge"]
+gradient = SubResource("Gradient_smooth_edge")
+width = 4
+height = 32
+fill_to = Vector2(0, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ptkwr"]
-texture = SubResource("GradientTexture2D_oxdc4")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_table"]
+shader = ExtResource("soft_box_shader")
+shader_parameter/light = 0.1
+shader_parameter/shade = 0.08
+shader_parameter/edge_light = 0.16
+shader_parameter/edge_size = 4.0
+shader_parameter/corner = 100.0
+shader_parameter/cut_corners = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bar"]
+shader = ExtResource("soft_box_shader")
+shader_parameter/light = 0.0
+shader_parameter/shade = 0.05
+shader_parameter/edge_light = 0.0
+shader_parameter/edge_size = 0.0
+shader_parameter/corner = 16.0
+shader_parameter/cut_corners = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_block"]
+shader = ExtResource("soft_box_shader")
+shader_parameter/light = 0.12
+shader_parameter/shade = 0.12
+shader_parameter/edge_light = 0.3
+shader_parameter/edge_size = 3.0
+shader_parameter/corner = 11.0
+shader_parameter/cut_corners = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
+bg_color = Color(1, 1, 1, 1)
+border_width_bottom = 5
+border_color = Color(0.77, 0.81, 0.91, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+expand_margin_left = 6.0
+expand_margin_top = 3.0
+expand_margin_right = 6.0
+expand_margin_bottom = 7.0
+shadow_color = Color(0, 0.12, 0.16, 0.16)
+shadow_size = 6
+shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eq64n"]
 bg_color = Color(0.43529412, 0.5019608, 0.9137255, 1)
@@ -141,6 +230,10 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.57254905, 0.7490196, 0.9372549, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_igem8"]
 bg_color = Color(0.5708987, 0.30289242, 0.85540205, 1)
@@ -149,6 +242,10 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.90692437, 0.65850776, 0.89135426, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ptkwr"]
 
@@ -207,6 +304,25 @@ bg_color = Color(0.98, 0.97, 0.94, 1)
 shadow_color = Color(0, 0, 0, 0.3)
 shadow_size = 6
 shadow_offset = Vector2(0, 3)
+
+[sub_resource type="RichTextEffect" id="BeatText_title"]
+resource_name = "Beat"
+script = ExtResource("beat_text_script")
+height = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_hold_back"]
+bg_color = Color(1, 1, 1, 0.35)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_hold_fill"]
+bg_color = Color(0.3, 0.85, 0.45, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_toast"]
 bg_color = Color(0.12, 0.09, 0.18, 0.8)
@@ -276,6 +392,11 @@ metadata/_edit_lock_ = true
 script = ExtResource("group_script")
 npcs = Array[ExtResource("npc_info_script")]([SubResource("Npc1"), SubResource("Npc2"), SubResource("Npc3"), SubResource("Npc4"), SubResource("Npc5"), SubResource("Npc6")])
 
+[node name="Merienda" parent="." unique_id=1995100020 instance=ExtResource("merienda")]
+visible = false
+z_index = -9
+position = Vector2(453, 335)
+
 [node name="RoundController" type="Node" parent="." unique_id=1906648030]
 script = ExtResource("6_round")
 
@@ -297,6 +418,9 @@ script = ExtResource("choice_script")
 
 [node name="BreakTime" type="Node" parent="RoundController" unique_id=1994000001]
 script = ExtResource("break_time_script")
+
+[node name="ChapterSaves" type="Node" parent="RoundController" unique_id=1995100001]
+script = ExtResource("chapter_saves_script")
 
 [node name="Chapter1" type="Node" parent="RoundController" unique_id=947876999]
 script = ExtResource("chapter_1_script")
@@ -402,6 +526,7 @@ theme_override_styles/panel = SubResource("StyleBoxEmpty_oxdc4")
 
 [node name="Design" type="Panel" parent="Control/RoundTable" unique_id=1128296640]
 z_index = -10
+material = SubResource("ShaderMaterial_table")
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_ptkwr")
@@ -433,9 +558,9 @@ visible = false
 z_index = -10
 layout_mode = 0
 offset_left = 275.0
-offset_top = 165.0
+offset_top = 157.0
 offset_right = 616.0
-offset_bottom = 334.0
+offset_bottom = 326.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_ptkwr")
 script = ExtResource("16_dialogue")
@@ -449,11 +574,29 @@ group_colors = Dictionary[StringName, Color]({
 
 [node name="Tail" type="Polygon2D" parent="Control/Dialogue" unique_id=287189688]
 position = Vector2(186, -7)
-polygon = PackedVector2Array(-2, -100, -16, 0, 16, 0)
+polygon = PackedVector2Array(-3.5, -98, -2, -100, 0, -100, 1.5, -98, 16, 0, -16, 0)
+
+[node name="SmoothEdge" type="Line2D" parent="Control/Dialogue/Tail" unique_id=1995100034]
+points = PackedVector2Array(-3.5, -98, -2, -100, 0, -100, 1.5, -98, 16, 0, -16, 0)
+closed = true
+width = 3.0
+default_color = Color(1, 1, 1, 1)
+texture = SubResource("GradientTexture2D_smooth_edge")
+texture_mode = 2
+joint_mode = 2
 
 [node name="SpeechBodyDesign" type="Polygon2D" parent="Control/Dialogue" unique_id=246683766]
 position = Vector2(185, 75)
-polygon = PackedVector2Array(-124, -74, -163, -50, -184, 20, -138, 82, 51, 94, 119, 79, 146, 57, 156, -13, 107, -69)
+polygon = PackedVector2Array(-103.4, -73.6, -111.5, -73.3, -119.4, -72.1, -127, -70, -134.4, -67.1, -141.6, -63.2, -145.4, -60.8, -152, -56.1, -157.6, -50.7, -162.3, -44.6, -166.1, -37.8, -168.9, -30.3, -176.5, -4.9, -178.6, 4.9, -178.8, 14.4, -177.2, 23.5, -173.8, 32.4, -168.5, 40.9, -153.5, 61.1, -146.9, 68.7, -139.4, 74.6, -131.1, 78.9, -122, 81.5, -112, 82.6, 25, 85.4, 35.4, 85.5, 45.8, 85.4, 56.2, 85, 66.5, 84.3, 76.9, 83.3, 103.4, 80.6, 109.5, 79.6, 115.3, 78, 120.9, 75.7, 126.2, 72.7, 131.2, 69.1, 133.8, 66.9, 138.3, 62.7, 142, 58.1, 144.9, 53, 146.9, 47.5, 148.2, 41.5, 152.3, 12.7, 153, 2.7, 151.9, -6.9, 149.2, -15.9, 144.9, -24.5, 138.9, -32.6, 124.1, -49.4, 116.9, -56.5, 109, -62, 100.4, -66.1, 91, -68.6, 81, -69.6)
+
+[node name="SmoothEdge" type="Line2D" parent="Control/Dialogue/SpeechBodyDesign" unique_id=1995100035]
+points = PackedVector2Array(-103.4, -73.6, -111.5, -73.3, -119.4, -72.1, -127, -70, -134.4, -67.1, -141.6, -63.2, -145.4, -60.8, -152, -56.1, -157.6, -50.7, -162.3, -44.6, -166.1, -37.8, -168.9, -30.3, -176.5, -4.9, -178.6, 4.9, -178.8, 14.4, -177.2, 23.5, -173.8, 32.4, -168.5, 40.9, -153.5, 61.1, -146.9, 68.7, -139.4, 74.6, -131.1, 78.9, -122, 81.5, -112, 82.6, 25, 85.4, 35.4, 85.5, 45.8, 85.4, 56.2, 85, 66.5, 84.3, 76.9, 83.3, 103.4, 80.6, 109.5, 79.6, 115.3, 78, 120.9, 75.7, 126.2, 72.7, 131.2, 69.1, 133.8, 66.9, 138.3, 62.7, 142, 58.1, 144.9, 53, 146.9, 47.5, 148.2, 41.5, 152.3, 12.7, 153, 2.7, 151.9, -6.9, 149.2, -15.9, 144.9, -24.5, 138.9, -32.6, 124.1, -49.4, 116.9, -56.5, 109, -62, 100.4, -66.1, 91, -68.6, 81, -69.6)
+closed = true
+width = 3.0
+default_color = Color(1, 1, 1, 1)
+texture = SubResource("GradientTexture2D_smooth_edge")
+texture_mode = 2
+joint_mode = 2
 
 [node name="Cloud" type="Node2D" parent="Control/Dialogue" unique_id=1994000002]
 visible = false
@@ -512,6 +655,26 @@ theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/normal_font_size = 76
 text = "3"
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shout" type="RichTextLabel" parent="Control/RoundWords" unique_id=1995100021]
+visible = false
+layout_mode = 0
+offset_left = -50.0
+offset_top = 20.0
+offset_right = 350.0
+offset_bottom = 120.0
+rotation = -0.04
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 14
+theme_override_font_sizes/normal_font_size = 64
+bbcode_enabled = true
+text = "[beat][color=#738fe9]S[/color][color=#ffb52e]a[/color][color=#e0435a]b[/color][color=#55b862]a[/color][color=#f277b6]y[/color][color=#738fe9]-[/color][color=#ffb52e]s[/color][color=#e0435a]a[/color][color=#55b862]b[/color][color=#f277b6]a[/color][color=#738fe9]y[/color][color=#ffb52e]![/color][/beat]"
+custom_effects = [SubResource("BeatText_title")]
 scroll_active = false
 autowrap_mode = 0
 horizontal_alignment = 1
@@ -675,6 +838,19 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 0
 
+[node name="HoldBar" type="ProgressBar" parent="Control/NewGestures/Row/Template" unique_id=1999000002]
+visible = false
+custom_minimum_size = Vector2(110, 14)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBox_hold_back")
+theme_override_styles/fill = SubResource("StyleBox_hold_fill")
+max_value = 1.0
+step = 0.01
+value = 0.5
+show_percentage = false
+
 [node name="ChoiceRing" type="Node2D" parent="." unique_id=1997000017]
 visible = false
 z_index = -1
@@ -714,16 +890,17 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -300.0
-offset_top = -266.0
+offset_top = -272.0
 offset_right = 300.0
-offset_bottom = -200.0
+offset_bottom = -178.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"TitleText"
 theme_override_font_sizes/normal_font_size = 44
 bbcode_enabled = true
-text = "[outline_size=12][outline_color=#ffffff][color=#738fe9]One[/color][/outline_color][/outline_size] Of [outline_size=12][outline_color=#ffffff][color=#a45aef]Us[/color][/outline_color][/outline_size]"
+text = "[beat][outline_size=12][outline_color=#ffffff][color=#738fe9]One[/color][/outline_color][/outline_size] Of [outline_size=12][outline_color=#ffffff][color=#a45aef]Us[/color][/outline_color][/outline_size][/beat]"
+custom_effects = [SubResource("BeatText_title")]
 scroll_active = false
 autowrap_mode = 0
 horizontal_alignment = 1
@@ -842,12 +1019,47 @@ layout_mode = 2
 [node name="RichTextLabel" parent="Screen/Menu/ModesPanel/BACK" index="0" unique_id=1113262917]
 text = "BACK"
 
+[node name="ChaptersPanel" type="VBoxContainer" parent="Screen/Menu" unique_id=1995100002]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Chapter1" parent="Screen/Menu/ChaptersPanel" unique_id=1995100003 instance=ExtResource("chapter_button")]
+layout_mode = 2
+chapter = 1
+title = "FITTING IN"
+
+[node name="Chapter2" parent="Screen/Menu/ChaptersPanel" unique_id=1995100004 instance=ExtResource("chapter_button")]
+layout_mode = 2
+chapter = 2
+title = "THE ODD ONE OUT"
+
+[node name="Chapter3" parent="Screen/Menu/ChaptersPanel" unique_id=1995100005 instance=ExtResource("chapter_button")]
+layout_mode = 2
+chapter = 3
+title = "FOLLOW MY LEAD"
+
+[node name="Chapter4" parent="Screen/Menu/ChaptersPanel" unique_id=1995100006 instance=ExtResource("chapter_button")]
+layout_mode = 2
+chapter = 4
+title = "ONE OF US"
+
+[node name="BACK" parent="Screen/Menu/ChaptersPanel" unique_id=1995100007 instance=ExtResource("7_hhcpw")]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Screen/Menu/ChaptersPanel/BACK" index="0" unique_id=1113262917]
+text = "BACK"
+
 [node name="YouPanel" type="VBoxContainer" parent="Screen/Menu" unique_id=1116136508]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_constants/separation = 16
+theme_override_constants/separation = 9
 alignment = 1
 
 [node name="Name" type="HBoxContainer" parent="Screen/Menu/YouPanel" unique_id=1994000072]
@@ -925,7 +1137,7 @@ scroll_active = false
 [node name="ShapePrev" parent="Screen/Menu/YouPanel/Shape" unique_id=1440088329 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
 z_index = 10
-custom_minimum_size = Vector2(40, 36)
+custom_minimum_size = Vector2(40, 30)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Shape/ShapePrev" index="0" unique_id=1113262917]
@@ -944,10 +1156,51 @@ horizontal_alignment = 1
 [node name="ShapeNext" parent="Screen/Menu/YouPanel/Shape" unique_id=802010260 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
 z_index = 10
-custom_minimum_size = Vector2(40, 36)
+custom_minimum_size = Vector2(40, 30)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Shape/ShapeNext" index="0" unique_id=1113262917]
+text = "[i]>[/i]"
+
+[node name="Pattern" type="HBoxContainer" parent="Screen/Menu/YouPanel" unique_id=1995100010]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 16
+
+[node name="PatternLabel" type="RichTextLabel" parent="Screen/Menu/YouPanel/Pattern" unique_id=1995100011]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Background"
+fit_content = true
+scroll_active = false
+
+[node name="PatternPrev" parent="Screen/Menu/YouPanel/Pattern" unique_id=1995100012 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+z_index = 10
+custom_minimum_size = Vector2(40, 30)
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Screen/Menu/YouPanel/Pattern/PatternPrev" index="0" unique_id=1113262917]
+text = "[i]<[/i]"
+
+[node name="PatternName" type="RichTextLabel" parent="Screen/Menu/YouPanel/Pattern" unique_id=1995100013]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Dots"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="PatternNext" parent="Screen/Menu/YouPanel/Pattern" unique_id=1995100014 instance=ExtResource("7_hhcpw")]
+unique_name_in_owner = true
+z_index = 10
+custom_minimum_size = Vector2(40, 30)
+layout_mode = 2
+
+[node name="RichTextLabel" parent="Screen/Menu/YouPanel/Pattern/PatternNext" index="0" unique_id=1113262917]
 text = "[i]>[/i]"
 
 [node name="Wear" type="HBoxContainer" parent="Screen/Menu/YouPanel" unique_id=1990013571]
@@ -966,7 +1219,7 @@ scroll_active = false
 [node name="WearPrev" parent="Screen/Menu/YouPanel/Wear" unique_id=1990013573 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
 z_index = 10
-custom_minimum_size = Vector2(40, 36)
+custom_minimum_size = Vector2(40, 30)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Wear/WearPrev" index="0" unique_id=1113262917]
@@ -985,7 +1238,7 @@ horizontal_alignment = 1
 [node name="WearNext" parent="Screen/Menu/YouPanel/Wear" unique_id=1990013575 instance=ExtResource("7_hhcpw")]
 unique_name_in_owner = true
 z_index = 10
-custom_minimum_size = Vector2(40, 36)
+custom_minimum_size = Vector2(40, 30)
 layout_mode = 2
 
 [node name="RichTextLabel" parent="Screen/Menu/YouPanel/Wear/WearNext" index="0" unique_id=1113262917]
@@ -1149,7 +1402,7 @@ scroll_active = false
 
 [node name="OffsetSlider" type="HSlider" parent="Screen/Menu/SettingsPanel/SoundTab/Offset" unique_id=1900651265]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 24)
+custom_minimum_size = Vector2(122, 24)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -1161,7 +1414,7 @@ value = 0.0
 [node name="OffsetValue" type="RichTextLabel" parent="Screen/Menu/SettingsPanel/SoundTab/Offset" unique_id=1975145947]
 theme_override_font_sizes/normal_font_size = 20
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 0)
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 size_flags_vertical = 4
 text = "0 ms"
@@ -1561,13 +1814,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -424.0
-offset_top = -112.0
-offset_right = -228.0
-offset_bottom = 78.0
+offset_left = -356.0
+offset_top = -175.0
+offset_right = -160.0
+offset_bottom = 15.0
 grow_horizontal = 2
 grow_vertical = 2
 rotation = -0.05
+scale = Vector2(0.75, 0.75)
 pivot_offset = Vector2(98, 95)
 person = "Bea"
 
@@ -1578,13 +1832,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -208.0
-offset_top = -102.0
-offset_right = -12.0
-offset_bottom = 88.0
+offset_left = -184.0
+offset_top = -169.0
+offset_right = 12.0
+offset_bottom = 21.0
 grow_horizontal = 2
 grow_vertical = 2
 rotation = 0.035
+scale = Vector2(0.75, 0.75)
 pivot_offset = Vector2(98, 95)
 person = "Migs"
 
@@ -1595,13 +1850,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 12.0
-offset_top = -110.0
-offset_right = 208.0
-offset_bottom = 80.0
+offset_left = -12.0
+offset_top = -175.0
+offset_right = 184.0
+offset_bottom = 15.0
 grow_horizontal = 2
 grow_vertical = 2
 rotation = -0.025
+scale = Vector2(0.75, 0.75)
 pivot_offset = Vector2(98, 95)
 person = "Tin"
 
@@ -1612,15 +1868,70 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 228.0
-offset_top = -104.0
-offset_right = 424.0
-offset_bottom = 86.0
+offset_left = 160.0
+offset_top = -169.0
+offset_right = 356.0
+offset_bottom = 21.0
 grow_horizontal = 2
 grow_vertical = 2
 rotation = 0.05
+scale = Vector2(0.75, 0.75)
 pivot_offset = Vector2(98, 95)
 person = "Friend"
+
+[node name="Paolo" parent="Screen/Gallery/Album/Photos" unique_id=1999000020 instance=ExtResource("polaroid")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -270.0
+offset_top = -23.0
+offset_right = -74.0
+offset_bottom = 167.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = 0.04
+scale = Vector2(0.75, 0.75)
+pivot_offset = Vector2(98, 95)
+person = "Paolo"
+
+[node name="Ica" parent="Screen/Gallery/Album/Photos" unique_id=1999000021 instance=ExtResource("polaroid")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -98.0
+offset_top = -17.0
+offset_right = 98.0
+offset_bottom = 173.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.04
+scale = Vector2(0.75, 0.75)
+pivot_offset = Vector2(98, 95)
+person = "Ica"
+
+[node name="Jun" parent="Screen/Gallery/Album/Photos" unique_id=1999000022 instance=ExtResource("polaroid")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 74.0
+offset_top = -23.0
+offset_right = 270.0
+offset_bottom = 167.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = 0.03
+scale = Vector2(0.75, 0.75)
+pivot_offset = Vector2(98, 95)
+person = "Jun"
 
 [node name="Hint" type="RichTextLabel" parent="Screen/Gallery/Album" unique_id=1994000066]
 unique_name_in_owner = true
@@ -1630,15 +1941,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = 92.0
-offset_right = 300.0
-offset_bottom = 152.0
+offset_left = -330.0
+offset_top = -266.0
+offset_right = 330.0
+offset_bottom = -234.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-text = "Photos: 0 / 4
-Sit with someone in a break to take one."
+text = "Photos: 0 / 7. Sit with someone in a break to take one."
 scroll_active = false
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -1660,6 +1970,7 @@ mouse_filter = 2
 script = ExtResource("7_lane")
 
 [node name="Background" type="Panel" parent="Screen/RhythmLane" unique_id=1288505914]
+material = SubResource("ShaderMaterial_bar")
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 1
 anchors_preset = 10
@@ -1668,7 +1979,7 @@ offset_top = 22.0
 offset_bottom = 74.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxTexture_ptkwr")
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
 
 [node name="PlayerMark" type="Panel" parent="Screen/RhythmLane" unique_id=1507007005]
 z_index = 2
@@ -1725,13 +2036,23 @@ offset_right = 111.0
 mouse_filter = 2
 
 [node name="Block" type="ColorRect" parent="Screen/RhythmLane/LeaderStepTemplate" unique_id=433957542]
+material = SubResource("ShaderMaterial_block")
 layout_mode = 0
 offset_left = -30.0
-offset_top = 22.0
+offset_top = 23.0
 offset_right = 30.0
-offset_bottom = 74.0
+offset_bottom = 73.0
 mouse_filter = 2
 color = Color(0.61840063, 0.21029416, 1, 1)
+
+[node name="Fill" type="ColorRect" parent="Screen/RhythmLane/LeaderStepTemplate/Block" unique_id=1999000001]
+visible = false
+material = SubResource("ShaderMaterial_block")
+layout_mode = 0
+offset_right = 30.0
+offset_bottom = 50.0
+mouse_filter = 2
+color = Color(0.3, 0.85, 0.45, 1)
 
 [node name="Emote" type="TextureRect" parent="Screen/RhythmLane/LeaderStepTemplate" unique_id=685454386]
 texture_filter = 2
@@ -1859,6 +2180,30 @@ bbcode_enabled = true
 text = "Chapter [b]1 : [/b][i]Fitting in"
 fit_content = true
 script = ExtResource("chapter_label_script")
+
+[node name="SkipHint" type="RichTextLabel" parent="Screen" unique_id=1995100030]
+visible = false
+z_index = 5
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -38.0
+offset_right = -14.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/default_color = Color(1, 1, 1, 0.75)
+theme_override_font_sizes/normal_font_size = 17
+text = "Hold SPACE to skip what you know"
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="ChoiceList" type="VBoxContainer" parent="Screen" unique_id=1997000002]
 visible = false
@@ -2317,6 +2662,7 @@ scroll_active = false
 autowrap_mode = 0
 horizontal_alignment = 1
 vertical_alignment = 1
+visible_characters_behavior = 1
 script = ExtResource("memory_text_script")
 
 [node name="MenuHand" type="Sprite2D" parent="Screen" unique_id=1998400001]
@@ -2341,26 +2687,52 @@ focus_mode = 0
 autowrap_mode = 0
 text = "Music[i]:[/i] Arcade"
 
-[node name="UnlockToast" type="RichTextLabel" parent="Screen" unique_id=1996000002]
+[node name="UnlockToast" type="PanelContainer" parent="Screen" unique_id=1996000002]
 visible = false
 z_index = 20
 layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -150.0
-offset_top = 48.0
-offset_right = 150.0
-offset_bottom = 82.0
+anchors_preset = 0
+offset_left = 10.0
+offset_top = 44.0
+offset_right = 270.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_toast")
+script = ExtResource("unlock_toast_script")
+
+[node name="Row" type="HBoxContainer" parent="Screen/UnlockToast" unique_id=1996000003]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ToastPicture" type="TextureRect" parent="Screen/UnlockToast/Row" unique_id=1996000004]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(46, 40)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ToastRank" parent="Screen/UnlockToast/Row" unique_id=1995100008 instance=ExtResource("rank_badge")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ToastText" type="RichTextLabel" parent="Screen/UnlockToast/Row" unique_id=1996000005]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 theme_override_colors/default_color = Color(1, 0.86, 0.4, 1)
 theme_override_font_sizes/normal_font_size = 18
-theme_override_styles/normal = SubResource("StyleBox_toast")
 bbcode_enabled = true
 text = "New to wear: Party Hat"
 fit_content = true
 scroll_active = false
-horizontal_alignment = 1
+autowrap_mode = 0
+vertical_alignment = 1
 
 [node name="GroupPhoto" type="Control" parent="Screen" unique_id=1996000010]
 visible = false
@@ -2389,12 +2761,12 @@ layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -190.0
-offset_top = 120.0
-offset_right = 130.0
-offset_bottom = 370.0
+offset_left = -228.0
+offset_top = 92.0
+offset_right = 172.0
+offset_bottom = 398.0
 rotation = -0.04
-pivot_offset = Vector2(160, 125)
+pivot_offset = Vector2(200, 153)
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_photo_frame")
 
@@ -2402,8 +2774,8 @@ theme_override_styles/panel = SubResource("StyleBox_photo_frame")
 layout_mode = 0
 offset_left = 14.0
 offset_top = 14.0
-offset_right = 306.0
-offset_bottom = 196.0
+offset_right = 386.0
+offset_bottom = 252.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBox_photo_picture")
 
@@ -2411,38 +2783,52 @@ theme_override_styles/panel = SubResource("StyleBox_photo_picture")
 layout_mode = 0
 offset_left = 0.0
 offset_top = 4.0
-offset_right = 292.0
+offset_right = 372.0
 offset_bottom = 30.0
 mouse_filter = 2
 theme_override_colors/default_color = Color(1, 1, 1, 0.85)
 bbcode_enabled = true
 scroll_active = false
-text = "[color=#ff6f6f]▼[/color] [color=#ffd25a]▼[/color] [color=#6fc3ff]▼[/color] [color=#8fe07a]▼[/color] [color=#ff6f6f]▼[/color] [color=#ffd25a]▼[/color] [color=#6fc3ff]▼[/color] [color=#8fe07a]▼[/color] [color=#ff6f6f]▼[/color]"
+text = "[color=#ff6f6f]▼[/color] [color=#ffd25a]▼[/color] [color=#6fc3ff]▼[/color] [color=#8fe07a]▼[/color] [color=#ff6f6f]▼[/color] [color=#ffd25a]▼[/color] [color=#6fc3ff]▼[/color] [color=#8fe07a]▼[/color] [color=#ff6f6f]▼[/color] [color=#ffd25a]▼[/color] [color=#6fc3ff]▼[/color] [color=#8fe07a]▼[/color]"
 horizontal_alignment = 1
 
-[node name="PhotoPeople" type="HBoxContainer" parent="Screen/GroupPhoto/Frame/Picture" unique_id=1996000015]
+[node name="PhotoPeople" type="VBoxContainer" parent="Screen/GroupPhoto/Frame/Picture" unique_id=1996000015]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 40.0
-offset_bottom = -20.0
+offset_left = 8.0
+offset_top = 46.0
+offset_right = -8.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = -4
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BackRow" type="HBoxContainer" parent="Screen/GroupPhoto/Frame/Picture/PhotoPeople" unique_id=1995100031]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="FrontRow" type="HBoxContainer" parent="Screen/GroupPhoto/Frame/Picture/PhotoPeople" unique_id=1995100032]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="Caption" type="RichTextLabel" parent="Screen/GroupPhoto/Frame" unique_id=1996000016]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 202.0
-offset_right = 306.0
-offset_bottom = 240.0
+offset_top = 256.0
+offset_right = 386.0
+offset_bottom = 298.0
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.35, 0.25, 0.2, 1)
-theme_override_font_sizes/normal_font_size = 22
+theme_override_font_sizes/normal_font_size = 26
 text = "Sabay-sabay!"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -2453,10 +2839,10 @@ layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = 160.0
-offset_top = 230.0
-offset_right = 232.0
-offset_bottom = 360.0
+offset_left = 200.0
+offset_top = 250.0
+offset_right = 272.0
+offset_bottom = 380.0
 rotation = 0.22
 pivot_offset = Vector2(36, 65)
 mouse_filter = 2
@@ -2523,6 +2909,7 @@ text = "Play again"
 [editable path="Screen/Menu/ModesPanel/CHALLENGE"]
 [editable path="Screen/Menu/ModesPanel/MULTIPLAYER"]
 [editable path="Screen/Menu/ModesPanel/BACK"]
+[editable path="Screen/Menu/ChaptersPanel/BACK"]
 [editable path="Screen/Menu/KeysPanel/KeysButtons/KeysRow"]
 [editable path="Screen/Gallery/BACK"]
 [editable path="Screen/Gallery/Tabs/EndingsButton"]
@@ -2541,3 +2928,5 @@ text = "Play again"
 [editable path="Screen/Menu/SettingsPanel/Tabs/SoundButton"]
 [editable path="Screen/Menu/YouPanel/Wear/WearNext"]
 [editable path="Screen/Menu/YouPanel/Wear/WearPrev"]
+[editable path="Screen/Menu/YouPanel/Pattern/PatternNext"]
+[editable path="Screen/Menu/YouPanel/Pattern/PatternPrev"]

@@ -1,7 +1,9 @@
+@tool
 class_name Accessory
 extends Sprite2D
 
-# The hat or other accessory the player wears, picked in the YOU panel.
+# The hat or other accessory somebody wears. The player picks theirs in the YOU panel, and everyone else shows
+# theirs once you know them (Group > Npcs > Wears).
 # Each accessory is unlocked by finding an ending or playing well; the "just for fun" ones are free.
 # The art is in assets/accessories/<name>.png at 4 times its size on screen, so it stays sharp.
 
@@ -71,6 +73,10 @@ const UNLOCKS := {
 const ORDER: Array[StringName] = [&"party_hat", &"flower", &"crown", &"mask", &"raincloud", &"headphones",
 		&"sunglasses", &"star", &"salakot", &"sampaguita", &"parol", &"bow", &"beanie", &"halo", &"sprout", &"plaster"]
 
+# On for the player, who wears what is picked in the YOU panel.
+@export var players_choice: bool = true
+# What the others wear, by name. Empty is nothing.
+@export var wears: StringName = &""
 # The body's middle inside the character.
 @export var body_centre: Vector2 = Vector2(0.0, 3.0)
 
@@ -92,10 +98,14 @@ var _fitted_to: Texture2D
 
 
 func _ready() -> void:
-	wear(StringName(GlobalAudio.accessory))
+	if not players_choice:
+		wear(wears)
+	elif not Engine.is_editor_hint():
+		wear(StringName(GlobalAudio.accessory))
 
 
 func wear(accessory: StringName) -> void:
+	wears = accessory
 	_wearing = accessory if PLACES.has(accessory) else &""
 	visible = _wearing != &""
 	if shadow != null:
@@ -134,18 +144,28 @@ func _fit() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not visible:
+	if not visible or _wearing == &"":
 		return
 	if body != null and body.texture != _fitted_to:
 		_fit()
 	_follow_body()
 
 
+# Whoever is pushed out turns grey, and so does what they wear.
+func set_grey_material(grey_material: Material) -> void:
+	material = grey_material
+	if back != null:
+		back.material = grey_material
+
+
 # Gestures move, lean and stretch the body, and whatever you wear goes along with it.
 func _follow_body() -> void:
-	var stretch: Vector2 = faces.body_stretch if faces != null else Vector2.ONE
+	var stretch: Vector2 = faces.total_stretch() if faces != null else Vector2.ONE
 	var lean := body.rotation if body != null else 0.0
 	position = (body.position if body != null else Vector2.ZERO) + (rest_position * stretch).rotated(lean)
+	if faces != null and _wearing != &"" and PLACES[_wearing][3] == &"eyes":
+		# Glasses and masks turn with the face.
+		position += faces.look_offset
 	rotation = lean + deg_to_rad(rest_tilt)
 	if shadow != null:
 		shadow.global_transform = global_transform.translated(_down() * shadow_drop)

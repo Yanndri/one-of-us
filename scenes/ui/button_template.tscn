@@ -3,8 +3,19 @@
 [ext_resource type="Script" uid="uid://o828a5rn81ee" path="res://scenes/ui/button_template.gd" id="1_button"]
 [ext_resource type="AudioStream" uid="uid://bxemjd5aapn5n" path="res://assets/music/matthewvakaliuk73627-mouse-click-290204.mp3" id="2_click"]
 [ext_resource type="AudioStream" uid="uid://d5jo37fjmdvt" path="res://assets/sounds/game/hover.wav" id="3_hover"]
+[ext_resource type="Shader" path="res://shaders/soft_box.gdshader" id="4_soft_box"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soft_box"]
+shader = ExtResource("4_soft_box")
+shader_parameter/light = 0.1
+shader_parameter/shade = 0.06
+shader_parameter/edge_light = 0.28
+shader_parameter/edge_size = 2.5
+shader_parameter/corner = 12.0
+shader_parameter/cut_corners = false
 
 [node name="Button" type="Button" unique_id=1597583792]
+material = SubResource("ShaderMaterial_soft_box")
 custom_minimum_size = Vector2(120, 32)
 size_flags_horizontal = 4
 size_flags_vertical = 4

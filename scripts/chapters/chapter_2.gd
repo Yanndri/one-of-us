@@ -103,7 +103,7 @@ func reset() -> void:
 
 func on_response_beat(index: int, action: StringName) -> void:
 	if is_late_beat(index):
-		play_late_pose(&"default" if action == &"rest" else action)
+		play_late_pose(&"default" if action == &"rest" else action, index)
 
 
 func is_late_beat(index: int) -> bool:
@@ -112,7 +112,7 @@ func is_late_beat(index: int) -> bool:
 	return odd_one_out_late_on_every_beat or full_index in odd_one_out_late_beats
 
 
-func play_late_pose(animation: StringName) -> void:
+func play_late_pose(animation: StringName, index: int = -1) -> void:
 	# The odd one out holds still on the beat, then catches up a moment too late.
 	if votes.odd_one_out == null:
 		return
@@ -120,9 +120,11 @@ func play_late_pose(animation: StringName) -> void:
 	Poses.play(odd_animation, &"default")
 	# They know they missed it: each mistake this round looks worse than the last.
 	votes.show_mistake_face(votes.odd_one_out)
-	await get_tree().create_timer(odd_one_out_lateness * rhythm.beat_seconds()).timeout
+	var late: float = odd_one_out_lateness * rhythm.beat_seconds()
+	await get_tree().create_timer(late).timeout
 	if rhythm.phase == &"response":
 		Poses.play(odd_animation, animation)
+		rhythm.keep_up(odd_animation, index, late)
 
 
 func on_round_cleared() -> void:

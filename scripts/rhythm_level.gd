@@ -16,7 +16,7 @@ func resolve_gestures() -> Array[Dictionary]:
 	for entry in gestures:
 		if entry == null:
 			return []
-		resolved.append({"gesture": StringName(entry.gesture), "beat": entry.beat})
+		resolved.append({"gesture": StringName(entry.gesture), "beat": entry.beat, "hold": entry.hold})
 	# Gestures may be entered in any order; playback follows the beats.
 	resolved.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.beat < b.beat)
 	return resolved

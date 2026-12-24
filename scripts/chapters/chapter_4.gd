@@ -67,7 +67,7 @@ func on_response_beat(index: int, action: StringName) -> void:
 	# In the slip round, whoever slips comes in late, like Chapter 2's odd one out.
 	var chapter_two = controller.chapters[1]
 	if round_index == 1 and chapter_two.is_late_beat(index):
-		chapter_two.play_late_pose(&"default" if action == &"rest" else action)
+		chapter_two.play_late_pose(&"default" if action == &"rest" else action, index)
 
 
 func on_round_failed() -> void:
@@ -201,6 +201,7 @@ func _play_ending_together() -> void:
 	# Ending A: everyone made it through together.
 	final_round = false
 	rhythm.phase = &"chapter_end"
+	await controller.round_words.wait_for_shout()
 	# Everyone made it, so everyone can finally relax.
 	for character in votes.seats:
 		if not votes.excluded.has(character):

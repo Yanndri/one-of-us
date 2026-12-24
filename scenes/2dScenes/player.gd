@@ -124,7 +124,28 @@ func _point_at_clicked_character(viewport_position: Vector2) -> void:
 	pointed_at.emit(target_selection.get_parent() if target_selection != null else null)
 
 
+# --- Long blocks ---
+
+# The move whose key you keep down for a long block (Rhythm sets it). Other keys wait until it is over.
+var held_move: StringName = &""
+# The dev panel holds the keys for you.
+var auto_hold: bool = false
+
+
+# True while every key of this move is down.
+func is_holding(action: StringName) -> bool:
+	if auto_hold:
+		return true
+	var info := GestureList.get_list().find(action)
+	var keys: Array = info.two_keys if info != null and info.is_two_keys() else [action]
+	return keys.all(func(key: StringName) -> bool: return Input.is_action_pressed(key))
+
+
 func perform_rhythm_action(action: StringName) -> bool:
+	if held_move != &"":
+		if action != &"rest":
+			return false
+		held_move = &""
 	# A round/phase reset can always return the player to rest.
 	# Other inputs are ignored until the gesture's animation finishes. In a round a new gesture
 	# interrupts the old one instead, so fast songs never swallow a key.
@@ -145,9 +166,24 @@ func _on_gesture_finished(_animation: StringName) -> void:
 	_gesture_locked = false
 
 
+@export_group("Standing up for someone")
+# Everything holds still for this many seconds first, then your hands go up this much bigger than a normal Raise.
+@export_range(0.0, 1.0, 0.01) var stand_up_pause: float = 0.22
+@export_range(1.0, 2.0, 0.05) var stand_up_hands: float = 1.4
+@export var stand_up_sound: AudioStream = preload("res://assets/sounds/game/low_note.wav")
+@export_group("")
+var _hands_tween: Tween
+
+
 # Standing up for someone: your raised hands stay up, with a brave face, until lower_hands().
 func stand_up(action: StringName = &"hands_up") -> void:
 	face_sprites.set_face_expression(stand_up_face)
+	await Juice.hold_still(self, stand_up_pause)
+	_grow_hands(stand_up_hands, 0.35)
+	face_sprites.spring(Vector2(0.86, 1.2), 0.6)
+	Juice.play(stand_up_sound, 0.75, -4.0)
+	Juice.play(stand_up_sound, 1.125, -7.0)
+	Juice.burst(self, 12)
 	if animation_player.current_animation != action:
 		perform_rhythm_action(&"rest")
 		perform_rhythm_action(action)
@@ -158,7 +194,16 @@ func stand_up(action: StringName = &"hands_up") -> void:
 		animation_player.pause()
 
 
+func _grow_hands(size: float, seconds: float) -> void:
+	if _hands_tween != null and _hands_tween.is_valid():
+		_hands_tween.kill()
+	_hands_tween = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for arm in [$LeftArmPivot, $RightArmPivot]:
+		_hands_tween.tween_property(arm, "scale", Vector2.ONE * size, seconds)
+
+
 func lower_hands() -> void:
+	_grow_hands(1.0, 0.2)
 	perform_rhythm_action(&"rest")
 	reset_gesture_feedback()
 

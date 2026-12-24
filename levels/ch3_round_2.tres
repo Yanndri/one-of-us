@@ -4,49 +4,39 @@
 [ext_resource type="Script" uid="uid://bd1euljevj8kn" path="res://scripts/rhythm_gesture.gd" id="2_gesture"]
 
 [sub_resource type="Resource" id="Gesture1"]
-resource_name = "Beat 1 - hands_up"
+resource_name = "Beat 1 - hands_up, hold 1"
 script = ExtResource("2_gesture")
 gesture = "hands_up"
 beat = 1.0
+hold = 1.0
 
 [sub_resource type="Resource" id="Gesture2"]
-resource_name = "Beat 2 - finger_heart"
+resource_name = "Beat 3 - finger_heart"
 script = ExtResource("2_gesture")
 gesture = "finger_heart"
-beat = 2.0
+beat = 3.0
 
 [sub_resource type="Resource" id="Gesture3"]
-resource_name = "Beat 2.5 - rock"
+resource_name = "Beat 3.5 - rock"
 script = ExtResource("2_gesture")
 gesture = "rock"
-beat = 2.5
+beat = 3.5
 
 [sub_resource type="Resource" id="Gesture4"]
-resource_name = "Beat 4 - clap"
+resource_name = "Beat 5 - clap"
 script = ExtResource("2_gesture")
 gesture = "clap"
-beat = 4.0
-
-[sub_resource type="Resource" id="Gesture5"]
-resource_name = "Beat 5 - finger_heart"
-script = ExtResource("2_gesture")
-gesture = "finger_heart"
 beat = 5.0
 
-[sub_resource type="Resource" id="Gesture6"]
-resource_name = "Beat 5.5 - rock"
-script = ExtResource("2_gesture")
-gesture = "rock"
-beat = 5.5
-
-[sub_resource type="Resource" id="Gesture7"]
-resource_name = "Beat 7 - hands_up"
+[sub_resource type="Resource" id="Gesture5"]
+resource_name = "Beat 6 - hands_up, hold 1.5"
 script = ExtResource("2_gesture")
 gesture = "hands_up"
-beat = 7.0
+beat = 6.0
+hold = 1.5
 
 [resource]
 resource_name = "Chapter 3 Round 2"
 script = ExtResource("1_level")
-gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3"), SubResource("Gesture4"), SubResource("Gesture5"), SubResource("Gesture6"), SubResource("Gesture7")])
+gestures = Array[ExtResource("2_gesture")]([SubResource("Gesture1"), SubResource("Gesture2"), SubResource("Gesture3"), SubResource("Gesture4"), SubResource("Gesture5")])
 beats = 8

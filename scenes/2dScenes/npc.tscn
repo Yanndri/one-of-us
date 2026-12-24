@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://c7i0tyogfuh5x"]
 
+[ext_resource type="Script" path="res://scripts/accessory.gd" id="accessory_script"]
+[ext_resource type="Texture2D" path="res://assets/patterns/dots.png" id="pattern_dots"]
 [ext_resource type="PackedScene" uid="uid://cbb533vdh4aru" path="res://scenes/2dScenes/body_template.tscn" id="1_rv78h"]
 [ext_resource type="Texture2D" uid="uid://4x2x8j5md6mr" path="res://assets/Kenney_Shapes/PNG/Default/purple_body_square.png" id="2_4nto7"]
 [ext_resource type="Texture2D" uid="uid://bnrxben7nexji" path="res://assets/Kenney_Shapes/PNG/Default/face_f.png" id="3_7n8xq"]
@@ -56,3 +58,28 @@ texture = ExtResource("4_lrat3")
 
 [node name="PointHand" parent="Pointing" parent_id_path=PackedInt32Array(703857854) index="0" unique_id=811569203]
 texture = ExtResource("5_cjnyl")
+
+[node name="ShadowEdge" type="Sprite2D" parent="Body" unique_id=1999000010]
+visible = false
+clip_children = 1
+
+[node name="Pattern" type="Sprite2D" parent="Body/ShadowEdge" unique_id=1999000011]
+self_modulate = Color(1, 1, 1, 0.3)
+texture_filter = 4
+texture = ExtResource("pattern_dots")
+
+[node name="AccessoryShadow" type="Sprite2D" parent="Body/ShadowEdge" unique_id=1999000012]
+modulate = Color(0.1, 0.05, 0.25, 0.38)
+texture_filter = 4
+
+[node name="Accessory" type="Sprite2D" parent="." unique_id=1999000013]
+visible = false
+z_index = 2
+texture_filter = 4
+scale = Vector2(0.25, 0.25)
+script = ExtResource("accessory_script")
+players_choice = false
+
+[node name="Back" type="Sprite2D" parent="Accessory" unique_id=1999000014]
+z_index = -3
+texture_filter = 4

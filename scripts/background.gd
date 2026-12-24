@@ -1,6 +1,6 @@
 extends ColorRect
 
-# The coloured dots behind everything. Each chapter has its own colour, the dots are your shape, the
+# The coloured pattern behind everything (you pick it on the YOU page). Each chapter has its own colour, the dots are your shape, the
 # colour gets greyer when things go badly for you, and relief spreads
 # out from you as a circle of the next, brighter colour. That colour is what the background stays.
 
@@ -12,6 +12,8 @@ extends ColorRect
 	Color("bf5f5a"),
 ]
 @export_range(0.0, 5.0, 0.1) var fade_duration: float = 1.0
+# The patterns of drifting_dots.gdshader, in its order, by the names on the YOU page.
+@export var patterns: Array[String] = ["Dots", "Stripes", "Checks", "Confetti", "Plain"]
 @export_group("Mood")
 # How grey and how dark it gets when it can't get any worse.
 @export_range(0.0, 1.0, 0.05) var worst_grey: float = 0.65
@@ -49,6 +51,7 @@ func _ready() -> void:
 	if not chapter_colors.is_empty():
 		_look.set_shader_parameter("base_color", chapter_colors[0])
 	set_your_shape(GlobalAudio.player_shape)
+	show_pattern(GlobalAudio.background_pattern)
 
 
 func _process(delta: float) -> void:
@@ -105,6 +108,11 @@ func _show_circle(radius: float) -> void:
 func _end_relief() -> void:
 	_show_mood(_relief_mood)
 	_show_circle(0.0)
+
+
+# A name that is not in the list shows the first pattern.
+func show_pattern(pattern: String) -> void:
+	_look.set_shader_parameter("pattern", maxi(patterns.find(pattern), 0))
 
 
 func set_your_shape(shape: StringName) -> void:

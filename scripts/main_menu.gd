@@ -2,7 +2,7 @@ extends Control
 
 # The start menu on the table. The player does a pose once each time a button is hovered, and points at
 # the one that is clicked. START opens the list of game modes, and STORY starts the game
-# (RoundController waits for start_pressed).
+# (RoundController waits for start_pressed). Once you got to Chapter 2, STORY lets you pick a chapter first.
 
 signal start_pressed
 # The YOU panel changed the player's colour or shape (the shape is a name like "circle").
@@ -70,6 +70,8 @@ signal look_changed(colour: Color, shape: StringName)
 @onready var keys_panel: Control = $KeysPanel
 @onready var modes_panel: Control = $ModesPanel
 @onready var story_button: Button = $ModesPanel/STORY
+@onready var chapters_panel: Control = $ChaptersPanel
+@onready var chapter_buttons: Array[Node] = [$ChaptersPanel/Chapter1, $ChaptersPanel/Chapter2, $ChaptersPanel/Chapter3, $ChaptersPanel/Chapter4]
 # The gallery has two tabs: the endings you found (people around the table) and the photos from the breaks.
 @onready var gallery: Control = $"../Gallery"
 @onready var gallery_back_button: Button = $"../Gallery/BACK"
@@ -78,6 +80,7 @@ signal look_changed(colour: Color, shape: StringName)
 @onready var camera: Camera2D = $"../../Camera"
 @onready var title: CanvasItem = $"../GameTitle"
 @onready var friend: Node2D = $"../../Friend"
+@onready var background: Control = $"../../Backdrop/Background"
 @onready var gallery_button: Button = $MainMenu/GALLERY
 # The Photos tab: one photo for each person you can sit with in a break.
 @onready var album: Control = $"../Gallery/Album"
@@ -97,8 +100,9 @@ var _posing_for: Control = null
 # Goes up with every new hover pose, so an older one that finishes doesn't reset the newer one.
 var _pose_count: int = 0
 var shape_index: int = 0
-# True once the story has started.
+# True once the story has started, and the chapter it starts with.
 var started: bool = false
+var start_chapter: int = 1
 # The player points at a clicked button until this moment (in seconds), and only poses again after it.
 var _pointing_until: float = 0.0
 # Friend may be sitting with you on the menu, and makes room while the endings are shown.
@@ -114,6 +118,7 @@ func _ready() -> void:
 	keys_panel.hide()
 	offset_panel.hide()
 	modes_panel.hide()
+	chapters_panel.hide()
 	gallery.hide()
 	album.hide()
 	ending_people.hide()
@@ -124,8 +129,9 @@ func _ready() -> void:
 			[%ShapeNext, arrow_hover_pose], [%EasyToggle, easy_hover_pose],
 			[gallery_button, gallery_hover_pose], [gallery_back_button, back_hover_pose],
 			[endings_tab, gallery_hover_pose], [photos_tab, album_hover_pose],
-			[story_button, story_hover_pose], [$ModesPanel/BACK, back_hover_pose],
-			[%WearPrev, arrow_hover_pose], [%WearNext, arrow_hover_pose]]:
+			[story_button, story_hover_pose], [$ModesPanel/BACK, back_hover_pose], [$ChaptersPanel/BACK, back_hover_pose],
+			[%WearPrev, arrow_hover_pose], [%WearNext, arrow_hover_pose],
+			[%PatternPrev, arrow_hover_pose], [%PatternNext, arrow_hover_pose]]:
 		var button: Control = pair[0]
 		var pose: StringName = pair[1]
 		button.mouse_entered.connect(_pose_once.bind(button, pose))
@@ -135,8 +141,14 @@ func _ready() -> void:
 	for button in find_children("*", "BaseButton", true, false) + [gallery_back_button, endings_tab, photos_tab]:
 		button.pressed.connect(_point_at.bind(button))
 	start_button.pressed.connect(_open_modes)
-	story_button.pressed.connect(start_story)
+	story_button.pressed.connect(_open_story)
 	$ModesPanel/BACK.pressed.connect(_close_modes)
+	for button in chapter_buttons:
+		button.mouse_entered.connect(_pose_once.bind(button, story_hover_pose))
+		button.focus_entered.connect(_pose_once.bind(button, story_hover_pose))
+		button.mouse_exited.connect(_end_hover.bind(button))
+		button.pressed.connect(func() -> void: start_story(button.chapter))
+	$ChaptersPanel/BACK.pressed.connect(_close_chapters)
 	settings_button.pressed.connect(_open_settings)
 	settings_back_button.pressed.connect(_close_settings)
 	credits_button.pressed.connect(_open_credits)
@@ -147,6 +159,9 @@ func _ready() -> void:
 	%ShapeNext.pressed.connect(_step_look.bind(1))
 	%WearPrev.pressed.connect(_step_accessory.bind(-1))
 	%WearNext.pressed.connect(_step_accessory.bind(1))
+	%PatternPrev.pressed.connect(_step_pattern.bind(-1))
+	%PatternNext.pressed.connect(_step_pattern.bind(1))
+	%PatternName.text = GlobalAudio.background_pattern
 	gallery_button.pressed.connect(_open_gallery)
 	gallery_back_button.pressed.connect(_close_gallery)
 	endings_tab.pressed.connect(_show_gallery_tab.bind(false))
@@ -237,7 +252,7 @@ func _show_text_speed() -> void:
 # --- Change keys ---
 
 const KEY_BUTTON := preload("res://scenes/ui/button_template.tscn")
-@export var key_button_size: Vector2 = Vector2(140, 42)
+@export var key_button_size: Vector2 = Vector2(134, 42)
 # One button for each gesture.
 var _key_buttons: Dictionary[StringName, Button] = {}
 # The gesture waiting for its new key, or empty when none is.
@@ -428,6 +443,15 @@ func _close_you() -> void:
 	you_button.grab_focus()
 
 
+# --- The pattern behind everything (Background row in the YOU panel) ---
+
+func _step_pattern(step: int) -> void:
+	var names: Array[String] = background.patterns
+	GlobalAudio.background_pattern = names[posmod(names.find(GlobalAudio.background_pattern) + step, names.size())]
+	%PatternName.text = GlobalAudio.background_pattern
+	background.show_pattern(GlobalAudio.background_pattern)
+
+
 # --- Accessories (Wear row in the YOU panel) ---
 
 # The accessory on show in the Wear row: -1 is none, then Accessory.ORDER. Locked ones can be looked at but not worn.
@@ -443,6 +467,7 @@ func _step_accessory(step: int) -> void:
 	else:
 		_wear(StringName(GlobalAudio.accessory))
 	_show_accessory()
+	_pop_player()
 
 
 func _accessory_on_show() -> StringName:
@@ -486,11 +511,32 @@ func _close_modes() -> void:
 	start_button.grab_focus()
 
 
+# The first time the story just starts. After that you can pick a chapter you already got to.
+func _open_story() -> void:
+	if GlobalAudio.chapter_starts.is_empty():
+		start_story()
+		return
+	modes_panel.hide()
+	chapters_panel.show()
+	$ChaptersPanel/BACK.unlock()
+	for button in chapter_buttons:
+		button.refresh()
+	chapter_buttons[0].grab_focus()
+
+
+func _close_chapters() -> void:
+	chapters_panel.hide()
+	modes_panel.show()
+	story_button.unlock()
+	story_button.grab_focus()
+
+
 # Starts the story (the dev panel calls this too).
-func start_story() -> void:
+func start_story(from_chapter: int = 1) -> void:
 	if started:
 		return
 	started = true
+	start_chapter = from_chapter
 	hide()
 	var fade := title.create_tween()
 	fade.tween_property(title, "modulate:a", 0.0, title_fade_time)
@@ -517,7 +563,7 @@ func _open_gallery() -> void:
 	var taken := photos.filter(func(photo: Control) -> bool: return photo.picture.texture != null).size()
 	%Hint.text = "Photos: %d / %d" % [taken, photos.size()]
 	if taken < photos.size():
-		%Hint.text += "\nSit with someone in a break to take one."
+		%Hint.text += ".  Sit with someone in a break to take one."
 	_show_gallery_tab(false)
 
 
@@ -565,7 +611,7 @@ func _on_pointed_at(target: Node2D) -> void:
 func _ending_words(person: Node2D) -> String:
 	var messages: Node = dialogue.messages
 	if not person.is_found:
-		return "[font_size=30]???[/font_size]\n[font_size=16]%s[/font_size]" % messages.ending_unknown
+		return "[font_size=30]???[/font_size]\n[font_size=18]%s[/font_size]" % (messages.ending_hint % messages.endings[person.ending].hint)
 	var words: Dictionary = messages.endings[person.ending]
 	var note: String = words.note
 	var gone_name: String = GlobalAudio.ending_excluded.get(person.ending, "")
@@ -579,7 +625,8 @@ func _name_of(node_name: String) -> String:
 	if node_name == "Friend":
 		return "Friend"
 	var npc := get_node_or_null("../../Group/" + node_name)
-	return (npc.get_meta(&"info") as NpcInfo).npc_name if npc != null else "Someone"
+	var person: String = (npc.get_meta(&"info") as NpcInfo).npc_name if npc != null else ""
+	return person if GlobalAudio.knows(person) else "Someone"
 
 
 # Dark enough to read on the white bubble.
@@ -591,6 +638,16 @@ func _step_look(shape_step: int) -> void:
 	# The arrows wrap around: after the last shape comes the first again.
 	shape_index = posmod(shape_index + shape_step, shapes.size())
 	_look_edited()
+	_pop_player()
+
+
+# You squash and pop up again in your new look.
+func _pop_player() -> void:
+	var player := get_node_or_null(player_path)
+	if player == null:
+		return
+	player.get_node("FaceSprites").spring(Vector2(1.22, 0.74), 0.6)
+	Juice.play(Juice.STEP, 1.0, -8.0)
 
 
 func _look_edited() -> void:

@@ -260,6 +260,19 @@ extends Node
 # version shows. A face with no open version here (or one already drawn open) stays as it is.
 # The open versions are face_<name>_talk.png, made with tools/cut_talk_faces.py.
 @export var talking_faces: Dictionary[Texture2D, Texture2D] = {}
+# How much the body bobs up and down while they talk (0 turns it off), and how many times a second.
+@export_range(0.0, 0.2, 0.005) var talk_bob: float = 0.03
+@export_range(0.5, 10.0, 0.1) var talk_bobs_per_second: float = 3.4
+@export_group("")
+
+@export_group("Alive")
+# Everyone blinks, each at their own time: at least x and at most y seconds apart. And how long the eyes stay shut.
+# The shut eyes are pictures in assets/faces/blinks, made with tools/make_blinks.py.
+@export var blink_every: Vector2 = Vector2(2.4, 6.5)
+@export_range(0.02, 0.5, 0.01) var blink_time: float = 0.11
+# How far the face turns to whoever is talking, in pixels, and how fast.
+@export_range(0.0, 12.0, 0.5) var look_distance: float = 4.0
+@export_range(1.0, 30.0, 0.5) var look_speed: float = 7.0
 @export_group("")
 
 var is_ally: bool = false
@@ -301,12 +314,30 @@ var _talking: bool = false
 	set(value):
 		if value.x <= 0.0 or value.y <= 0.0:
 			return
-		if is_inside_tree():
-			for path in [^"../Body", ^"../Face"]:
-				var sprite := get_node_or_null(path) as Sprite2D
-				if sprite != null:
-					sprite.scale = sprite.scale / body_stretch * value
+		_stretch_sprites(value / body_stretch)
 		body_stretch = value
+
+# The same, for small bounces that have nothing to do with a gesture (see squash_to and spring).
+var bounce_stretch: Vector2 = Vector2.ONE:
+	set(value):
+		if value.x <= 0.0 or value.y <= 0.0:
+			return
+		_stretch_sprites(value / bounce_stretch)
+		bounce_stretch = value
+
+
+func _stretch_sprites(amount: Vector2) -> void:
+	if not is_inside_tree():
+		return
+	for path in [^"../Body", ^"../Face"]:
+		var sprite := get_node_or_null(path) as Sprite2D
+		if sprite != null:
+			sprite.scale *= amount
+
+
+# How much the body is stretched in total. Whatever they wear goes along with it.
+func total_stretch() -> Vector2:
+	return body_stretch * bounce_stretch
 
 # Coalesces Inspector edits into one refresh after all sibling nodes exist.
 var _refresh_queued: bool = false
@@ -319,6 +350,12 @@ func _ready() -> void:
 		# Each game gets its own copy, so changes made while playing never stick to the saved material.
 		recolor_material = recolor_material.duplicate()
 	_refresh_appearance()
+	# Copies for pictures (the bar's icons, photos) keep still.
+	var alive := not Engine.is_editor_hint() and not get_viewport() is SubViewport
+	set_process(alive)
+	if alive:
+		add_to_group(&"faces")
+		_until_blink = randf_range(0.5, blink_every.y)
 
 
 func _queue_refresh() -> void:
@@ -334,6 +371,8 @@ func _refresh_appearance() -> void:
 	if not is_inside_tree():
 		return
 	_apply_texture(^"../Body", body_sprite)
+	# It cuts the skin pattern and the shadow of what they wear off at the edge of the body.
+	_apply_texture(^"../Body/ShadowEdge", body_sprite)
 	if _change_material != null:
 		_set_material(_change_material)
 	elif recolor_material != null:
@@ -384,6 +423,11 @@ func _apply_face_texture() -> void:
 		texture = face_sprite
 	if _talking and talking_faces.has(texture):
 		texture = talking_faces[texture]
+	_open_face = texture
+	if _eyes_shut:
+		var shut := _shut_eyes(texture)
+		if shut != null:
+			texture = shut
 	_apply_texture(^"../Face", texture)
 
 
@@ -391,8 +435,99 @@ func _apply_face_texture() -> void:
 # text is done, so the mouth just stays open while the character speaks.
 func set_talking(talking: bool) -> void:
 	_talking = talking
+	_talk_clock = 0.0
+	if not talking and _bounce_tween == null:
+		bounce_stretch = Vector2.ONE
 	if is_inside_tree():
 		_apply_face_texture()
+
+
+# --- Small signs of life: blinking, looking at whoever talks, bobbing and bouncing ---
+
+const BLINKS_FOLDER := "res://assets/faces/blinks/"
+static var _blink_cache: Dictionary = {}
+var _until_blink: float = 3.0
+var _eyes_shut: bool = false
+var _open_face: Texture2D
+var _talk_clock: float = 0.0
+var _bounce_tween: Tween
+# Who they look at (null looks straight ahead), and how far the face has moved for it, in pixels.
+var _looks_at: Node2D
+var look_offset: Vector2 = Vector2.ZERO
+
+
+# The same face with its eyes shut, or null when it has none (some faces have no open eyes).
+func _shut_eyes(texture: Texture2D) -> Texture2D:
+	if texture == null:
+		return null
+	if not _blink_cache.has(texture):
+		var file := texture.resource_path.get_file()
+		var path := BLINKS_FOLDER + ("lashes/" if "/lashes/" in texture.resource_path else "") + file
+		_blink_cache[texture] = load(path) if ResourceLoader.exists(path) else null
+	return _blink_cache[texture]
+
+
+# The face on show with its eyes open, so nobody blinks on a photo.
+func photo_face() -> Texture2D:
+	return _open_face
+
+
+func _process(delta: float) -> void:
+	_until_blink -= delta
+	if _until_blink <= 0.0:
+		_eyes_shut = not _eyes_shut
+		_until_blink = blink_time if _eyes_shut else randf_range(blink_every.x, blink_every.y)
+		_apply_face_texture()
+	_turn_face(delta)
+	if _talking and talk_bob > 0.0 and _bounce_tween == null and not GlobalAudio.reduce_motion:
+		_talk_clock += delta
+		var up := sin(_talk_clock * talk_bobs_per_second * TAU)
+		bounce_stretch = Vector2(1.0 - talk_bob * 0.6 * up, 1.0 + talk_bob * up)
+
+
+# Dialogue calls this on everyone when somebody starts to talk, and with null when they are done.
+func look_at_character(character: Node2D) -> void:
+	_looks_at = null if character == get_parent() else character
+
+
+func _turn_face(delta: float) -> void:
+	var goal := Vector2.ZERO
+	var me := get_parent() as Node2D
+	if is_instance_valid(_looks_at) and me != null:
+		goal = me.to_local(_looks_at.global_position).normalized() * look_distance
+	if look_offset.is_equal_approx(goal):
+		return
+	look_offset = look_offset.lerp(goal, 1.0 - exp(-look_speed * delta))
+	if look_offset.distance_to(goal) < 0.05:
+		look_offset = goal
+	var face := get_node_or_null(^"../Face") as Sprite2D
+	if face != null:
+		# Offset is counted in the picture's own pixels.
+		face.offset = (look_offset / face.scale).rotated(-face.rotation)
+
+
+# Squashes the body and keeps it that way: x is the width and y the height. Nothing happens with "Less flashing" on.
+func squash_to(size: Vector2, seconds: float) -> void:
+	if GlobalAudio.reduce_motion:
+		return
+	_new_bounce().tween_property(self, "bounce_stretch", size, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+# Springs from this size back to normal.
+func spring(from: Vector2, seconds: float = 0.45) -> void:
+	if GlobalAudio.reduce_motion:
+		_new_bounce().tween_property(self, "bounce_stretch", Vector2.ONE, 0.1)
+	else:
+		bounce_stretch = from
+		_new_bounce().tween_property(self, "bounce_stretch", Vector2.ONE, seconds).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_bounce_tween.tween_callback(func() -> void: _bounce_tween = null)
+
+
+func _new_bounce() -> Tween:
+	if _bounce_tween != null and _bounce_tween.is_valid():
+		_bounce_tween.kill()
+	_bounce_tween = create_tween()
+	return _bounce_tween
 
 
 func _face_texture_slots() -> Dictionary:
@@ -509,6 +644,67 @@ func set_look(colour: Color, shape: StringName) -> void:
 	conform_body_sprite = load(SHAPES_FOLDER + "purple_body_%s.png" % shape)
 
 
+# --- Somebody you know: their own colour, shape, skin pattern and accessory ---
+
+# True once they show who they are. They keep that look, whichever side they are on.
+var shows_own_look: bool = false
+
+
+# seconds is how long their colour takes to come out (0 is at once).
+func show_own_look(info: NpcInfo, seconds: float = 0.0) -> void:
+	shows_own_look = true
+	var old_average: Vector3 = ART_COLOURS[hand_colour][0]
+	if _change_material != null:
+		# They were still changing sides.
+		_change_material = null
+		_changing_sides = false
+	recolor_material = ShaderMaterial.new()
+	recolor_material.shader = RECOLOUR_SHADER
+	recolor_material.set_shader_parameter(&"grey", grey)
+	set_look(info.own_colour, StringName(info.own_shape))
+	_refresh_appearance()
+	var pattern := get_node_or_null(^"../Body/ShadowEdge/Pattern") as Sprite2D
+	if pattern != null:
+		pattern.get_parent().show()
+		pattern.texture = info.skin_pattern
+		pattern.self_modulate = info.pattern_colour
+	var accessory := get_node_or_null(^"../Accessory") as Accessory
+	if accessory != null:
+		accessory.wear(StringName(info.wears))
+	if seconds > 0.0:
+		var tween := create_tween().set_parallel()
+		var old := Color(old_average.x, old_average.y, old_average.z)
+		tween.tween_method(func(share: float) -> void:
+			# Around the colour wheel, so it never turns grey on the way.
+			recolor_material.set_shader_parameter(&"target_color", Color.from_hsv(
+					fposmod(lerp_angle(old.h * TAU, info.own_colour.h * TAU, share) / TAU, 1.0),
+					lerpf(old.s, info.own_colour.s, share), lerpf(old.v, info.own_colour.v, share)))
+		, 0.0, 1.0, seconds)
+		if pattern != null:
+			pattern.self_modulate.a = 0.0
+			tween.tween_property(pattern, "self_modulate:a", info.pattern_colour.a, seconds)
+
+
+# What they wear and their skin pattern lose their colour together with them.
+var _worn_grey: ShaderMaterial
+
+
+func _grey_what_they_wear(amount: float) -> void:
+	if _worn_grey == null:
+		if amount <= 0.0:
+			return
+		_worn_grey = ShaderMaterial.new()
+		_worn_grey.shader = RECOLOUR_SHADER
+		_worn_grey.set_shader_parameter(&"active", false)
+		var accessory := get_node_or_null(^"../Accessory") as Accessory
+		if accessory != null:
+			accessory.set_grey_material(_worn_grey)
+		var pattern := get_node_or_null(^"../Body/ShadowEdge/Pattern") as Sprite2D
+		if pattern != null:
+			pattern.material = _worn_grey
+	_worn_grey.set_shader_parameter(&"grey", amount)
+
+
 const RECOLOUR_SHADER := preload("res://shaders/player_recolor.gdshader")
 const COLOUR_CHANGE_SHADER := preload("res://shaders/colour_change.gdshader")
 # Each set of Kenney art: its average colour, and how far its light and shadow go from that.
@@ -532,6 +728,8 @@ var grey: float = 0.0:
 			_set_material(recolor_material)
 		if recolor_material != null:
 			recolor_material.set_shader_parameter(&"grey", value)
+		if is_inside_tree():
+			_grey_what_they_wear(value)
 var _grey_tween: Tween
 
 
@@ -594,6 +792,12 @@ func become_ally() -> void:
 	if is_ally:
 		return
 	is_ally = true
+	if shows_own_look:
+		# Somebody you know keeps their own colour. Only their face shows that they are with you.
+		if ally_face_sprite != null:
+			face_sprite = ally_face_sprite
+		spring(Vector2(0.85, 1.16), 0.6)
+		return
 	var old_hand_colour := hand_colour
 	if ally_body_sprite != null:
 		body_sprite = ally_body_sprite

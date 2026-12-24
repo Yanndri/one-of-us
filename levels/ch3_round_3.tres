@@ -4,10 +4,11 @@
 [ext_resource type="Script" uid="uid://bd1euljevj8kn" path="res://scripts/rhythm_gesture.gd" id="2_gesture"]
 
 [sub_resource type="Resource" id="Gesture1"]
-resource_name = "Beat 1 - finger_heart"
+resource_name = "Beat 1 - finger_heart, hold 1"
 script = ExtResource("2_gesture")
 gesture = "finger_heart"
 beat = 1.0
+hold = 1.0
 
 [sub_resource type="Resource" id="Gesture2"]
 resource_name = "Beat 3 - clap"
@@ -22,10 +23,11 @@ gesture = "double_shaka"
 beat = 5.0
 
 [sub_resource type="Resource" id="Gesture4"]
-resource_name = "Beat 7 - hands_up"
+resource_name = "Beat 6 - hands_up, hold 1.5"
 script = ExtResource("2_gesture")
 gesture = "hands_up"
-beat = 7.0
+beat = 6.0
+hold = 1.5
 
 [resource]
 resource_name = "Chapter 3 Round 3 (help round)"

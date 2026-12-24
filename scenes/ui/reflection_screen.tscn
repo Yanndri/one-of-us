@@ -3,6 +3,22 @@
 [ext_resource type="Script" uid="uid://cnjxxio1dlo1v" path="res://scripts/reflection_screen.gd" id="1_reflection"]
 [ext_resource type="PackedScene" uid="uid://drn4hqbqnjnn5" path="res://scenes/ui/button_template.tscn" id="2_button"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 44.0
+content_margin_top = 34.0
+content_margin_right = 44.0
+content_margin_bottom = 38.0
+bg_color = Color(1, 0.98, 0.93, 1)
+border_width_bottom = 8
+border_color = Color(0.83, 0.71, 0.58, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+shadow_color = Color(0, 0.1, 0.14, 0.2)
+shadow_size = 12
+shadow_offset = Vector2(0, 8)
+
 [node name="ReflectionScreen" type="Control" unique_id=1777106051]
 z_index = 100
 layout_mode = 3
@@ -20,7 +36,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.1, 0.1, 0.12, 0.92)
+color = Color(0.2, 0.5, 0.55, 0.82)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=1089435168]
 layout_mode = 1
@@ -32,12 +48,19 @@ grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center" unique_id=1949822235]
 layout_mode = 2
-theme_override_constants/separation = 32
+theme_override_constants/separation = 30
+alignment = 1
 
-[node name="Message" type="RichTextLabel" parent="Center/VBox" unique_id=1650981816]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 128)
+[node name="Card" type="PanelContainer" parent="Center/VBox" unique_id=1995100033]
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Message" type="RichTextLabel" parent="Center/VBox/Card" unique_id=1650981816]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 72)
+layout_mode = 2
+theme_override_colors/default_color = Color(0.35, 0.25, 0.2, 1)
+theme_override_font_sizes/normal_font_size = 27
 bbcode_enabled = true
 text = "Reflection line goes here."
 fit_content = true
@@ -46,6 +69,7 @@ vertical_alignment = 1
 
 [node name="PlayAgain" parent="Center/VBox" unique_id=125284341 instance=ExtResource("2_button")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 48)
 layout_mode = 2
 click_once = true
 

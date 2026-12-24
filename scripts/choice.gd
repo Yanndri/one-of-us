@@ -19,6 +19,14 @@ extends Node
 # Where the middle of the ring is, from the player's middle.
 @export var ring_offset: Vector2 = Vector2(0, 3)
 @export_range(0.0, 2.0, 0.05) var ring_fade_time: float = 0.35
+@export_group("Heartbeat")
+# While the ring closes you hear your heart: seconds between two beats when it is wide open and when it is closed.
+@export var heart_sound: AudioStream = preload("res://assets/sounds/game/heartbeat.wav")
+@export_range(-40.0, 6.0, 0.5) var heart_volume_db: float = -5.0
+@export_range(0.2, 3.0, 0.05) var heart_slow: float = 1.15
+@export_range(0.2, 3.0, 0.05) var heart_fast: float = 0.48
+# The music sounds far away until you have chosen. Lower is further away.
+@export_range(200.0, 8000.0, 50.0) var far_music_hz: float = 700.0
 @export_group("Pointing")
 # How long you hold the mouse on someone before it counts, and how long the hands take to go down again.
 @export_range(0.3, 6.0, 0.1) var hold_time: float = 2.0
@@ -59,6 +67,9 @@ var _time_used: float = 0.0
 var _ring_tween: Tween
 var _held_by_mouse: bool = false
 var _clock: float = 0.0
+# True while the ring is closing, and when the next heartbeat is due.
+var _heart_on: bool = false
+var _until_heart: float = 0.0
 
 
 func _ready() -> void:
@@ -106,6 +117,10 @@ func say(line: StringName, speaker: StringName = &"") -> void:
 
 # The ring closes for this many seconds. Comes back true as soon as the player has chosen.
 func wait(seconds: float) -> bool:
+	if made == &"" and not _heart_on:
+		_heart_on = true
+		_until_heart = 0.0
+		GlobalAudio.muffleMusic(true, far_music_hz, 1.2)
 	while made == &"" and seconds > 0.0:
 		await get_tree().process_frame
 		# It waits for you while your hand is on its way to someone.
@@ -115,6 +130,17 @@ func wait(seconds: float) -> bool:
 		ring.time_left = clampf(1.0 - _time_used / ring_time, 0.0, 1.0)
 		list.small_ring.time_left = ring.time_left
 	return made != &""
+
+
+# Your heart goes quiet and the music is close again (the lullaby round keeps its soft music).
+func _stop_heart() -> void:
+	if not _heart_on:
+		return
+	_heart_on = false
+	if controller.rhythm.lullaby:
+		GlobalAudio.muffleMusic(true, controller.chapters[2].lullaby_cutoff_hz, 0.8)
+	else:
+		GlobalAudio.muffleMusic(false, far_music_hz, 0.8)
 
 
 # The choice is over. Whoever did nothing until now stayed quiet.
@@ -132,6 +158,9 @@ func close() -> StringName:
 # Shows "They won't forget this." beside the person the last choice was about.
 func remember(person: Node2D) -> void:
 	await get_tree().create_timer(memory_delay).timeout
+	# Not while they are still sliding away.
+	while controller.votes.pushing:
+		await get_tree().process_frame
 	var avoid: Array[Rect2] = [controller.chapter_label.get_global_rect()]
 	for character: Node2D in controller.votes.seats:
 		if character != person and character.visible:
@@ -144,6 +173,7 @@ func remember(person: Node2D) -> void:
 
 # Takes everything off the screen, for "Try again" after Game Over.
 func reset() -> void:
+	_stop_heart()
 	_drop_hands()
 	target = null
 	player.two_keys_enabled = true
@@ -234,6 +264,11 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	if ring.visible:
 		ring.global_position = player.global_position + ring_offset
+	if _heart_on:
+		_until_heart -= delta
+		if _until_heart <= 0.0:
+			_until_heart = lerpf(heart_fast, heart_slow, ring.time_left)
+			GlobalAudio.playSound(heart_sound, false, heart_volume_db)
 	if aim == null:
 		return
 	if holding and not can_point():
@@ -320,6 +355,7 @@ func _on_gestured(action: StringName) -> void:
 
 func _make(choice: StringName) -> void:
 	made = choice
+	_stop_heart()
 	# Pointing is one row in the list, whoever it was at.
 	list.pick(choice if list.rows.has(choice) else &"point")
 	_fade_ring(0.0)

@@ -8,6 +8,8 @@ extends Control
 @export var good_text: String = "Good!"
 @export var wrong_text: String = "Oops!"
 @export var missed_text: String = "Missed!"
+# You let go of a long block before its end.
+@export var let_go_text: String = "Too soon!"
 @export var perfect_color: Color = Color("ffe066")
 @export var good_color: Color = Color("7dea9b")
 @export var mistake_color: Color = Color("ff7a70")
@@ -21,10 +23,23 @@ extends Control
 # The combo count shows once this many hits are in a row.
 @export_range(2, 10, 1) var combo_min: int = 3
 @export var combo_format: String = "x%d"
+# It gets bigger and warmer as it climbs, and is at its biggest and warmest at combo_top hits.
+@export_range(4, 60, 1) var combo_top: int = 20
+@export_range(1.0, 2.5, 0.05) var combo_top_size: float = 1.6
+@export var combo_colors: Gradient = preload("res://scenes/effects/combo_colors.tres")
+@export_group("Bits and shakes")
+# Bits in your shape and colour jump off the bar when you hit a beat.
+@export var bits_scene: PackedScene = preload("res://scenes/effects/bits.tscn")
+@export_range(0, 40, 1) var perfect_bits: int = 14
+@export_range(0, 40, 1) var good_bits: int = 5
+# A miss shakes the bar a little, in pixels, and the combo number falls off.
+@export_range(0.0, 20.0, 0.5) var miss_shake: float = 5.0
 @export_group("Blocks")
 # The block behind a gesture, after the player's press.
 @export var correct_block_color: Color = Color(0.3, 0.85, 0.45)
 @export var mistake_block_color: Color = Color(1.0, 0.35, 0.3)
+# The word in front of a move's name on a long block. The block fills up with the correct colour while you hold.
+@export var hold_word: String = "Hold"
 # Beats close together: their words move apart until there is this much space between them, in pixels.
 @export_range(0.0, 40.0, 1.0) var word_gap: float = 8.0
 # The Leader's picture of a gesture the player got wrong is faded to this.
@@ -46,6 +61,8 @@ var leader_progress: float = 0.0
 var player_progress: float = 0.0
 var pose_textures: Dictionary = {}
 var player_pose_textures: Dictionary = {}
+var _shake_tween: Tween
+var _home_x: float = 0.0
 
 
 func _ready() -> void:
@@ -113,7 +130,8 @@ func refresh_player_icons() -> void:
 	player_pose_textures = await $EmoteCapture.capture_poses(get_node("../../Player"))
 
 
-func plot_step(index: int, progress: float, action: StringName, block_width: float) -> void:
+# hold is how much of the bar the key stays down (0 for a normal move).
+func plot_step(index: int, progress: float, action: StringName, block_width: float, hold: float = 0.0) -> void:
 	# The template supplies the design; code only supplies timing and content.
 	if step_plots.has_node("Step%d" % index):
 		return
@@ -129,6 +147,11 @@ func plot_step(index: int, progress: float, action: StringName, block_width: flo
 	var block := step.get_node("Block") as Control
 	block.size.x = block_width
 	block.position.x = -block_width * 0.5
+	if hold > 0.0:
+		# A long block goes on until the key may be let go.
+		step.set_meta("hold", hold)
+		var label := step.get_node("KeyRow/Action") as RichTextLabel
+		label.text = "%s %s" % [hold_word, label.text]
 	_layout_marks()
 	_move_words_apart(step_plots.get_node_or_null("Step%d" % (index - 1)), step)
 	_pop(step.get_node("Emote"))
@@ -147,14 +170,51 @@ func _move_words_apart(left: Control, right: Control) -> void:
 		right_row.position.x += missing * 0.5
 
 
-# result is perfect, good, wrong or missed.
+# The long block fills up while the key is down. share goes from 0 to 1.
+func fill_hold(index: int, share: float) -> void:
+	var step := step_plots.get_node_or_null("Step%d" % index) as Control
+	if step == null:
+		return
+	var fill := step.get_node("Block/Fill") as ColorRect
+	fill.color = colour_blind_good_color if GlobalAudio.colour_blind else correct_block_color
+	fill.show()
+	fill.set_meta("share", clampf(share, 0.0, 1.0))
+	_size_block(step)
+
+
+func finish_hold(index: int) -> void:
+	fill_hold(index, 1.0)
+	var step := step_plots.get_node_or_null("Step%d" % index) as Control
+	if step != null and not GlobalAudio.reduce_motion:
+		var fill := step.get_node("Block/Fill") as ColorRect
+		fill.color = fill.color.lightened(0.45)
+		fill.create_tween().tween_property(fill, "color", colour_blind_good_color if GlobalAudio.colour_blind else correct_block_color, 0.35)
+
+
+# From the start of the timing window to the end of the hold.
+func _size_block(step: Control) -> void:
+	if not step.has_meta("hold"):
+		return
+	var block := step.get_node("Block") as Control
+	block.size.x = -block.position.x + float(step.get_meta("hold")) * travel_width()
+	var fill := block.get_node("Fill") as Control
+	var start := -block.position.x
+	fill.position.x = 0.0
+	fill.size = Vector2(start + (block.size.x - start) * float(fill.get_meta("share", 0.0)), block.size.y)
+
+
+# result is perfect, good, wrong, missed or let_go.
 func show_result(index: int, result: String) -> void:
 	var step := step_plots.get_node_or_null("Step%d" % index) as Control
 	if step == null:
 		return
 	var correct := result == "perfect" or result == "good"
+	if not correct:
+		shake()
 	var cb := GlobalAudio.colour_blind
-	step.get_node("Block").color = (colour_blind_good_color if cb else correct_block_color) if correct else (colour_blind_mistake_color if cb else mistake_block_color)
+	# A long block isn't done yet when its key goes down: it fills up instead.
+	if not (correct and step.has_meta("hold")):
+		step.get_node("Block").color = (colour_blind_good_color if cb else correct_block_color) if correct else (colour_blind_mistake_color if cb else mistake_block_color)
 	var good := colour_blind_good_color if cb else good_color
 	var mistake := colour_blind_mistake_color if cb else mistake_color
 	# The player's own picture takes the Leader's place on a hit.
@@ -168,6 +228,9 @@ func show_result(index: int, result: String) -> void:
 			_show_word(step.position.x, wrong_text, mistake)
 		"missed":
 			_show_word(step.position.x, missed_text, mistake)
+		"let_go":
+			step.get_node("Block/Fill").hide()
+			_show_word(player_marker.position.x, let_go_text, mistake)
 
 
 func plot_player_step(progress: float, action: StringName) -> Control:
@@ -203,11 +266,11 @@ static func show_key(row: Control, info: GestureInfo, always: bool = false) -> v
 		label.text = "%s  %s" % ["+".join(keys.map(func(action: StringName) -> String: return GlobalAudio.key_name(action))), info.label]
 
 
-func _pop(thing: Control) -> void:
+func _pop(thing: Control, full_size: float = 1.0) -> void:
 	thing.pivot_offset = thing.size * 0.5
-	thing.scale = Vector2.ONE * 0.6
+	thing.scale = Vector2.ONE * 0.6 * full_size
 	# Made by the thing itself, so clearing the bar mid-pop is safe.
-	thing.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(thing, "scale", Vector2.ONE, 0.2)
+	thing.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(thing, "scale", Vector2.ONE * full_size, 0.2)
 
 
 func _show_word(x: float, text: String, color: Color) -> void:
@@ -226,13 +289,57 @@ func _show_word(x: float, text: String, color: Color) -> void:
 
 
 func show_combo(count: int) -> void:
-	# Hits in a row, near the end of the bar. It pops a little bigger with each hit.
+	# Hits in a row, near the end of the bar. It gets bigger and warmer with each hit.
 	if count < combo_min:
 		combo_label.hide()
 		return
+	var share := clampf(float(count - combo_min) / maxf(combo_top - combo_min, 1.0), 0.0, 1.0)
 	combo_label.text = combo_format % count
+	combo_label.add_theme_color_override("default_color", combo_colors.sample(share))
 	combo_label.show()
-	_pop(combo_label)
+	_pop(combo_label, lerpf(1.0, combo_top_size, share))
+
+
+# The streak broke: the number turns over and falls off the bar.
+func drop_combo() -> void:
+	if not combo_label.visible:
+		return
+	var falling := combo_label.duplicate() as RichTextLabel
+	add_child(falling)
+	combo_label.hide()
+	falling.scale = combo_label.scale
+	var tween := falling.create_tween().set_parallel()
+	if not GlobalAudio.reduce_motion:
+		tween.tween_property(falling, "position:y", falling.position.y - 14.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(falling, "position:y", falling.position.y + 110.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).set_delay(0.14)
+		tween.tween_property(falling, "rotation", 0.9, 0.64)
+	tween.tween_property(falling, "modulate:a", 0.0, 0.25).set_delay(0.39)
+	tween.chain().tween_callback(falling.queue_free)
+
+
+func shake() -> void:
+	if GlobalAudio.reduce_motion or miss_shake <= 0.0:
+		return
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+		position.x = _home_x
+	_home_x = position.x
+	_shake_tween = create_tween()
+	for i in 4:
+		var side := (1.0 if i % 2 == 0 else -1.0) * miss_shake * (1.0 - i * 0.2)
+		_shake_tween.tween_property(self, "position:x", _home_x + side, 0.04)
+	_shake_tween.tween_property(self, "position:x", _home_x, 0.05)
+
+
+# Bits in the shape and colour of whoever hit this beat. at_end puts them at the end of a long block.
+func burst_bits(index: int, perfect: bool, from: Node2D, at_end: bool = false) -> void:
+	var step := step_plots.get_node_or_null("Step%d" % index) as Control
+	if step == null:
+		return
+	var bits := bits_scene.instantiate()
+	add_child(bits)
+	bits.position = step.position + Vector2(float(step.get_meta("hold", 0.0)) * travel_width() if at_end else 0.0, $Background.position.y + $Background.size.y * 0.3)
+	bits.burst(from, perfect_bits if perfect else good_bits)
 
 
 func travel_width() -> float:
@@ -250,3 +357,4 @@ func _layout_marks() -> void:
 	for plots in [beat_marks, step_plots, player_plots]:
 		for step in plots.get_children():
 			step.position.x = travel * float(step.get_meta("progress")) + leader_marker.size.x * 0.5
+			_size_block(step)

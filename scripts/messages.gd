@@ -166,6 +166,19 @@ var messages: Dictionary = {
 		"reading_time": 2.5,
 		"face": &"sighing",
 	},
+	# Jun says these when the snacks are on the table.
+	&"Merienda": {
+		"text": "Merienda! Here, this one is yours.",
+		"speaker": &"NPC1",
+		"reading_time": 2.0,
+		"face": &"cheery",
+	},
+	&"MeriendaAgain": {
+		"text": "Here. I saved you the good one.",
+		"speaker": &"NPC1",
+		"reading_time": 2.0,
+		"face": &"content",
+	},
 	&"BreakOver": {
 		"text": "Break's over. Back to your seats.",
 		"speaker": &"Leader",
@@ -691,29 +704,34 @@ var messages: Dictionary = {
 
 
 # What the people on the endings page tell you: the ending's name, what happened, and what it teaches.
+# While you haven't found an ending yet, its grey person only gives you the hint.
 var endings: Dictionary = {
 	"together": {
 		"title": "Together",
+		"hint": "Keep Friend at the table.",
 		"note": "Everyone stayed at the table.",
 		"lesson": "When someone falls behind, go back for them. There is room for everyone.",
 	},
 	"one_of_us": {
 		"title": "One of Us",
+		"hint": "Always do what the Leader wants.",
 		"note": "You pointed, and put on the mask.",
 		"lesson": "Fitting in feels safe. It should never cost someone else their seat.",
 	},
 	"alone": {
 		"title": "Alone",
+		"hint": "Lose Friend first. Be brave after that.",
 		"note": "You stood up with nobody beside you.",
 		"lesson": "Being kind can be hard alone. Stand up early, while your friend is still there.",
 	},
 	"bystander": {
 		"title": "Bystander",
+		"hint": "Never say anything. Never pick a side.",
 		"note": "You kept your seat and said nothing.",
 		"lesson": "Staying quiet is a choice too. One kind word can change a table.",
 	},
 }
-var ending_unknown: String = "You have not found this ending yet."
+var ending_hint: String = "Hint: %s"
 # Added when someone was voted out on the way. %s is their name.
 var ending_voted_out: String = "%s was voted out."
 
@@ -735,6 +753,7 @@ var ending_voted_out: String = "%s was voted out."
 #   again            the talk when you come back to them in the second break. Here they tell you their "why".
 #   handshake        just before you make your handshake, and handshake_again before you do it again.
 #   late_at_first    true: they are too slow the first time you do it together, and get it the second time.
+#   name             they tell you their name, right after the first handshake. That is when their own colour comes out.
 #   after            the last thing they say, and after_again the second time.
 #   break_two        in the second break they start with this. It depends on what you did in Chapter 2:
 #                    stand, point, quiet or friend (you pointed at Friend). The ones with _me are for the
@@ -750,7 +769,7 @@ var talks: Dictionary = {
 		"later": {"them": "Good.", "face": &"relaxed"},
 		"talk": [
 			{"them": "You're still here.", "face": &"grumpy"},
-			{"think": "Does Migs ever not look tired?"},
+			{"think": "I've never seen anyone this tired."},
 			{"them": "I'm not good at talking. Or mornings. Or afternoons.", "face": &"bored"},
 			{"you": "What are you good at?"},
 			{"them": "Sitting. I'm really good at sitting.", "face": &"relaxed", "pick": [
@@ -765,6 +784,7 @@ var talks: Dictionary = {
 		],
 		"handshake": {"them": "A handshake? ...Fine. Three moves. That's it.", "face": &"sighing"},
 		"late_at_first": true,
+		"name": {"them": "Migs. That's my name. It's short. Good.", "face": &"relaxed"},
 		"after": {"them": "...Okay. That wasn't terrible.", "face": &"relaxed"},
 		"break_two": {
 			"stand": {"them": "You stood up for [them]. ...Huh. Nobody does that here.", "face": &"skeptical"},
@@ -808,17 +828,18 @@ var talks: Dictionary = {
 				{"you": "You do look cool.", "them": "I know. ...But thank you.", "face": &"cheery"},
 				{"you": "Even when you're mean?", "them": "...Ha. Okay. That was a little funny.", "face": &"smirk"},
 			]},
-			{"think": "Tin just checked a tiny mirror. Twice."},
+			{"think": "Is that a tiny mirror? ...Is that a second one?"},
 			{"them": "Everyone here tries so hard. It's embarrassing.", "face": &"smug_2", "pick": [
 				{"you": "I'm trying hard too.", "them": "I noticed. It's not the worst look on you.", "face": &"smirk"},
 				{"you": "I'm just sitting here.", "them": "Finally. Somebody with style.", "face": &"cheery"},
 			]},
 		],
 		"handshake": {"them": "Fine. But make it look GOOD.", "face": &"smug_2"},
+		"name": {"them": "It's Tin, by the way. Say it nicely.", "face": &"smug_2"},
 		"after": {"them": "Cool, that was kind of cute, [name].", "face": &"smirk"},
 		"break_two": {
 			"stand": {"them": "You stood up for [them]? Bold. I respect bold.", "face": &"smirk"},
-			"point": {"them": "Well. [them] is out. ...I'm not thinking about it.", "face": &"skeptical"},
+			"point": {"them": "Well, [them] is out. ...I'm not thinking about it.", "face": &"skeptical"},
 			"quiet": {"them": "You froze back there. It happens. To other people.", "face": &"smug_3"},
 			"friend": {"them": "You pointed at Friend? Wow. Savage.", "face": &"skeptical"},
 			"stand_me": {"them": "You stood up for me. ...Don't expect me to cry about it.", "face": &"teary"},
@@ -843,56 +864,204 @@ var talks: Dictionary = {
 		"stands_with_you": {"them": "Nobody laughs at [name]. That's [u]my[/u] job. And I quit.", "face": &"angry"},
 		"with_you": {"them": "Quick. Our handshake. While everyone is looking.", "face": &"smug_2"},
 	},
-	# Dramatic, and blames everything on a shadow.
+	# Calm and serious, like a king who is secretly happy that you came.
 	"Bea": {
-		"listens": &"skeptical", "listens_again": &"default",
-		"first": {"them": "Stop. My shadow doesn't like strangers.", "face": &"skeptical"},
-		"first_again": {"them": "My shadow said you'd come back.", "face": &"smug_2"},
-		"later": {"them": "The shadow saw that.", "face": &"skeptical"},
+		"listens": &"smug_2", "listens_again": &"content",
+		"first": {"them": "Speak. I'm listening.", "face": &"skeptical"},
+		"first_again": {"them": "You again. Good.", "face": &"smug_2"},
+		"later": {"them": "Very well. Another time.", "face": &"default"},
 		"talk": [
-			{"them": "It says you smell like a new person.", "face": &"skeptical"},
-			{"think": "It's just a normal shadow. I think."},
-			{"them": "It can hear you thinking.", "face": &"smug_2"},
-			{"you": "...Sorry, shadow."},
-			{"them": "It forgives you. Ask it something. It's in a good mood.", "face": &"smirk", "pick": [
-				{"you": "What does it think of Migs?", "them": "It says Migs needs a nap. It says that every day.", "face": &"grin"},
-				{"you": "Does it have a name?", "them": "That's a secret. ...It's Boyet.", "face": &"silly"},
+			{"them": "You came all the way over here. Why?", "face": &"skeptical", "pick": [
+				{"you": "I wanted to talk to you.", "them": "To me? ...Go on.", "face": &"puppy"},
+				{"you": "I got lost.", "them": "It's one table.", "face": &"bored"},
 			]},
-			{"them": "People laugh when I talk about my shadow. It remembers all of them.", "face": &"skeptical"},
-			{"think": "That's a little scary. And a little sad."},
-			{"them": "So. Are you going to laugh?", "face": &"skeptical", "pick": [
-				{"you": "I won't laugh.", "them": "...My shadow is looking at you very closely. It believes you.", "face": &"content"},
-				{"you": "Will it remember me too?", "them": "It already does.", "face": &"smug_2"},
+			{"think": "Like talking to a king. Or a very tired teacher."},
+			{"them": "Ask me something. Anything.", "face": &"default", "pick": [
+				{"you": "What do you like?", "them": "Strawberries. This stays between us.", "face": &"smug_2"},
+				{"you": "Are you always this serious?", "them": "This is me joking.", "face": &"bored"},
 			]},
+			{"them": "You ask good questions. I'm not used to that.", "face": &"content"},
+			{"think": "Was that a smile? A very small one."},
 		],
-		"handshake": {"them": "A secret handshake? My shadow will learn it too.", "face": &"starstruck"},
-		"after": {"them": "My shadow likes you. I'm only telling you what it said.", "face": &"content"},
+		"handshake": {"them": "A secret handshake. I accept.", "face": &"smug_2"},
+		"name": {"them": "My name is Bea. You may use it.", "face": &"content"},
+		"after": {"them": "You may speak to me again.", "face": &"content"},
 		"break_two": {
-			"stand": {"them": "My shadow saw you stand up for [them]. It's impressed. It never is.", "face": &"starstruck"},
-			"point": {"them": "My shadow saw you point at [them]. It's writing that down.", "face": &"skeptical"},
-			"quiet": {"them": "You said nothing. So did my shadow. We're not proud of it.", "face": &"guilty"},
-			"friend": {"them": "You pointed at Friend. Even my shadow gasped.", "face": &"scared"},
-			"stand_me": {"them": "You stood up for me. My shadow is very confused. ...So am I.", "face": &"puppy"},
-			"friend_me": {"them": "You pointed at Friend, not me. My shadow says thank you. I say... nothing.", "face": &"guilty"},
+			"stand": {"them": "You stood up for [them]. That was well done.", "face": &"content"},
+			"point": {"them": "You pointed at [them]. So did I. I keep thinking about it.", "face": &"guilty"},
+			"quiet": {"them": "You said nothing. I also said nothing. We can do better.", "face": &"sighing"},
+			"friend": {"them": "You pointed at Friend. I don't understand you yet.", "face": &"skeptical"},
+			"stand_me": {"them": "You stood up for me. I had words ready. I forgot all of them.", "face": &"puppy"},
+			"friend_me": {"them": "It was going to be me. You pointed at Friend. ...I don't know what to say.", "face": &"guilty"},
 		},
 		"again": [
-			{"them": "My shadow is quiet today.", "face": &"lonely"},
-			{"think": "Bea isn't smiling. The shadow is just a shadow."},
-			{"them": "If I'm strange on purpose, it doesn't hurt when they say it.", "face": &"lonely", "pick": [
-				{"you": "You're not strange to me.", "them": "...My shadow is crying. No. It's dust. Shadow dust.", "face": &"teary"},
-				{"you": "I like strange.", "them": "Then you're in the right seat.", "face": &"cheery"},
+			{"them": "I practiced what to say if you came back.", "face": &"smug_2"},
+			{"you": "What did you practice?"},
+			{"them": "That was it.", "face": &"bored"},
+			{"them": "Nobody asks me anything. They only talk about me.", "face": &"lonely", "pick": [
+				{"you": "What do they say?", "them": "That I'm strange. They say it quietly. I hear well.", "face": &"lonely"},
+				{"you": "I'll ask you things.", "them": "...Then I need more answers.", "face": &"content"},
 			]},
-			{"you": "Does your shadow know you told me?"},
-			{"them": "It told me to.", "face": &"smirk"},
-			{"them": "Don't tell the others. They think the shadow is the boss.", "face": &"skeptical", "pick": [
-				{"you": "Who is the boss?", "them": "...Me. Most days.", "face": &"grin"},
-				{"you": "Your secret is safe.", "them": "Good. My shadow is watching you keep it.", "face": &"smug_2"},
+			{"think": "That's a small voice, for a king."},
+			{"them": "Now I ask you. What do you like?", "face": &"skeptical", "pick": [
+				{"you": "Music.", "them": "Good answer. I'll allow it.", "face": &"smirk"},
+				{"you": "Strawberries.", "them": "...We will get along.", "face": &"starstruck"},
 			]},
 		],
-		"handshake_again": {"them": "Our handshake. My shadow practiced all night.", "face": &"starstruck"},
-		"after_again": {"them": "Come back any time. That's from me. Not the shadow.", "face": &"cheery"},
-		"stands_with_you": {"them": "My shadow is standing up. ...Fine. [u]So am I.[/u]", "face": &"angry"},
-		"with_you": {"them": "My shadow wants our handshake. Now.", "face": &"smug_2"},
+		"handshake_again": {"them": "Our handshake. I have not forgotten it.", "face": &"content"},
+		"after_again": {"them": "Come back soon, [name]. That's not an order. ...It's a wish.", "face": &"puppy"},
+		"stands_with_you": {"them": "Enough. [u]I'm standing too.[/u]", "face": &"angry"},
+		"with_you": {"them": "Our handshake. Now, please.", "face": &"smug_2"},
+	},
+	# Turns everything into a contest.
+	"Paolo": {
+		"listens": &"grin", "listens_again": &"smirk",
+		"first": {"them": "I saw you first. I win.", "face": &"grin"},
+		"first_again": {"them": "I knew you'd come back. I win again.", "face": &"grin"},
+		"later": {"them": "Okay. But I said bye first.", "face": &"smirk"},
+		"talk": [
+			{"them": "Let's see who can sit still longer. Go.", "face": &"grin"},
+			{"think": "Two seconds. Somebody already moved. It wasn't me."},
+			{"you": "I think you moved."},
+			{"them": "That was practice. Now it counts.", "face": &"smirk", "pick": [
+				{"you": "Okay, you win.", "them": "Already? You didn't even try.", "face": &"disappointed"},
+				{"you": "I win.", "them": "...Best of three.", "face": &"grin"},
+			]},
+			{"them": "I'm the fastest clapper here. Somebody timed it. It was me.", "face": &"cheery"},
+			{"them": "What are you best at?", "face": &"skeptical", "pick": [
+				{"you": "Nothing yet.", "them": "Then I'll be the first to find out.", "face": &"cheery"},
+				{"you": "Listening.", "them": "Huh. I'm really bad at that one.", "face": &"silly"},
+			]},
+			{"think": "Everything is a race here. It's kind of fun."},
+		],
+		"handshake": {"them": "A handshake? I'll learn it faster than you.", "face": &"smirk"},
+		"name": {"them": "I'm Paolo! I said my name first. One for me.", "face": &"grin"},
+		"after": {"them": "That was a tie. I never do ties. ...This one's okay.", "face": &"content"},
+		"break_two": {
+			"stand": {"them": "You stood up for [them]. And you were first. That's a real win.", "face": &"cheery"},
+			"point": {"them": "We all pointed at [them]. So who won? ...Nobody, I think.", "face": &"guilty"},
+			"quiet": {"them": "You stayed quiet. Me too. I don't like this tie.", "face": &"sighing"},
+			"friend": {"them": "You pointed at Friend? That's not how you win.", "face": &"skeptical"},
+			"stand_me": {"them": "You stood up for me. Now I owe you one. ...Thank you.", "face": &"puppy"},
+			"friend_me": {"them": "I was about to lose. Then you pointed at Friend. It doesn't feel like winning.", "face": &"guilty"},
+		},
+		"again": [
+			{"them": "How are you? I'm fine. I win.", "face": &"grin", "pick": [
+				{"you": "You said that really fast.", "them": "...Yeah. I didn't really check.", "face": &"lonely"},
+				{"you": "Are you really fine?", "them": "...Nobody ever asks twice.", "face": &"lonely"},
+			]},
+			{"them": "If I'm winning, nobody asks if I belong.", "face": &"lonely"},
+			{"you": "You belong here when you lose, too."},
+			{"them": "Even at clapping?", "face": &"puppy", "pick": [
+				{"you": "Even at clapping.", "them": "...I'm not crying. If I was, I'd be the best at it.", "face": &"teary"},
+				{"you": "Especially at clapping.", "them": "Ha! That's mean. I like it.", "face": &"grin"},
+			]},
+			{"think": "That's the first thing that wasn't a race."},
+		],
+		"handshake_again": {"them": "Our handshake. No race this time. ...Okay, a small one.", "face": &"smirk"},
+		"after_again": {"them": "Okay, [name]. You can win the next one.", "face": &"content"},
+		"stands_with_you": {"them": "You first, then me. [u]I'm standing too.[/u]", "face": &"angry"},
+		"with_you": {"them": "Our handshake! Ready, set...", "face": &"grin"},
+	},
+	# Says sorry for everything.
+	"Ica": {
+		"listens": &"puppy", "listens_again": &"content",
+		"first": {"them": "Oh! Hi! Was I in your way? Sorry. Sorry!", "face": &"scared"},
+		"first_again": {"them": "You came back? To me? Sorry, I mean... hi!", "face": &"puppy"},
+		"later": {"them": "Of course! Sorry! I mean, okay!", "face": &"puppy"},
+		"talk": [
+			{"them": "Sorry, is this okay? Am I talking too much?", "face": &"puppy"},
+			{"you": "You only said one thing."},
+			{"them": "Sorry. It was a long one.", "face": &"guilty"},
+			{"think": "That's four sorrys already. I'm counting."},
+			{"them": "I bumped the table before. I said sorry to it.", "face": &"silly", "pick": [
+				{"you": "What did the table say?", "them": "Nothing. I think it's still mad.", "face": &"scared"},
+				{"you": "That's kind of you.", "them": "Really? ...Nobody told me that before.", "face": &"puppy"},
+			]},
+			{"them": "Can I ask you something? You can say no.", "face": &"puppy", "pick": [
+				{"you": "Ask me.", "them": "Do you like flowers? I always have one with me.", "face": &"cheery"},
+				{"you": "No. ...I'm joking.", "them": "Oh! Ha! I almost said sorry.", "face": &"silly"},
+			]},
+		],
+		"handshake": {"them": "A handshake? With me? Sorry if my hands are cold.", "face": &"puppy"},
+		"name": {"them": "I'm Ica! I should have said that first. Sorry!", "face": &"cheery"},
+		"after": {"them": "We did it! And I didn't bump into anything!", "face": &"joyful"},
+		"break_two": {
+			"stand": {"them": "You stood up for [them]. I wanted to. I'm sorry I didn't.", "face": &"guilty"},
+			"point": {"them": "We pointed at [them]. I said sorry, but only in my head.", "face": &"ashamed"},
+			"quiet": {"them": "You didn't say anything. It's okay. Me neither. ...Is it okay?", "face": &"lonely"},
+			"friend": {"them": "You pointed at Friend. Are you two okay? Sorry. I shouldn't ask.", "face": &"scared"},
+			"stand_me": {"them": "You stood up for me. I only know how to say sorry. How do I say this one?", "face": &"teary"},
+			"friend_me": {"them": "It was almost me. Then it was Friend. I don't know who to say sorry to.", "face": &"guilty"},
+		},
+		"again": [
+			{"them": "Can I tell you something? It's a little bit sad. Sorry.", "face": &"lonely"},
+			{"you": "Tell me."},
+			{"them": "If I say sorry first, nobody has time to get mad.", "face": &"lonely", "pick": [
+				{"you": "I'm not mad.", "them": "I keep checking. You're really not.", "face": &"content"},
+				{"you": "Is anybody mad now?", "them": "...No. I looked twice.", "face": &"puppy"},
+			]},
+			{"think": "I wonder who got mad before."},
+			{"them": "Can I try something? I'll bump your hand and not say it.", "face": &"puppy", "pick": [
+				{"you": "Go on.", "them": "...I did it! And nothing happened!", "face": &"joyful"},
+				{"you": "I'll bump yours first.", "them": "Hey! ...Oh. That's all it is?", "face": &"cheery"},
+			]},
+		],
+		"handshake_again": {"them": "Our handshake. I'm not sorry about this one.", "face": &"cheery"},
+		"after_again": {"them": "Thank you, [name]. See? I said thank you this time.", "face": &"content"},
+		"stands_with_you": {"them": "I'm [u]not[/u] sorry. Leave [name] alone.", "face": &"angry"},
+		"with_you": {"them": "Can we do our handshake? Now? Please?", "face": &"puppy"},
+	},
+	# Always has snacks, and always shares them.
+	"Jun": {
+		"listens": &"silly", "listens_again": &"content",
+		"first": {"them": "Kain tayo! I have three kinds of chips.", "face": &"cheery"},
+		"first_again": {"them": "Kain tayo! I saved you some. A little.", "face": &"cheery"},
+		"later": {"them": "More for me. Joke. I'll save you some.", "face": &"silly"},
+		"talk": [
+			{"them": "Cheese, salty, and this one. I don't know what this one is.", "face": &"grin", "pick": [
+				{"you": "I'll try that one.", "them": "Brave. ...Is it good? Don't tell me.", "face": &"silly"},
+				{"you": "Cheese, please.", "them": "Good choice. A classic.", "face": &"content"},
+			]},
+			{"think": "There are crumbs everywhere. It's kind of cozy."},
+			{"them": "My lola says nobody is a stranger after one meal.", "face": &"content"},
+			{"you": "What about after one chip?"},
+			{"them": "Half a stranger. Here, have another one.", "face": &"cheery"},
+			{"them": "Rice first, or ulam first? Think carefully.", "face": &"skeptical", "pick": [
+				{"you": "Rice first.", "them": "Correct. We can be friends.", "face": &"joyful"},
+				{"you": "Both together.", "them": "...You're a genius.", "face": &"starstruck"},
+			]},
+			{"think": "I came here to talk. Now I'm full."},
+		],
+		"handshake": {"them": "Wait, let me put this down. Okay. Both hands.", "face": &"content"},
+		"name": {"them": "I'm Jun, by the way. I should've said that before the chips.", "face": &"silly"},
+		"after": {"them": "That was better than merienda. Almost.", "face": &"cheery"},
+		"break_two": {
+			"stand": {"them": "You stood up for [them]. That deserves the big bag.", "face": &"starstruck"},
+			"point": {"them": "We pointed at [them]. I wasn't hungry after. I'm [u]always[/u] hungry.", "face": &"guilty"},
+			"quiet": {"them": "You didn't say anything. I was chewing. ...That's not a good reason, is it?", "face": &"ashamed"},
+			"friend": {"them": "You pointed at Friend. I dropped a chip.", "face": &"scared"},
+			"stand_me": {"them": "You stood up for me. Free snacks forever. I mean it.", "face": &"puppy"},
+			"friend_me": {"them": "You pointed at Friend, not at me. The chips taste like nothing today.", "face": &"guilty"},
+		},
+		"again": [
+			{"them": "I brought more. I always bring too much.", "face": &"content"},
+			{"you": "Are you ever not eating?"},
+			{"them": "When I sleep. Mostly.", "face": &"silly"},
+			{"them": "If my hands are full, nobody can ask me to point.", "face": &"lonely", "pick": [
+				{"you": "That's smart.", "them": "It's just hiding. With snacks.", "face": &"lonely"},
+				{"you": "Does it work?", "them": "Until the bag is empty.", "face": &"lonely"},
+			]},
+			{"think": "So that's why there are always three bags."},
+			{"them": "Next time they point, I'll put the chips down. Maybe.", "face": &"skeptical", "pick": [
+				{"you": "I'll hold them for you.", "them": "...You'd do that? Don't eat them.", "face": &"puppy"},
+				{"you": "One thing at a time.", "them": "Right. First, this bag.", "face": &"content"},
+			]},
+		],
+		"handshake_again": {"them": "Our handshake. Careful, I have cheese fingers.", "face": &"grin"},
+		"after_again": {"them": "Take one for later, [name]. Okay, two.", "face": &"content"},
+		"stands_with_you": {"them": "Hold my chips. [u]I'm standing up.[/u]", "face": &"angry"},
+		"with_you": {"them": "Our handshake. The cheese fingers one.", "face": &"grin"},
 	},
 	# Very energetic. Nothing here talks about the past, so it never sounds like you grew up together.
 	"Friend": {
@@ -944,12 +1113,17 @@ var talks: Dictionary = {
 		"with_you": {"them": "Handshake! Handshake! Handshake!", "face": &"joyful"},
 	},
 }
-# The question after their first line, and its two buttons. %s is their name.
+# What [them] turns into when you don't know their name yet.
+var somebody: String = "that kid"
+# The question after their first line, and its two buttons. %s is their name. The other one is for people you
+# don't know yet: nobody's name shows before you sat with them.
 var break_question: String = "Hang out with %s?"
+var break_question_stranger: String = "Hang out with them?"
 var break_answers: Array[String] = ["Sit down", "Maybe later"]
 # What you think when you point at somebody you can't sit with, and at somebody who was pushed out.
 var break_not_them: String = "Maybe another day. I should sit with someone I know a little."
 var break_gone: String = "%s is too far away now."
+var break_gone_stranger: String = "They are too far away now."
 # What you think when the second break starts and the one you sat with was pushed out.
 var break_empty_seat: String = "%s's seat is empty."
 # Under the photo: your name and theirs.

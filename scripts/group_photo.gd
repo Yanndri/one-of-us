@@ -8,10 +8,14 @@ extends Control
 # How long the photo stays up before the ending carries on.
 @export_range(0.5, 10.0, 0.5) var show_time: float = 4.0
 # How big each person is in the photo, in pixels.
-@export var person_size: Vector2 = Vector2(58, 58)
+@export var person_size: Vector2 = Vector2(84, 84)
+# With more people than this they stand in two rows.
+@export_range(1, 12, 1) var one_row: int = 4
 @export var torn_tint: Color = Color(0.72, 0.72, 0.75, 1.0)
 
-@onready var people: HBoxContainer = %PhotoPeople
+@onready var people: VBoxContainer = %PhotoPeople
+@onready var back_row: HBoxContainer = %PhotoPeople/BackRow
+@onready var front_row: HBoxContainer = %PhotoPeople/FrontRow
 @onready var torn_piece: Control = %TornPiece
 @onready var torn_people: HBoxContainer = %TornPeople
 
@@ -22,12 +26,23 @@ func _ready() -> void:
 
 # Shows the photo. `group` are the people in it, `gone` the ones torn off. Waits until it is done.
 func take(group: Array, gone: Array) -> void:
-	for child in people.get_children() + torn_people.get_children():
+	for child in back_row.get_children() + front_row.get_children() + torn_people.get_children():
 		child.queue_free()
+	# The front row has you in the middle, and the others stand behind it.
+	var in_front := group.size() if group.size() <= one_row else ceili(group.size() / 2.0)
+	var front := group.slice(0, in_front)
+	if front.size() > 1:
+		front.insert(front.size() / 2, front.pop_front())
+	back_row.visible = group.size() > in_front
 	# Everyone squeezes in: smaller when there are more people than fit.
-	var fit := minf(person_size.x, (people.get_parent() as Control).size.x / maxf(group.size(), 1.0) + 2.0)
-	for character in group:
-		people.add_child(_snapshot(character, Vector2(fit, fit)))
+	var rows := 2.0 if back_row.visible else 1.0
+	var gap := float(front_row.get_theme_constant(&"separation"))
+	var row_gap := float(people.get_theme_constant(&"separation"))
+	var fit := minf(person_size.x, minf((people.size.x + gap) / maxf(in_front, 1.0) - gap, (people.size.y + row_gap) / rows - row_gap))
+	for character in group.slice(in_front):
+		back_row.add_child(_snapshot(character, Vector2(fit, fit)))
+	for character in front:
+		front_row.add_child(_snapshot(character, Vector2(fit, fit)))
 	# The torn piece is as wide as the people torn off.
 	torn_piece.size.x = 72.0 + 54.0 * maxf(gone.size() - 1, 0.0)
 	torn_piece.get_node("TornPicture").size.x = torn_piece.size.x - 12.0
@@ -63,7 +78,7 @@ func _snapshot(character: Node2D, box_size: Vector2) -> Control:
 		if sprite == null:
 			continue
 		var picture := TextureRect.new()
-		picture.texture = sprite.texture
+		picture.texture = character.get_node("FaceSprites").photo_face() if part == "Face" else sprite.texture
 		picture.material = sprite.material
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -76,6 +91,18 @@ func _snapshot(character: Node2D, box_size: Vector2) -> Control:
 			picture.offset_top = box_size.y * 0.2
 			picture.offset_bottom = -box_size.y * 0.06
 		box.add_child(picture)
+	var pattern := character.get_node_or_null("Body/ShadowEdge/Pattern") as Sprite2D
+	if pattern != null and pattern.is_visible_in_tree() and pattern.texture != null:
+		var body_with_pattern := box.get_child(0) as Control
+		body_with_pattern.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		var skin := TextureRect.new()
+		skin.texture = pattern.texture
+		skin.material = pattern.material
+		skin.modulate = pattern.self_modulate
+		skin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		skin.set_anchors_preset(Control.PRESET_FULL_RECT)
+		body_with_pattern.add_child(skin)
 	var accessory := character.get_node_or_null("Accessory") as Accessory
 	if accessory != null and accessory.visible:
 		var body_picture := box.get_child(0) as Control
@@ -100,6 +127,7 @@ func _worn(accessory: Accessory, art: Texture2D, box_size: Vector2, drop: float 
 	if art == null:
 		return picture
 	picture.texture = art
+	picture.material = accessory.material
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	var scale_to_box := box_size.x / 80.0
 	picture.size = art.get_size() * accessory.scale * scale_to_box

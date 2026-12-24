@@ -48,6 +48,7 @@ var story_mood: float = 1.0
 
 var _last_beat: int = -1
 var _beat_count: int = 0
+var _nods_left: int = 0
 var _sway_tweens: Dictionary = {}
 var _pulse_tween: Tween
 var _bar_tween: Tween
@@ -57,6 +58,7 @@ var _loose_offsets: Dictionary = {}
 
 func _ready() -> void:
 	rhythm.perfect_round.connect(_burst_sparkles)
+	rhythm.combo_lost.connect($"../../Screen/RhythmLane".drop_combo)
 	rhythm.combo_changed.connect($"../../Screen/RhythmLane".show_combo)
 	stage_light.show()
 
@@ -86,6 +88,8 @@ func _follow_beat() -> void:
 	# A loop or a new song jumps back: just carry on from there.
 	_last_beat = beat
 	_beat_count += 1
+	if not GlobalAudio.reduce_motion:
+		BeatText.last_beat = Time.get_ticks_msec() / 1000.0
 	_on_beat()
 
 
@@ -98,6 +102,14 @@ func _on_beat() -> void:
 	_sway_everyone()
 	_pulse_dots()
 	_flash_bar()
+	if _nods_left > 0:
+		_nods_left -= 1
+		controller.player.face_sprites.spring(Vector2(1.08, 0.88), 0.35)
+
+
+# You nod along to this many beats (a new song).
+func nod(beats: int) -> void:
+	_nods_left = beats
 
 
 func _characters() -> Array:
@@ -234,6 +246,7 @@ func _update_vignette(delta: float) -> void:
 func _burst_sparkles() -> void:
 	if controller.group_free:
 		_cheer_together()
+		controller.round_words.shout()
 	if GlobalAudio.reduce_motion:
 		return
 	sparkles.restart()

@@ -79,6 +79,9 @@ func on_response_beat(index: int, _action: StringName) -> void:
 func on_beat_judged(index: int, result: String, action: StringName) -> void:
 	if not help_round:
 		return
+	if result == "correct" and rhythm.holds[index] > 0.0:
+		# Their hands went up with yours, when you started holding.
+		return
 	if result == "missed":
 		_play_friend_pose(_wrong_gesture(rhythm.pattern[index]))
 	else:
@@ -86,6 +89,14 @@ func on_beat_judged(index: int, result: String, action: StringName) -> void:
 		_play_friend_pose(action if result == "correct" else _wrong_gesture(rhythm.pattern[index]))
 	if result != "correct":
 		votes.show_mistake_face(votes.friend)
+
+
+# A long block: Friend puts their hands up with you and keeps them there as long as you do.
+func on_hold_started(index: int, action: StringName) -> void:
+	if help_round:
+		_play_friend_pose(action)
+		for friend_animation in votes.friend_animations:
+			rhythm.keep_up(friend_animation, index)
 
 
 func on_response_started() -> void:
@@ -120,9 +131,11 @@ func _play_friend_beat(beat: int) -> void:
 		# Friend can't keep up: every move comes out wrong, and their face shows it.
 		_play_friend_pose(_wrong_gesture(action))
 		votes.show_mistake_face(votes.friend)
-	elif rhythm.results[beat] == "correct":
+	elif rhythm.results[beat] in ["correct", "holding"]:
 		# The player already landed this beat early, so Friend has it too.
 		_play_friend_pose(action)
+		for friend_animation in votes.friend_animations:
+			rhythm.keep_up(friend_animation, beat)
 	else:
 		# Friend waits to see what the player does.
 		_play_friend_pose(&"default")

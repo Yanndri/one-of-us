@@ -18,6 +18,12 @@ const MOST_NPCS := 12
 				info.changed.connect(_rebuild_later)
 		_rebuild_later()
 
+# Only for looking at them here in the editor: shows everyone the way they are once you know them.
+@export var show_everyone_known: bool = false:
+	set(value):
+		show_everyone_known = value
+		_rebuild_later()
+
 @export_group("Seats")
 # How far the seats are from the middle of the table: to the side, and up and down.
 @export var seat_radius: Vector2 = Vector2(300, 171):
@@ -82,6 +88,8 @@ func _rebuild() -> void:
 		_dress(npc, info)
 		# No owner, so the scene file never saves them: this list is the only place they come from.
 		add_child(npc)
+		if show_everyone_known if Engine.is_editor_hint() else GlobalAudio.knows(info.npc_name):
+			npc.get_node("FaceSprites").show_own_look(info)
 		people.append(npc)
 	_seat_everyone(people)
 

@@ -76,6 +76,10 @@ func on_beat_judged(_index: int, _result: String, _action: StringName) -> void:
 	pass
 
 
+func on_hold_started(_index: int, _action: StringName) -> void:
+	pass
+
+
 func on_response_started() -> void:
 	pass
 

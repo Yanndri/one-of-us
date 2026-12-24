@@ -13,6 +13,14 @@ extends Node
 # Excluded characters turn this grey (1 = no colour left at all).
 @export_range(0.0, 1.0, 0.05) var excluded_grey: float = 1.0
 @export_range(0.0, 3.0, 0.1) var excluded_fade_duration: float = 1.0
+@export_group("Someone points at you")
+# A soft thud, and you jump back a bit.
+@export var pointed_at_sound: AudioStream = preload("res://assets/sounds/game/thud.wav")
+@export_range(-40.0, 6.0, 0.5) var pointed_at_volume_db: float = -5.0
+@export_range(0.05, 1.0, 0.05) var flinch_time: float = 0.3
+# How thin and tall you get for a moment.
+@export var flinch_size: Vector2 = Vector2(0.88, 1.1)
+@export_group("")
 # What an NPC says as the votes against the odd one out go up, in order. Edit them in messages.gd.
 @export var odd_join_lines: Array[StringName] = [&"OddJoin1", &"OddJoin2", &"OddJoin3"]
 # What the group says while the ring closes and they all watch you, in order. Edit them in messages.gd.
@@ -74,6 +82,18 @@ extends Node
 # They keep gesturing alone, a little late: how late, in beats, and how often (1 = every beat).
 @export_range(0.0, 0.9, 0.05) var excluded_lateness: float = 0.3
 @export_range(0.0, 1.0, 0.05) var excluded_gesture_chance: float = 0.5
+# Being pushed out: the chair scrapes over the floor and slows down heavily, and then the music is gone for one beat.
+@export var scrape_sound: AudioStream = preload("res://assets/sounds/game/scrape.wav")
+@export_range(-40.0, 6.0, 0.5) var scrape_volume_db: float = -5.0
+@export_range(0.1, 4.0, 0.1) var push_time: float = 1.2
+@export_group("")
+
+@export_group("Happy moments")
+# You hop when you cleared a round, and whoever comes back hops into their seat. How high, in pixels.
+@export_range(0.0, 60.0, 1.0) var hop_height: float = 16.0
+@export_range(0.1, 2.0, 0.05) var hop_time: float = 0.34
+@export var come_back_sound: AudioStream = preload("res://assets/sounds/game/happy.wav")
+@export_range(0.1, 3.0, 0.05) var come_back_time: float = 0.9
 @export_group("")
 
 @onready var controller: Node = get_parent()
@@ -118,6 +138,10 @@ var seats: Dictionary = {}
 var _pointing_tweens: Dictionary = {}
 # One running slide per seat, for the same reason.
 var _seat_tweens: Dictionary = {}
+# True while somebody is being pushed out, until the silence after it is over.
+var pushing: bool = false
+# How many people had pushed you back the last time your seat moved.
+var _player_steps: int = 0
 # FaceSprites showing an accuser face: [resting face they had before, accuser face given].
 var _accuser_faces: Dictionary = {}
 
@@ -197,7 +221,26 @@ func forgive_one_accuser() -> void:
 
 
 func slide_player_seat(steps: int) -> void:
-	slide_seat(player, steps)
+	var tween := slide_seat(player, steps)
+	if steps > _player_steps:
+		# One more finger on you: you jump back instead of sliding.
+		tween.kill()
+		_slide_to(player, seats[player] + _away_from_table(seats[player]) * seat_slide_distance * steps, flinch_time, Tween.TRANS_BACK)
+		GlobalAudio.playSound(pointed_at_sound, true, pointed_at_volume_db)
+		player.face_sprites.spring(flinch_size)
+	_player_steps = steps
+
+
+# Puts everyone's votes back to nothing, for "Try again" after Game Over.
+func forget_votes() -> void:
+	watching = false
+	pointing_npc_animations.clear()
+	odd_accuser_animations.clear()
+	pointing_npc_animation = null
+	odd_votes = 0
+	odd_voters.clear()
+	singled_out = false
+	_player_steps = 0
 
 
 func slide_seat(character: Node2D, steps: int) -> Tween:
@@ -212,16 +255,27 @@ func _away_from_table(seat: Vector2) -> Vector2:
 	return (seat - controller.table.get_global_rect().get_center()).normalized()
 
 
-func _slide_to(character: Node2D, spot: Vector2) -> Tween:
+func _slide_to(character: Node2D, spot: Vector2, seconds: float = seat_slide_duration, trans: Tween.TransitionType = Tween.TRANS_LINEAR) -> Tween:
 	# A new slide replaces one that is still going, so two of them never pull at the same seat.
 	if _seat_tweens.has(character) and _seat_tweens[character].is_valid():
 		_seat_tweens[character].kill()
 	var tween := create_tween()
-	tween.tween_property(character, "global_position", spot, seat_slide_duration)
+	tween.tween_property(character, "global_position", spot, seconds).set_trans(trans).set_ease(Tween.EASE_OUT)
 	# Keep accusers aimed at whoever they point at once everyone stops moving.
 	tween.tween_callback(reaim_accusers)
 	_seat_tweens[character] = tween
 	return tween
+
+
+# A happy hop on the spot, once they are done sliding. Moving the seat takes over from it.
+func hop(character: Node2D) -> void:
+	while _seat_tweens.has(character) and _seat_tweens[character].is_valid() and _seat_tweens[character].is_running():
+		await get_tree().process_frame
+	if GlobalAudio.reduce_motion or hop_height <= 0.0:
+		return
+	var spot := character.position
+	character.get_node("FaceSprites").spring(Vector2(0.9, 1.12), hop_time * 1.6)
+	_seat_tweens[character] = Juice.hop_along(character, func(_share: float) -> Vector2: return spot, hop_time, 1, hop_height)
 
 
 # Where someone ends up when they are pushed out.
@@ -256,9 +310,11 @@ func update_vote_icons() -> void:
 		if not gesturing and character != player and player_target() == character and not voters.has(player):
 			voters.append(player)
 		var textures: Array[Texture2D] = []
+		var materials: Array[Material] = []
 		for voter in voters:
 			textures.append(voter.get_node("FaceSprites").pointhand_sprite)
-		icons.show_votes(textures)
+			materials.append(voter.get_node("FaceSprites").recolor_material)
+		icons.show_votes(textures, materials)
 
 
 func reaim_accusers() -> void:
@@ -427,9 +483,25 @@ func exclude(character: Node2D) -> void:
 	character.get_node("FaceSprites").set_default_face_expression(voted_out_face)
 	if excluded_distance > 0.0 and seats.has(character):
 		update_vote_icons()
-		_slide_to(character, _pushed_out_spot(character))
+		_push_out(character)
 	# All their colour goes.
 	character.get_node("FaceSprites").fade_to_grey(excluded_grey, excluded_fade_duration)
+	_stop_taking_part(character)
+	_show_exclusion_faces()
+
+
+# Someone who was pushed out before (when you start from a later chapter): already grey and away from the table.
+func leave_out_at_once(character: Node2D) -> void:
+	if excluded.has(character):
+		return
+	excluded.append(character)
+	character.get_node("FaceSprites").set_default_face_expression(voted_out_face)
+	character.get_node("FaceSprites").fade_to_grey(excluded_grey, 0.01)
+	character.global_position = _pushed_out_spot(character)
+	_stop_taking_part(character)
+
+
+func _stop_taking_part(character: Node2D) -> void:
 	for animation in npc_animations.duplicate():
 		if animation.get_parent() == character:
 			npc_animations.erase(animation)
@@ -440,7 +512,18 @@ func exclude(character: Node2D) -> void:
 		if animation.get_parent() == character:
 			friend_animations.erase(animation)
 			Poses.play(animation, &"default")
-	_show_exclusion_faces()
+
+
+func _push_out(character: Node2D) -> void:
+	pushing = true
+	GlobalAudio.playSound(scrape_sound, false, scrape_volume_db)
+	GlobalAudio.fadeMusic(true, push_time * 0.8)
+	_slide_to(character, _pushed_out_spot(character), push_time, Tween.TRANS_QUART)
+	await get_tree().create_timer(push_time).timeout
+	# One beat of nothing.
+	await get_tree().create_timer(60.0 / controller.song_bpm()).timeout
+	GlobalAudio.fadeMusic(false, 0.5)
+	pushing = false
 
 
 func _show_exclusion_faces() -> void:
@@ -459,17 +542,32 @@ func _show_exclusion_faces() -> void:
 func welcome_back_excluded() -> void:
 	# Everyone who was left out fades back in and returns to the table.
 	for character in excluded:
-		create_tween().tween_property(character, "modulate", Color.WHITE, excluded_fade_duration)
-		character.get_node("FaceSprites").fade_to_grey(0.0, excluded_fade_duration)
-		slide_seat(character, 0)
+		create_tween().tween_property(character, "modulate", Color.WHITE, come_back_time * 0.5)
+		_come_back(character)
 		character.get_node("FaceSprites").set_default_face_expression(&"default")
 		var animation := character.get_node("AnimationPlayer") as AnimationPlayer
 		if character == friend:
 			friend_animations.append(animation)
 		else:
 			npc_animations.append(animation)
-		await get_tree().create_timer(hand_lower_interval).timeout
+		await get_tree().create_timer(come_back_time + 0.3).timeout
 	excluded.clear()
+
+
+# They hop back to their seat, and when they land all their colour pops back.
+func _come_back(character: Node2D) -> void:
+	update_vote_icons()
+	if _seat_tweens.has(character) and _seat_tweens[character].is_valid():
+		_seat_tweens[character].kill()
+	var from := character.position
+	var seat: Vector2 = character.get_parent().to_local(seats[character]) if character.get_parent() is Node2D else seats[character]
+	var tween := Juice.hop_along(character, func(share: float) -> Vector2: return from.lerp(seat, share), come_back_time, 3, hop_height * 1.4)
+	_seat_tweens[character] = tween
+	await get_tree().create_timer(come_back_time).timeout
+	character.get_node("FaceSprites").fade_to_grey(0.0, 0.25)
+	character.get_node("FaceSprites").spring(Vector2(1.2, 0.8), 0.7)
+	Juice.play(come_back_sound, 1.0, -6.0)
+	Juice.burst(character, 14)
 
 
 func show_mistake_face(character: Node2D) -> void:

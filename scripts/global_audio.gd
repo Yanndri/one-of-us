@@ -38,6 +38,8 @@ var easy_mode: bool = false
 # The player's colour on the colour wheel (0 to 1). 0.627 is the original blue.
 var player_hue: float = 0.627
 var player_shape: StringName = &"circle"
+# The pattern behind everything, by its name (the list is on Backdrop/Background).
+var background_pattern: String = "Dots"
 # What everyone calls you, from the YOU page. Empty means they call you Kiddo.
 const NO_NAME := "Kiddo"
 var player_name: String = ""
@@ -68,6 +70,14 @@ var last_excluded: String = ""
 var ending_excluded: Dictionary = {}
 # The chapters where the player got a whole round Perfect at least once.
 var perfect_round_chapters: Array[int] = []
+# The names of the people you sat with. From then on they show their own colour, shape and name, in every game.
+var known_people: Array[String] = []
+# How each chapter began the last time you got there, and your best rank in each (S, A or B). Both by its number.
+# RoundController/ChapterSaves fills them in.
+var chapter_starts: Dictionary = {}
+var chapter_ranks: Dictionary = {}
+# The lines you have read, each as a short number made from its words, so you can skip them next time (dialogue.gd).
+var _read_lines: Dictionary = {}
 
 
 func _ready() -> void:
@@ -81,6 +91,7 @@ func _ready() -> void:
 	player_hue = float(config.get_value("look", "hue", 0.627))
 	player_shape = StringName(config.get_value("look", "shape", "circle"))
 	player_name = String(config.get_value("look", "name", ""))
+	background_pattern = config.get_value("look", "background", "Dots")
 	song_name = config.get_value("music", "song", "Arcade")
 	audio_offset = float(config.get_value("gameplay", "audio_offset", 0.0))
 	reduce_motion = config.get_value("screen", "reduce_motion", false)
@@ -96,6 +107,11 @@ func _ready() -> void:
 	last_excluded = config.get_value("progress", "last_excluded", "")
 	ending_excluded = config.get_value("progress", "ending_excluded", {})
 	perfect_round_chapters.assign(config.get_value("progress", "perfect_round_chapters", []))
+	known_people.assign(config.get_value("progress", "known_people", []))
+	chapter_starts = config.get_value("progress", "chapter_starts", {})
+	chapter_ranks = config.get_value("progress", "chapter_ranks", {})
+	for line: int in config.get_value("progress", "read_lines", PackedInt64Array()):
+		_read_lines[line] = true
 	apply_fullscreen()
 	apply_key_bindings()
 
@@ -125,6 +141,7 @@ func saveVolumes() -> void:
 	config.set_value("look", "hue", player_hue)
 	config.set_value("look", "shape", String(player_shape))
 	config.set_value("look", "name", player_name)
+	config.set_value("look", "background", background_pattern)
 	config.set_value("music", "song", song_name)
 	config.set_value("gameplay", "audio_offset", audio_offset)
 	config.set_value("screen", "reduce_motion", reduce_motion)
@@ -140,6 +157,10 @@ func saveVolumes() -> void:
 	config.set_value("progress", "last_excluded", last_excluded)
 	config.set_value("progress", "ending_excluded", ending_excluded)
 	config.set_value("progress", "perfect_round_chapters", perfect_round_chapters)
+	config.set_value("progress", "known_people", known_people)
+	config.set_value("progress", "chapter_starts", chapter_starts)
+	config.set_value("progress", "chapter_ranks", chapter_ranks)
+	config.set_value("progress", "read_lines", PackedInt64Array(_read_lines.keys()))
 	config.save(SETTINGS_PATH)
 
 
@@ -147,6 +168,30 @@ func saveVolumes() -> void:
 func shown_name() -> String:
 	var written := player_name.strip_edges()
 	return NO_NAME if written == "" else written.replace("[", "[lb]")
+
+
+# --- Who you know ---
+
+# You came with Friend, so Friend you know from the start.
+func knows(person: String) -> bool:
+	return person == "Friend" or person in known_people
+
+
+func get_to_know(person: String) -> void:
+	if not knows(person):
+		known_people.append(person)
+		saveVolumes()
+
+
+# --- Lines you have read ---
+
+func has_read(text: String) -> bool:
+	return _read_lines.has(text.hash())
+
+
+# Kept in the save the next time something else is saved, which every chapter does.
+func remember_line(text: String) -> void:
+	_read_lines[text.hash()] = true
 
 
 # --- Photo album ---

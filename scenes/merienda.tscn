@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/merienda.gd" id="1_merienda"]
+[ext_resource type="Texture2D" path="res://assets/snacks/chips_cheese.png" id="2_cheese"]
+[ext_resource type="Texture2D" path="res://assets/snacks/chips_salty.png" id="3_salty"]
+[ext_resource type="Texture2D" path="res://assets/snacks/chips_mystery.png" id="4_mystery"]
+[ext_resource type="Texture2D" path="res://assets/snacks/banana_cue.png" id="5_banana"]
+
+[node name="Merienda" type="Node2D"]
+texture_filter = 4
+script = ExtResource("1_merienda")
+
+[node name="Cheese" type="Sprite2D" parent="."]
+position = Vector2(-112, 4)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("2_cheese")
+
+[node name="Salty" type="Sprite2D" parent="."]
+position = Vector2(-52, 9)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("3_salty")
+
+[node name="Mystery" type="Sprite2D" parent="."]
+position = Vector2(9, 4)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("4_mystery")
+
+[node name="BananaCue" type="Sprite2D" parent="."]
+position = Vector2(92, 5)
+scale = Vector2(0.44, 0.44)
+texture = ExtResource("5_banana")
