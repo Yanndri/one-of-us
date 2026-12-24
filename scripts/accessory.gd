@@ -7,24 +7,52 @@ extends Sprite2D
 
 const FOLDER := "res://assets/accessories/"
 
-# name: [where it sits from the body's middle, its tilt in degrees, drawn behind the body]
+# Hats that go around the head also have <name>_back.png (behind the head) and <name>_front.png (over it),
+# and <name>_shadow.png is the soft shadow on the body. tools/split_accessories.py makes those three.
+
+# name: [where it sits from the body's middle on the circle, its tilt in degrees, how big, where it goes (see FITS)]
 const PLACES := {
-	&"party_hat": [Vector2(8.0, -53.4), 10.0, false],
-	&"flower": [Vector2(33.6, -32.8), 0.0, false],
-	&"crown": [Vector2(0.0, -40.3), 0.0, false],
-	&"mask": [Vector2(0.0, 4.3), 0.0, false],
-	&"raincloud": [Vector2(0.0, -69.8), 0.0, false],
-	&"headphones": [Vector2(0.0, -6.2), 0.0, false],
-	&"sunglasses": [Vector2(0.0, 2.1), 0.0, false],
-	&"star": [Vector2(30.4, -22.3), 15.0, false],
-	&"salakot": [Vector2(0.0, -42.8), 0.0, false],
-	&"sampaguita": [Vector2(33.6, -33.2), 0.0, false],
-	&"parol": [Vector2(33.6, -37.0), 10.0, false],
-	&"bow": [Vector2(28.0, -35.1), -10.0, false],
-	&"beanie": [Vector2(0.0, -40.2), 0.0, false],
-	&"halo": [Vector2(0.0, -40.6), 0.0, true],
-	&"sprout": [Vector2(0.0, -46.4), 0.0, false],
-	&"plaster": [Vector2(-24.0, -18.2), -25.0, false],
+	&"party_hat": [Vector2(6.0, -52.0), 10.0, 1.0, &"top"],
+	&"flower": [Vector2(29.0, -30.0), 0.0, 1.0, &"side"],
+	&"crown": [Vector2(0.0, -40.0), 0.0, 1.0, &"crown"],
+	&"mask": [Vector2(0.0, 4.3), 0.0, 1.0, &"eyes"],
+	&"raincloud": [Vector2(0.0, -69.8), 0.0, 1.0, &""],
+	&"headphones": [Vector2(0.0, -4.0), 0.0, 1.18, &"ears"],
+	&"sunglasses": [Vector2(0.0, 2.1), 0.0, 1.0, &"eyes"],
+	&"star": [Vector2(28.0, -28.0), 15.0, 1.0, &"side"],
+	&"salakot": [Vector2(0.0, -41.0), 0.0, 1.0, &"hat"],
+	&"sampaguita": [Vector2(29.0, -30.0), 0.0, 1.0, &"side"],
+	&"parol": [Vector2(30.0, -34.0), 10.0, 1.0, &"side"],
+	&"bow": [Vector2(24.0, -29.0), 25.0, 1.0, &"side"],
+	&"beanie": [Vector2(0.0, -48.0), 0.0, 1.08, &"beanie"],
+	&"halo": [Vector2(0.0, -47.0), 0.0, 1.0, &"halo"],
+	&"sprout": [Vector2(0.0, -47.0), 0.0, 1.0, &"sprout"],
+	&"plaster": [Vector2(-18.0, -25.0), -25.0, 1.0, &"forehead"],
+}
+
+# The body shapes are not all alike, so each one moves things a little: [how far, how much wider].
+# A shape that isn't listed wears it the way the circle does.
+const FITS := {
+	&"top": {&"square": [Vector2(0, -2), 1.0], &"hexagon": [Vector2(0, 2), 1.0], &"heart": [Vector2(9, 0), 1.0],
+			&"star": [Vector2(-3, 5), 1.0], &"triangle": [Vector2(-2, 4), 1.0]},
+	&"crown": {&"square": [Vector2(0, -5), 1.15], &"squircle": [Vector2(0, -4), 1.1], &"hexagon": [Vector2(0, 1), 1.0],
+			&"heart": [Vector2(0, -2), 1.1], &"star": [Vector2(0, 3), 0.85], &"triangle": [Vector2(0, 2), 0.9]},
+	&"hat": {&"square": [Vector2(0, -2), 1.2], &"squircle": [Vector2(0, -1), 1.12], &"hexagon": [Vector2(0, 2), 1.0],
+			&"heart": [Vector2(0, -1), 1.14], &"star": [Vector2(0, 2), 0.95], &"triangle": [Vector2(0, 2), 0.95]},
+	&"beanie": {&"square": [Vector2(0, -7), 1.2], &"squircle": [Vector2(0, -5), 1.12], &"hexagon": [Vector2(0, 1), 1.0],
+			&"heart": [Vector2(0, -5), 1.14], &"star": [Vector2(0, 1), 0.92], &"triangle": [Vector2(0, 1), 0.92]},
+	&"halo": {&"square": [Vector2(0, -3), 1.1], &"squircle": [Vector2(0, -2), 1.05], &"hexagon": [Vector2(0, 2), 1.0],
+			&"star": [Vector2(0, 2), 0.9], &"triangle": [Vector2(0, 2), 0.9]},
+	&"sprout": {&"hexagon": [Vector2(0, 3), 1.0], &"heart": [Vector2(0, 7), 1.0]},
+	&"side": {&"square": [Vector2(4, -3), 1.0], &"squircle": [Vector2(3, -3), 1.0], &"hexagon": [Vector2(-5, -2), 1.0],
+			&"heart": [Vector2(0, -4), 1.0], &"egg": [Vector2(-3, 0), 1.0], &"star": [Vector2(-19, -3), 0.85],
+			&"triangle": [Vector2(-14, -1), 0.85]},
+	&"forehead": {&"hexagon": [Vector2(3, -1), 1.0], &"egg": [Vector2(1, 0), 1.0], &"star": [Vector2(16, -2), 0.8],
+			&"triangle": [Vector2(12, -2), 0.8]},
+	&"eyes": {&"square": [Vector2.ZERO, 1.05], &"hexagon": [Vector2.ZERO, 0.97], &"egg": [Vector2.ZERO, 0.97],
+			&"star": [Vector2.ZERO, 0.85], &"triangle": [Vector2.ZERO, 0.85]},
+	&"ears": {&"square": [Vector2(0, -3), 1.05], &"squircle": [Vector2(0, -2), 1.02], &"hexagon": [Vector2(0, 2), 0.95],
+			&"star": [Vector2(0, 1), 0.92], &"triangle": [Vector2(0, 2), 0.9]},
 }
 
 # How each one is earned. Anything not listed here is free from the start.
@@ -46,34 +74,70 @@ const ORDER: Array[StringName] = [&"party_hat", &"flower", &"crown", &"mask", &"
 # The body's middle inside the character.
 @export var body_centre: Vector2 = Vector2(0.0, 3.0)
 
-@onready var body: Node2D = get_node_or_null("../Body")
+# How far the shadow falls below what you wear.
+@export var shadow_drop: float = 5.0
+
+@onready var body: Sprite2D = get_node_or_null("../Body")
 @onready var faces: Node = get_node_or_null("../FaceSprites")
+# The part behind the head, and the shadow on the body (ShadowEdge has the body's shape and cuts it off there).
+@onready var back: Sprite2D = $Back
+@onready var shadow: Sprite2D = get_node_or_null("../Body/ShadowEdge/AccessoryShadow")
 
 # Where it sits and how it tilts while the body is upright (the group photo uses these too).
 var rest_position: Vector2 = Vector2.ZERO
 var rest_tilt: float = 0.0
+var _wearing: StringName = &""
+# The body art it was last fitted to: it is fitted again when the shape changes.
+var _fitted_to: Texture2D
 
 
 func _ready() -> void:
-	scale = Vector2.ONE * 0.25
 	wear(StringName(GlobalAudio.accessory))
 
 
 func wear(accessory: StringName) -> void:
-	if accessory == &"" or not PLACES.has(accessory):
-		hide()
+	_wearing = accessory if PLACES.has(accessory) else &""
+	visible = _wearing != &""
+	if shadow != null:
+		shadow.visible = visible
+	if not visible:
 		return
-	texture = load(FOLDER + String(accessory) + ".png")
-	var place: Array = PLACES[accessory]
-	rest_position = body_centre + place[0]
-	rest_tilt = place[1]
+	var front := _piece("_front")
+	# Most things are one piece in front. The sprout grows from behind the top of the head.
+	back.texture = _piece("_back")
+	texture = front if front != null else _piece("")
+	if _wearing == &"sprout":
+		back.texture = texture
+		texture = null
+	if shadow != null:
+		shadow.texture = _piece("_shadow")
+	_fit()
 	_follow_body()
-	# Behind the body (the halo's back half) or in front of the face.
-	z_index = -1 if place[2] else 2
-	show()
+
+
+func _piece(part: String) -> Texture2D:
+	var path := FOLDER + String(_wearing) + part + ".png"
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+# Puts it in the right spot, at the right size, for the body's shape.
+func _fit() -> void:
+	_fitted_to = body.texture if body != null else null
+	if shadow != null:
+		(shadow.get_parent() as Sprite2D).texture = _fitted_to
+	var place: Array = PLACES[_wearing]
+	var shape := _fitted_to.resource_path.get_file().get_basename().get_slice("_body_", 1) if _fitted_to != null else ""
+	var fit: Array = FITS.get(place[3], {}).get(StringName(shape), [Vector2.ZERO, 1.0])
+	rest_position = body_centre + place[0] + fit[0]
+	rest_tilt = place[1]
+	scale = Vector2.ONE * 0.25 * place[2] * fit[1]
 
 
 func _process(_delta: float) -> void:
+	if not visible:
+		return
+	if body != null and body.texture != _fitted_to:
+		_fit()
 	_follow_body()
 
 
@@ -83,6 +147,13 @@ func _follow_body() -> void:
 	var lean := body.rotation if body != null else 0.0
 	position = (body.position if body != null else Vector2.ZERO) + (rest_position * stretch).rotated(lean)
 	rotation = lean + deg_to_rad(rest_tilt)
+	if shadow != null:
+		shadow.global_transform = global_transform.translated(_down() * shadow_drop)
+
+
+# One step down the character's own body, in the world.
+func _down() -> Vector2:
+	return (get_parent() as Node2D).global_transform.basis_xform(Vector2.DOWN)
 
 
 static func is_unlocked(accessory: StringName) -> bool:

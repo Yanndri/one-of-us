@@ -77,16 +77,33 @@ func _snapshot(character: Node2D, box_size: Vector2) -> Control:
 			picture.offset_bottom = -box_size.y * 0.06
 		box.add_child(picture)
 	var accessory := character.get_node_or_null("Accessory") as Accessory
-	if accessory != null and accessory.visible and accessory.texture != null:
-		var hat := TextureRect.new()
-		hat.texture = accessory.texture
-		hat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		var scale_to_box := box_size.x / 80.0
-		var hat_size := accessory.texture.get_size() * accessory.scale * scale_to_box
-		hat.size = hat_size
-		hat.position = box_size * 0.5 + (accessory.rest_position - Vector2(0, 3)) * scale_to_box - hat_size * 0.5
-		hat.rotation_degrees = accessory.rest_tilt
-		hat.pivot_offset = hat_size * 0.5
-		box.add_child(hat)
+	if accessory != null and accessory.visible:
+		var body_picture := box.get_child(0) as Control
+		# The body cuts the shadow off at its edge, as in the game.
+		body_picture.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		if accessory.shadow != null:
+			var shadow := _worn(accessory, accessory.shadow.texture, box_size, accessory.shadow_drop)
+			shadow.modulate = accessory.shadow.modulate
+			body_picture.add_child(shadow)
+		var behind := _worn(accessory, accessory.back.texture, box_size)
+		box.add_child(behind)
+		box.move_child(behind, 0)
+		box.add_child(_worn(accessory, accessory.texture, box_size))
 	return box
+
+
+# One piece of what they wear, in the same spot as in the game.
+func _worn(accessory: Accessory, art: Texture2D, box_size: Vector2, drop: float = 0.0) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if art == null:
+		return picture
+	picture.texture = art
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var scale_to_box := box_size.x / 80.0
+	picture.size = art.get_size() * accessory.scale * scale_to_box
+	picture.position = box_size * 0.5 + (accessory.rest_position - Vector2(0, 3 - drop)) * scale_to_box - picture.size * 0.5
+	picture.pivot_offset = picture.size * 0.5
+	picture.rotation_degrees = accessory.rest_tilt
+	return picture

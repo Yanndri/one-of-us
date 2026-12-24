@@ -119,9 +119,10 @@ func _update_mood() -> void:
 	background.mood_goal = mood
 
 
-# Someone stops pointing at you, stands up for you, or you and Friend made it: brightness spreads out from you.
-func relief() -> void:
-	background.relief(_screen_uv(controller.player))
+# Someone stops pointing at you, stands up for you, or you and Friend made it: brightness spreads out from you,
+# or from whoever is given (Friend, when they stand up for you).
+func relief(from: Node2D = null) -> void:
+	background.relief(_screen_uv(from if from != null else controller.player))
 
 
 func _sway_everyone() -> void:

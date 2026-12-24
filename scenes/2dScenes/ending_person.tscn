@@ -9,9 +9,21 @@
 script = ExtResource("2_person")
 
 [node name="Accessory" type="Sprite2D" parent="." unique_id=1998200001]
-texture_filter = 2
+z_index = 2
+texture_filter = 4
 scale = Vector2(0.25, 0.25)
 script = ExtResource("3_accessory")
+
+[node name="Back" type="Sprite2D" parent="Accessory" unique_id=1998200011]
+z_index = -3
+texture_filter = 4
+
+[node name="ShadowEdge" type="Sprite2D" parent="Body" unique_id=1998200013]
+clip_children = 1
+
+[node name="AccessoryShadow" type="Sprite2D" parent="Body/ShadowEdge" unique_id=1998200012]
+modulate = Color(0.1, 0.05, 0.25, 0.38)
+texture_filter = 4
 
 [node name="Unknown" type="Polygon2D" parent="." unique_id=1998200002]
 z_index = 3

@@ -577,7 +577,7 @@ func _fit_in_photo(you: Node2D, them: Node2D) -> void:
 	var too_close := maxf(_space_of(you, hands).end.x - _space_of(them, body).position.x,
 			_space_of(you, body).end.x - _space_of(them, hands).position.x)
 	them.global_position.x += maxf(too_close, 0.0)
-	var everything := body + hands + ["Accessory"]
+	var everything := body + hands + ["Accessory", "Accessory/Back"]
 	var space := _space_of(you, everything).merge(_space_of(them, everything))
 	var room := Vector2(booth.size) - Vector2.ONE * photo_edge * 2.0
 	people.scale = Vector2.ONE * minf(1.0, minf(room.x / space.size.x, room.y / space.size.y))

@@ -250,7 +250,7 @@ func play_failure_dialogue() -> void:
 	# Friend defends the newcomer on the first failure only, not every retry.
 	if not _friend_defense_played:
 		_friend_defense_played = true
-		stage_effects.relief()
+		stage_effects.relief(votes.friend)
 		await dialogue.play_line(&"FriendDefense")
 		await dialogue.wait_until_finished()
 	await dialogue.play_line(&"TryAgain")
